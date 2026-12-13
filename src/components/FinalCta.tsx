@@ -6,20 +6,21 @@ export function FinalCta() {
   return (
     <section className="bg-white pb-20 md:pb-28">
       <div className="shell">
-        <div className="noise reveal-quiet relative overflow-hidden rounded-[24px] bg-[#0a0a0a] px-6 py-14 md:px-14 md:py-20">
-          {/* Glow */}
+        <div className="noise reveal-quiet @container relative overflow-hidden rounded-[24px] bg-[#0a0a0a] px-6 py-14 md:px-14 md:py-20">
+          {/* Glow. Bordeaux, so the only warm light on the page comes from the
+              one colour the brand owns. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute -right-[8%] -top-[40%] h-[30rem] w-[30rem] rounded-full opacity-25 blur-[100px]"
+            className="pointer-events-none absolute -right-[8%] -top-[40%] h-[30rem] w-[30rem] rounded-full opacity-40 blur-[110px]"
             style={{
               background:
-                "radial-gradient(circle, #d4af37 0%, #b8860b 40%, transparent 70%)",
+                "radial-gradient(circle, var(--color-accent) 0%, var(--color-accent-deep) 45%, transparent 72%)",
             }}
           />
           {/* Watermark */}
           <span
             aria-hidden
-            className="display pointer-events-none absolute -bottom-6 left-1/2 w-full -translate-x-1/2 select-none text-center text-[17vw] leading-none text-white/[0.03]"
+            className="display pointer-events-none absolute -bottom-6 left-1/2 w-full -translate-x-1/2 select-none text-center text-[13cqw] leading-none text-white/[0.03]"
           >
             DRIPSTOREBRO
           </span>

@@ -154,7 +154,7 @@ export function Footer() {
 
       {/* Giant watermark */}
       <div aria-hidden className="pointer-events-none select-none overflow-hidden">
-        <span className="display block whitespace-nowrap text-center text-[19vw] leading-[0.78] text-white/[0.035]">
+        <span className="display block whitespace-nowrap text-center text-[12.8vw] leading-[0.78] text-white/[0.035]">
           DRIPSTOREBRO
         </span>
       </div>
