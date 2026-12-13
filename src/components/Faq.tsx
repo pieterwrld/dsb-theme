@@ -92,13 +92,13 @@ export function Faq() {
     <section className="bg-white py-20 md:py-28">
       <div className="shell">
         <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-          <div className="reveal">
+          <div className="reveal-quiet">
             <p className="eyebrow eyebrow-rule mb-4 text-[var(--color-accent)]">
               FAQ
             </p>
             <h2 className="display display-lg text-[#0a0a0a]">
               Vragen?{" "}
-              <span className="tone-gold">
+              <span className="tone-em">
                 Snel
                 <br />
                 geregeld.
@@ -118,7 +118,7 @@ export function Faq() {
           </div>
 
           <div
-            className="reveal space-y-2.5"
+            className="reveal-quiet space-y-2.5"
             style={{ "--reveal-delay": "120ms" } as React.CSSProperties}
           >
             {ITEMS.map((item, i) => {

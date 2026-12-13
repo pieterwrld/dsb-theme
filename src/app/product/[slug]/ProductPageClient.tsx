@@ -163,7 +163,7 @@ export function ProductPageClient({
                 </div>
               </div>
 
-              <button className="gold-accent w-full py-4 rounded-[var(--radius-sm)] text-base font-semibold text-foreground transition-transform hover:scale-[1.01]">
+              <button className="accent-fill w-full py-4 rounded-[var(--radius-sm)] text-base font-semibold transition-colors hover:bg-[var(--color-accent-deep)]">
                 In winkelwagen &#10148;
               </button>
             </div>
@@ -191,7 +191,7 @@ export function ProductPageClient({
                 Valt normaal. Twijfel je tussen twee maten? Neem de grotere
                 maat.
               </p>
-              <button className="text-xs text-accent hover:text-accent-light font-medium mt-2 underline underline-offset-2">
+              <button className="text-xs text-[var(--color-accent)] hover:text-[var(--color-accent-deep)] font-medium mt-2 underline underline-offset-2">
                 Open de maattabel &rarr;
               </button>
             </div>

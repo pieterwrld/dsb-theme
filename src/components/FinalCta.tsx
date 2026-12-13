@@ -6,7 +6,7 @@ export function FinalCta() {
   return (
     <section className="bg-white pb-20 md:pb-28">
       <div className="shell">
-        <div className="noise reveal relative overflow-hidden rounded-[24px] bg-[#0a0a0a] px-6 py-14 md:px-14 md:py-20">
+        <div className="noise reveal-quiet relative overflow-hidden rounded-[24px] bg-[#0a0a0a] px-6 py-14 md:px-14 md:py-20">
           {/* Glow */}
           <div
             aria-hidden
@@ -35,7 +35,7 @@ export function FinalCta() {
 
               <h2 className="display display-lg max-w-2xl text-white">
                 Je volgende sneakers{" "}
-                <span className="tone-gold">wachten op je</span>
+                <span className="tone-em">wachten op je</span>
               </h2>
 
               <p className="mt-5 max-w-md text-[14.5px] leading-relaxed text-white/50">
@@ -49,7 +49,7 @@ export function FinalCta() {
                     key={p}
                     className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-[0.1em] text-white/55"
                   >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-[var(--color-accent-light)]">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-white/70">
                       <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                     {p}

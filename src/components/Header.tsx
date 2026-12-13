@@ -3,46 +3,10 @@
 import Logo from "./Logo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { NAV } from "@/lib/nav";
 
-const NAV: { label: string; href: string; children?: { label: string; href: string }[] }[] = [
-  {
-    label: "Sneakers",
-    href: "/collectie/men-shoes",
-    children: [
-      { label: "Heren", href: "/collectie/men-shoes" },
-      { label: "Dames", href: "/collectie/women-shoes" },
-      { label: "Trainers", href: "/collectie/trainers" },
-      { label: "Kids", href: "/collectie/kids" },
-    ],
-  },
-  {
-    label: "Dior",
-    href: "/collectie/dior",
-    children: [
-      { label: "Dior B30", href: "/collectie/dior-b30" },
-      { label: "Dior B27", href: "/collectie/dior-b27" },
-      { label: "Dior B25", href: "/collectie/dior-b25" },
-    ],
-  },
-  { label: "Travis Scott", href: "/collectie/nike-travis-scott" },
-  { label: "Louis Vuitton", href: "/collectie/louis-vuitton" },
-  {
-    label: "Hermès",
-    href: "/collectie/hermes",
-    children: [
-      { label: "Hermès Sneakers", href: "/collectie/hermes" },
-      { label: "Hermès Bouncing", href: "/collectie/hermes-bouncing" },
-      { label: "Dames tassen", href: "/collectie/dames-tassen" },
-    ],
-  },
-  { label: "Loro Piana", href: "/collectie/loro-piana" },
-  { label: "Prada", href: "/collectie/prada" },
-  { label: "Chanel", href: "/collectie/chanel" },
-  { label: "Asics", href: "/collectie/asics" },
-  { label: "Sale", href: "/collectie/sale" },
-];
-
-export function Header() {
+export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -81,8 +45,8 @@ export function Header() {
         <div className="shell">
           {/* Top row */}
           <div
-            className={`flex items-center justify-between transition-all duration-500 ${
-              scrolled ? "h-16" : "h-20"
+            className={`relative flex items-center justify-between transition-all duration-500 ${
+              scrolled ? "h-[4.5rem]" : "h-24"
             }`}
           >
             {/* Mobile menu button */}
@@ -104,16 +68,16 @@ export function Header() {
             <Link
               href="/"
               aria-label="DripStoreBro home"
-              className="flex items-center gap-3 lg:flex-1"
+              className="absolute left-1/2 flex -translate-x-1/2 items-center gap-3 lg:static lg:flex-1 lg:translate-x-0"
             >
               <Logo
                 tone={solid ? "onLight" : "onDark"}
                 className={`w-auto text-white transition-all duration-500 ${
-                  scrolled ? "h-10" : "h-12"
+                  scrolled ? "h-12" : "h-16"
                 }`}
               />
               <span
-                className={`hidden text-[13px] font-bold uppercase tracking-[0.3em] transition-colors duration-500 sm:block ${
+                className={`hidden text-[13px] font-bold uppercase tracking-[0.3em] transition-colors duration-500 lg:block ${
                   solid ? "text-[#0a0a0a]" : "text-white"
                 }`}
               >
@@ -123,7 +87,7 @@ export function Header() {
 
             {/* Icons */}
             <div
-              className={`flex items-center gap-1 transition-colors duration-500 lg:flex-1 lg:justify-end ${
+              className={`relative z-10 flex flex-1 items-center justify-end gap-1 transition-colors duration-500 ${
                 solid ? "text-[#0a0a0a]" : "text-white"
               }`}
             >
@@ -172,8 +136,8 @@ export function Header() {
                   href={item.href}
                   className={`flex items-center gap-1 py-2 text-[11.5px] font-semibold uppercase tracking-[0.13em] transition-colors ${
                     solid
-                      ? "text-[#0a0a0a] hover:text-[var(--color-accent)]"
-                      : "text-white/85 hover:text-[var(--color-accent-light)]"
+                      ? "text-[#0a0a0a] hover:text-[var(--color-muted)]"
+                      : "text-white/80 hover:text-white"
                   }`}
                 >
                   {item.label}
@@ -191,7 +155,7 @@ export function Header() {
                         <Link
                           key={c.href}
                           href={c.href}
-                          className="block rounded-[9px] px-3.5 py-2.5 text-[12.5px] font-medium text-[#0a0a0a] transition-colors hover:bg-[var(--color-accent-bg)] hover:text-[var(--color-accent)]"
+                          className="block rounded-[9px] px-3.5 py-2.5 text-[12.5px] font-medium text-[#0a0a0a] transition-colors hover:bg-[var(--color-surface)]"
                         >
                           {c.label}
                         </Link>
@@ -224,7 +188,7 @@ export function Header() {
           }`}
         >
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-            <Logo tone="onDark" className="h-10 w-auto text-white" />
+            <Logo tone="onDark" className="h-14 w-auto text-white" />
             <button
               onClick={() => setMenuOpen(false)}
               aria-label="Menu sluiten"
@@ -284,17 +248,38 @@ export function Header() {
                 {item.children && (
                   <div className="acc-panel" data-open={openGroup === item.label}>
                     <div>
-                      <div className="pb-4 pl-3">
-                        {item.children.map((c) => (
-                          <Link
-                            key={c.href}
-                            href={c.href}
-                            onClick={() => setMenuOpen(false)}
-                            className="block py-2.5 text-[14px] text-white/60 transition-colors hover:text-[var(--color-accent-light)]"
-                          >
-                            {c.label}
-                          </Link>
-                        ))}
+                      <div className="grid grid-cols-2 gap-2.5 pb-5">
+                        {item.children.map((c) => {
+                          const slug = c.href.replace("/collectie/", "");
+                          const thumb = thumbs[slug];
+                          return (
+                            <Link
+                              key={c.href}
+                              href={c.href}
+                              onClick={() => setMenuOpen(false)}
+                              className="group/t overflow-hidden rounded-[12px] bg-white/[0.05] ring-1 ring-white/10 transition-colors hover:bg-white/10"
+                            >
+                              <div className="relative aspect-[4/3] overflow-hidden bg-white/[0.04]">
+                                {thumb ? (
+                                  <Image
+                                    src={thumb}
+                                    alt=""
+                                    fill
+                                    sizes="44vw"
+                                    className="object-cover transition-transform duration-500 group-hover/t:scale-105"
+                                  />
+                                ) : (
+                                  <span className="absolute inset-0 grid place-items-center font-mono text-[10px] uppercase tracking-[0.18em] text-white/25">
+                                    {c.label.slice(0, 2)}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="block px-2.5 py-2 text-[12px] font-semibold leading-tight text-white/80">
+                                {c.label}
+                              </span>
+                            </Link>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>

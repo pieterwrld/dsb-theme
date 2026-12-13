@@ -85,7 +85,7 @@ export function Footer() {
           {/* Link columns */}
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <h3 className="eyebrow mb-5 text-[var(--color-accent-bright)]">
+              <h3 className="eyebrow mb-5 text-white/40">
                 {col.title}
               </h3>
               <ul className="space-y-2.5">
@@ -124,7 +124,7 @@ export function Footer() {
             />
             <button
               type="submit"
-              className="gold-accent shrink-0 rounded-full px-5 py-3 text-[11.5px] font-bold uppercase tracking-[0.1em] text-[#0a0a0a] transition-opacity hover:opacity-90"
+              className="accent-fill shrink-0 rounded-full px-5 py-3 text-[11.5px] font-bold uppercase tracking-[0.1em] transition-colors hover:bg-[var(--color-accent-deep)]"
             >
               Aanmelden
             </button>

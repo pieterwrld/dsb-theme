@@ -34,14 +34,14 @@ export function Comparison() {
     <section className="bg-white py-20 md:py-28">
       <div className="shell">
         <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-          <div className="reveal">
+          <div className="reveal-quiet">
             <p className="eyebrow eyebrow-rule mb-4 text-[var(--color-accent)]">
               Waarom wij
             </p>
             <h2 className="display display-lg text-[#0a0a0a]">
               Waarom DripStoreBro{" "}
               <span className="tone-fade">en niet</span>{" "}
-              <span className="tone-gold">de rest?</span>
+              <span className="tone-em">de rest?</span>
             </h2>
             <p className="mt-5 max-w-sm text-[14.5px] leading-relaxed text-[var(--color-muted)]">
               We bouwden de shop die we zelf zochten: eerlijke prijzen, duidelijke
@@ -63,7 +63,7 @@ export function Comparison() {
 
           {/* Table */}
           <div
-            className="reveal overflow-hidden rounded-[20px] border border-[var(--color-border-custom)]"
+            className="reveal-quiet overflow-hidden rounded-[20px] border border-[var(--color-border-custom)]"
             style={{ "--reveal-delay": "140ms" } as React.CSSProperties}
           >
             {/* Header */}
@@ -111,7 +111,7 @@ export function Comparison() {
           </div>
         </div>
 
-        <p className="reveal mt-6 text-center text-[11px] text-[var(--color-muted)] lg:text-right">
+        <p className="reveal-quiet mt-6 text-center text-[11px] text-[var(--color-muted)] lg:text-right">
           Vergeleken met de meest gangbare voorwaarden van webshops in Nederland.
         </p>
       </div>

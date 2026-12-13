@@ -65,11 +65,11 @@ export function AnnouncementBar() {
           key={m.text}
           className="flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-white/85"
         >
-          <span className="text-[var(--color-accent-light)]">
+          <span className="text-white/40">
             <Icon name={m.icon} />
           </span>
           {m.text}
-          <span className="ml-8 text-[var(--color-accent)]/60">✦</span>
+          <span className="ml-8 text-white/25">✦</span>
         </span>
       ))}
     </>

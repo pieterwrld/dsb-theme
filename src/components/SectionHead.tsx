@@ -1,27 +1,5 @@
 import Link from "next/link";
-import { Children, isValidElement, type ReactNode } from "react";
-
-/* Split a heading's children on <br /> so each visual line gets its own
-   overflow mask and slides up independently, staggered. */
-function toMaskedLines(title: ReactNode) {
-  const lines: ReactNode[][] = [[]];
-  Children.forEach(title, (child) => {
-    if (isValidElement(child) && child.type === "br") lines.push([]);
-    else lines[lines.length - 1].push(child);
-  });
-
-  return lines
-    .filter((line) => line.length > 0)
-    .map((line, i) => (
-      <span
-        key={i}
-        className="line"
-        style={{ "--ld": `${i * 110}ms` } as React.CSSProperties}
-      >
-        <span>{line}</span>
-      </span>
-    ));
-}
+import type { ReactNode } from "react";
 
 interface SectionHeadProps {
   eyebrow?: string;
@@ -50,11 +28,11 @@ export function SectionHead({
         centered ? "md:flex-col md:items-center" : ""
       } ${className}`}
     >
-      <div className={`reveal reveal--lines ${centered ? "text-center" : ""}`}>
+      <div className={`reveal-quiet ${centered ? "text-center" : ""}`}>
         {eyebrow && (
           <p
             className={`eyebrow eyebrow-rule mb-4 ${
-              dark ? "text-[var(--color-accent-bright)]" : "text-[var(--color-accent)]"
+              dark ? "text-white/45" : "text-[var(--color-muted)]"
             }`}
           >
             {eyebrow}
@@ -63,7 +41,7 @@ export function SectionHead({
         <h2
           className={`display display-lg ${dark ? "text-white" : "text-[#0a0a0a]"}`}
         >
-          {toMaskedLines(title)}
+          {title}
         </h2>
         {intro && (
           <p
@@ -79,12 +57,11 @@ export function SectionHead({
       {link && (
         <Link
           href={link.href}
-          className={`reveal link-draw shrink-0 text-[12px] font-semibold uppercase tracking-[0.14em] ${
+          className={`reveal-quiet link-draw shrink-0 text-[12px] font-semibold uppercase tracking-[0.14em] ${
             dark
-              ? "text-white hover:text-[var(--color-accent-bright)]"
-              : "text-[#0a0a0a] hover:text-[var(--color-accent)]"
+              ? "text-white hover:text-white/60"
+              : "text-[#0a0a0a] hover:text-[var(--color-muted)]"
           }`}
-          style={{ "--reveal-delay": "120ms" } as React.CSSProperties}
         >
           {link.label} →
         </Link>

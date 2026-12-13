@@ -1,4 +1,5 @@
 import { Carousel } from "./Carousel";
+import { FilteredRail } from "./FilteredRail";
 import { ProductCard } from "./ProductCard";
 import { SectionHead } from "./SectionHead";
 import type { Product } from "@/lib/woocommerce";
@@ -10,6 +11,8 @@ interface ProductRailProps {
   intro?: string;
   link?: { label: string; href: string };
   tone?: "light" | "off";
+  /** Show a brand filter above the rail. */
+  filterByBrand?: boolean;
 }
 
 export function ProductRail({
@@ -19,6 +22,7 @@ export function ProductRail({
   intro,
   link,
   tone = "light",
+  filterByBrand = false,
 }: ProductRailProps) {
   if (!products.length) return null;
 
@@ -36,16 +40,17 @@ export function ProductRail({
           link={link}
         />
 
-        <div
-          className="reveal mt-12"
-          style={{ "--reveal-delay": "100ms" } as React.CSSProperties}
-        >
-          <Carousel>
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </Carousel>
-        </div>
+        {filterByBrand ? (
+          <FilteredRail products={products} maxBrands={8} />
+        ) : (
+          <div className="mt-12">
+            <Carousel>
+              {products.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </Carousel>
+          </div>
+        )}
       </div>
     </section>
   );

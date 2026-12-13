@@ -22,7 +22,7 @@ export function SizeSelector({
             <span className="font-normal text-muted">{selectedSize}</span>
           )}
         </span>
-        <button className="text-xs text-accent hover:text-accent-light font-medium underline underline-offset-2">
+        <button className="text-xs text-[var(--color-accent)] hover:text-[var(--color-accent-deep)] font-medium underline underline-offset-2">
           Maattabel
         </button>
       </div>

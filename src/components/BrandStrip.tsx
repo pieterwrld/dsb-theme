@@ -14,33 +14,37 @@ const BRANDS = [
   { name: "RICK OWENS", slug: "rick-owens" },
 ];
 
-export function BrandStrip() {
+/**
+ * The bordeaux band. This is the ONE region the accent colour owns —
+ * no heading, no explanation, it just runs. Welded to the foot of the
+ * hero so the light stage ends on a hard saturated edge.
+ */
+export function BrandStrip({ className = "" }: { className?: string }) {
   return (
-    <section className="border-y border-[var(--color-border-custom)] bg-white py-14 md:py-16">
-      <div className="shell">
-        <h2 className="reveal display display-md text-center text-[#0a0a0a]">
-          Onze merken <span className="tone-gold">op voorraad.</span>
-        </h2>
-      </div>
-
-      <div
-        className="reveal mt-10"
-        style={{ "--reveal-delay": "120ms" } as React.CSSProperties}
-      >
-        <Marquee duration={46} gap="4rem">
-          {BRANDS.map((b) => (
-            <Link
-              key={b.slug}
-              href={`/collectie/${b.slug}`}
-              className="group shrink-0 px-2"
-            >
-              <span className="block whitespace-nowrap text-[clamp(1.1rem,2.1vw,1.55rem)] font-bold uppercase tracking-[0.02em] text-[#0a0a0a]/25 transition-colors duration-500 group-hover:text-[var(--color-accent)]">
+    <div
+      className={`accent-fill relative overflow-hidden py-4 md:py-[1.15rem] ${className}`}
+    >
+      <Marquee duration={22} gap="3.25rem">
+        {BRANDS.map((b) => (
+          <Link
+            key={b.slug}
+            href={`/collectie/${b.slug}`}
+            className="group shrink-0 px-1"
+          >
+            <span className="flex items-center gap-[3.25rem] whitespace-nowrap">
+              <span className="text-[clamp(0.95rem,1.5vw,1.2rem)] font-bold uppercase tracking-[0.04em] text-white/70 transition-colors duration-300 group-hover:text-white">
                 {b.name}
               </span>
-            </Link>
-          ))}
-        </Marquee>
-      </div>
-    </section>
+              <span
+                aria-hidden
+                className="text-[0.6rem] text-white/30"
+              >
+                ◆
+              </span>
+            </span>
+          </Link>
+        ))}
+      </Marquee>
+    </div>
   );
 }

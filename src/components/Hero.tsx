@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { BrandStrip } from "./BrandStrip";
 import { decodeEntities, type Product } from "@/lib/woocommerce";
 
 const TRUST = [
@@ -49,193 +50,234 @@ function TrustIcon({ name }: { name: string }) {
   );
 }
 
+function Arrow() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+    >
+      <path
+        d="M5 12h14M13 6l6 6-6 6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The focal moment of the whole site. ONE rehearsed entrance sequence
+ * runs here — eyebrow, headline lines from behind a mask, product
+ * composite, then the bordeaux band. Nothing further down the page
+ * repeats this; sections below simply are there.
+ */
 export function Hero({ products }: { products: Product[] }) {
-  const picks = products.filter((p) => p.images?.[0]?.src).slice(0, 4);
+  const picks = products.filter((p) => p.images?.[0]?.src).slice(0, 3);
 
   return (
-    <section className="noise spotlight relative overflow-hidden bg-[#0a0a0a]">
-      {/* Ambient glows */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-[12%] top-[-18%] h-[46rem] w-[46rem] rounded-full opacity-[0.22] blur-[110px]"
-        style={{
-          background:
-            "radial-gradient(circle, #d4af37 0%, #b8860b 38%, transparent 68%)",
-        }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-[16%] bottom-[-26%] h-[36rem] w-[36rem] rounded-full opacity-[0.13] blur-[120px]"
-        style={{
-          background: "radial-gradient(circle, #e8c766 0%, transparent 70%)",
-        }}
-      />
+    <section className="relative isolate bg-[var(--color-bg-off)]">
+      {/* The light stage. The band below is a sibling, not an overlay, so the
+          wordmark can sit on the stage floor and still clear it. */}
+      <div className="relative overflow-hidden">
+        {/* Wordmark baseline. leading-none puts the cap baseline a shade above
+            the stage floor, so the band meets whole letters, not sliced ones. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 flex select-none justify-center"
+        >
+          <span
+            className="fade-in display whitespace-nowrap text-[11vw] leading-none text-[#0a0a0a]/[0.05]"
+            style={{ "--delay": "150ms" } as React.CSSProperties}
+          >
+            DRIPSTOREBRO
+          </span>
+        </div>
 
-      {/* Oversized watermark */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-[-9%] select-none overflow-hidden text-center"
-      >
-        <span className="display whitespace-nowrap text-[21vw] leading-none text-white/[0.016]">
-          DRIPSTOREBRO
-        </span>
-      </div>
-
-      <div className="shell relative">
-        <div className="grid items-center gap-10 pb-16 pt-14 lg:min-h-[82vh] lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pb-24 lg:pt-16">
-          {/* ---------- Copy ---------- */}
-          <div className="relative z-10 max-w-xl">
-            <div
-              className="rise-in inline-flex items-center gap-2.5 rounded-full border border-[var(--color-accent)]/30 bg-[var(--color-accent)]/[0.09] px-3.5 py-1.5"
-              style={{ "--delay": "60ms" } as React.CSSProperties}
-            >
-              <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-[var(--color-accent-bright)]" />
-              <span className="eyebrow text-[var(--color-accent-bright)]">
-                Nieuw binnen
-              </span>
-            </div>
-
-            <h1 className="display display-xl mt-6 text-white">
-              <span className="line line-in" style={{ "--ld": "140ms" } as React.CSSProperties}>
-                <span>De sneakers</span>
-              </span>
-              <span className="line line-in" style={{ "--ld": "250ms" } as React.CSSProperties}>
-                <span>
-                  van <span className="tone-fade-dark">het</span>
-                </span>
-              </span>
-              <span className="line line-in" style={{ "--ld": "360ms" } as React.CSSProperties}>
-                <span className="gold-text">moment</span>
-              </span>
-            </h1>
-
-            <p
-              className="rise-in mt-7 max-w-md text-[15px] leading-relaxed text-white/55"
-              style={{ "--delay": "520ms" } as React.CSSProperties}
-            >
-              Dior, Hermès, Louis Vuitton, Travis Scott — de modellen waar
-              iedereen het over heeft. Beperkte voorraad, gratis verzending.
-            </p>
-
-            <div
-              className="rise-in mt-9 flex flex-wrap items-center gap-3"
-              style={{ "--delay": "620ms" } as React.CSSProperties}
-            >
-              <Link href="/collectie/men-shoes" className="btn btn--lg btn-light">
-                Ontdekken
-                <span className="btn__badge">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-              </Link>
-              <Link
-                href="/collectie/bestsellers"
-                className="btn btn--flat btn-outline"
+        <div className="shell relative z-10">
+          <div className="grid items-center gap-10 pb-20 pt-12 lg:min-h-[76vh] lg:grid-cols-[1.04fr_1fr] lg:gap-8 lg:pb-28 lg:pt-14">
+            {/* ---------- Copy ---------- */}
+            <div className="relative max-w-2xl">
+              <div
+                className="rise-in inline-flex items-center gap-2.5 rounded-full border border-[#0a0a0a]/12 bg-white px-3.5 py-1.5"
+                style={{ "--delay": "80ms" } as React.CSSProperties}
               >
-                Bestsellers
-              </Link>
-            </div>
+                <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
+                <span className="eyebrow text-[#0a0a0a]/70">Nieuw binnen</span>
+              </div>
 
-            <ul
-              className="rise-in mt-10 flex flex-wrap gap-x-6 gap-y-3"
-              style={{ "--delay": "720ms" } as React.CSSProperties}
-            >
-              {TRUST.map((t) => (
-                <li
-                  key={t.label}
-                  className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.11em] text-white/45"
+              <h1 className="display display-hero mt-6 text-[#0a0a0a]">
+                <span
+                  className="line line-in"
+                  style={{ "--ld": "180ms" } as React.CSSProperties}
                 >
-                  <span className="text-[var(--color-accent-light)]">
-                    <TrustIcon name={t.icon} />
+                  <span>Dezelfde drip.</span>
+                </span>
+                <span
+                  className="line line-in"
+                  style={{ "--ld": "300ms" } as React.CSSProperties}
+                >
+                  <span>
+                    Niet <span className="tone-fade">dezelfde</span>
                   </span>
-                  {t.label}
-                </li>
-              ))}
-            </ul>
-          </div>
+                </span>
+                <span
+                  className="line line-in"
+                  style={{ "--ld": "420ms" } as React.CSSProperties}
+                >
+                  <span className="tone-em">prijs.</span>
+                </span>
+              </h1>
 
-          {/* ---------- Product composite ---------- */}
-          <div className="relative h-[21rem] sm:h-[26rem] lg:h-[34rem]">
-            {picks[0] && (
-              <div
-                className="scale-in absolute left-[2%] top-[6%] w-[58%] drop-shadow-[0_40px_60px_rgba(0,0,0,0.75)]"
-                style={{ "--delay": "300ms" } as React.CSSProperties}
+              <p
+                className="rise-in mt-7 max-w-md text-[15px] leading-relaxed text-[var(--color-muted)]"
+                style={{ "--delay": "700ms" } as React.CSSProperties}
               >
-                <div className="float-a overflow-hidden rounded-[18px] border border-white/10 bg-gradient-to-br from-white/[0.09] to-white/[0.02] p-2 backdrop-blur-sm">
-                  <div className="relative aspect-square overflow-hidden rounded-[12px] bg-white">
-                    <Image
-                      src={picks[0].images[0].src}
-                      alt={decodeEntities(picks[0].name)}
-                      fill
-                      sizes="(max-width: 1024px) 60vw, 30vw"
-                      className="object-cover"
-                      priority
-                    />
+                Dior, Hermès, Louis Vuitton, Travis Scott — de modellen waar
+                iedereen het over heeft. Beperkte voorraad, gratis verzending.
+              </p>
+
+              <div
+                className="rise-in mt-9 flex flex-wrap items-center gap-3"
+                style={{ "--delay": "790ms" } as React.CSSProperties}
+              >
+                <Link
+                  href="/collectie/men-shoes"
+                  className="btn btn--lg btn-dark"
+                >
+                  Ontdekken
+                  <span className="btn__badge">
+                    <Arrow />
+                  </span>
+                </Link>
+                <Link
+                  href="/collectie/bestsellers"
+                  className="btn btn--flat btn-outline-dark"
+                >
+                  Bestsellers
+                </Link>
+              </div>
+
+              <ul
+                className="rise-in mt-10 flex flex-wrap gap-x-6 gap-y-3"
+                style={{ "--delay": "870ms" } as React.CSSProperties}
+              >
+                {TRUST.map((t) => (
+                  <li
+                    key={t.label}
+                    className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--color-muted)]"
+                  >
+                    <span className="text-[#0a0a0a]">
+                      <TrustIcon name={t.icon} />
+                    </span>
+                    {t.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* ---------- Product composite ---------- */}
+            <div className="relative h-[21rem] sm:h-[26rem] lg:h-[33rem]">
+              {picks[0] && (
+                <div
+                  className="deal-in absolute left-[2%] top-[7%] w-[58%]"
+                  style={
+                    {
+                      "--delay": "320ms",
+                      "--from-x": "14%",
+                      "--from-y": "2.5rem",
+                      "--from-r": "-9deg",
+                    } as React.CSSProperties
+                  }
+                >
+                  <div className="float-a overflow-hidden rounded-[18px] bg-white p-2 shadow-[0_28px_60px_-20px_rgba(10,10,10,0.3)] ring-1 ring-[#0a0a0a]/[0.07]">
+                    <div className="relative aspect-square overflow-hidden rounded-[12px] bg-[var(--color-surface)]">
+                      <Image
+                        src={picks[0].images[0].src}
+                        alt={decodeEntities(picks[0].name)}
+                        fill
+                        sizes="(max-width: 1024px) 60vw, 30vw"
+                        className="object-cover"
+                        priority
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {picks[1] && (
-              <div
-                className="scale-in absolute right-[1%] top-[-2%] w-[44%] drop-shadow-[0_30px_50px_rgba(0,0,0,0.7)]"
-                style={{ "--delay": "450ms" } as React.CSSProperties}
-              >
-                <div className="float-b overflow-hidden rounded-[16px] border border-white/10 bg-white/[0.06] p-1.5 backdrop-blur-sm">
-                  <div className="relative aspect-square overflow-hidden rounded-[11px] bg-white">
-                    <Image
-                      src={picks[1].images[0].src}
-                      alt={decodeEntities(picks[1].name)}
-                      fill
-                      sizes="(max-width: 1024px) 45vw, 22vw"
-                      className="object-cover"
-                    />
+              {picks[1] && (
+                <div
+                  className="deal-in absolute right-[1%] top-[-1%] w-[44%]"
+                  style={
+                    {
+                      "--delay": "450ms",
+                      "--from-x": "-20%",
+                      "--from-y": "3.5rem",
+                      "--from-r": "11deg",
+                    } as React.CSSProperties
+                  }
+                >
+                  <div className="float-b overflow-hidden rounded-[16px] bg-white p-1.5 shadow-[0_22px_45px_-18px_rgba(10,10,10,0.28)] ring-1 ring-[#0a0a0a]/[0.07]">
+                    <div className="relative aspect-square overflow-hidden rounded-[11px] bg-[var(--color-surface)]">
+                      <Image
+                        src={picks[1].images[0].src}
+                        alt={decodeEntities(picks[1].name)}
+                        fill
+                        sizes="(max-width: 1024px) 45vw, 22vw"
+                        className="object-cover"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {picks[2] && (
-              <div
-                className="scale-in absolute bottom-[2%] right-[6%] w-[48%] drop-shadow-[0_34px_55px_rgba(0,0,0,0.7)]"
-                style={{ "--delay": "600ms" } as React.CSSProperties}
-              >
-                <div className="float-c overflow-hidden rounded-[16px] border border-white/10 bg-white/[0.06] p-1.5 backdrop-blur-sm">
-                  <div className="relative aspect-square overflow-hidden rounded-[11px] bg-white">
-                    <Image
-                      src={picks[2].images[0].src}
-                      alt={decodeEntities(picks[2].name)}
-                      fill
-                      sizes="(max-width: 1024px) 48vw, 24vw"
-                      className="object-cover"
-                    />
+              {picks[2] && (
+                <div
+                  className="deal-in absolute bottom-[3%] right-[6%] w-[48%]"
+                  style={
+                    {
+                      "--delay": "580ms",
+                      "--from-x": "-16%",
+                      "--from-y": "-2.5rem",
+                      "--from-r": "8deg",
+                    } as React.CSSProperties
+                  }
+                >
+                  <div className="float-c overflow-hidden rounded-[16px] bg-white p-1.5 shadow-[0_24px_48px_-18px_rgba(10,10,10,0.28)] ring-1 ring-[#0a0a0a]/[0.07]">
+                    <div className="relative aspect-square overflow-hidden rounded-[11px] bg-[var(--color-surface)]">
+                      <Image
+                        src={picks[2].images[0].src}
+                        alt={decodeEntities(picks[2].name)}
+                        fill
+                        sizes="(max-width: 1024px) 48vw, 24vw"
+                        className="object-cover"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Floating price tag */}
-            {picks[0] && (
-              <div
-                className="rise-in absolute bottom-[16%] left-[-2%] z-10 rounded-full border border-white/15 bg-black/75 px-4 py-2.5 backdrop-blur-md"
-                style={{ "--delay": "760ms" } as React.CSSProperties}
-              >
-                <p className="label-mono text-white/45">Vanaf</p>
-                <p className="font-mono text-[15px] font-bold text-[var(--color-accent-bright)]">
-                  €79,95
-                </p>
-              </div>
-            )}
+              {picks[0] && (
+                <div
+                  className="rise-in absolute bottom-[17%] left-[-2%] z-10 rounded-full bg-[#0a0a0a] px-4 py-2.5"
+                  style={{ "--delay": "930ms" } as React.CSSProperties}
+                >
+                  <p className="label-mono text-white/45">Vanaf</p>
+                  <p className="font-mono text-[15px] font-bold text-white">
+                    €79,95
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom fade into next section */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/40 to-transparent"
-      />
+      {/* The band is part of the hero, not a section after it. */}
+      <BrandStrip className="fade-in relative z-10" />
     </section>
   );
 }

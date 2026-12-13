@@ -31,7 +31,11 @@ export function ProductCard({
     <article className={`group ${className}`}>
       <Link href={href} className="block">
         {/* Media */}
-        <div className="swap-img media-zoom relative aspect-square overflow-hidden rounded-[14px] bg-[var(--color-surface)]">
+        <div
+          className={`media-zoom relative aspect-square overflow-hidden rounded-[14px] bg-[var(--color-surface)] ${
+            secondary ? "swap-img" : ""
+          }`}
+        >
           {primary && (
             <Image
               src={primary.src}
@@ -55,7 +59,7 @@ export function ProductCard({
           {/* Badges */}
           <div className="absolute left-3 top-3 flex flex-col gap-1.5">
             {discount !== null && (
-              <span className="gold-accent rounded-full px-2.5 py-1 font-mono text-[10px] font-bold text-[#0a0a0a]">
+              <span className="accent-fill rounded-full px-2.5 py-1 font-mono text-[10px] font-bold">
                 ✦ −{discount}%
               </span>
             )}
@@ -79,7 +83,7 @@ export function ProductCard({
           <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
             {brand}
           </p>
-          <h3 className="clamp-2 mt-1 text-[13.5px] font-medium leading-snug text-[#0a0a0a] transition-colors duration-300 group-hover:text-[var(--color-accent)]">
+          <h3 className="clamp-2 mt-1 text-[13.5px] font-medium leading-snug text-[#0a0a0a] transition-colors duration-300 group-hover:text-[var(--color-muted)]">
             {name}
           </h3>
 

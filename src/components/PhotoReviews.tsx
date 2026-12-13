@@ -43,7 +43,7 @@ function Stars({ className = "" }: { className?: string }) {
           height="12"
           viewBox="0 0 24 24"
           fill="currentColor"
-          className="text-[var(--color-accent-light)]"
+          className="text-[#0a0a0a]"
         >
           <path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6 6.1 20.7l1.2-6.6L2.5 9.5l6.6-.9L12 2.5z" />
         </svg>
@@ -63,7 +63,7 @@ export function PhotoReviews({ photos }: { photos: ReviewPhoto[] }) {
   return (
     <section className="bg-[var(--color-bg-off)] py-20 md:py-28">
       <div className="shell">
-        <div className="reveal max-w-2xl">
+        <div className="reveal-quiet max-w-2xl">
           <div className="mb-4 flex items-center gap-3">
             <Stars />
             <p className="eyebrow text-[var(--color-muted)]">
@@ -73,7 +73,7 @@ export function PhotoReviews({ photos }: { photos: ReviewPhoto[] }) {
           <h2 className="display display-lg text-[#0a0a0a]">
             Wat de community{" "}
             <span className="tone-fade">ervan</span>{" "}
-            <span className="tone-gold">vindt</span>
+            <span className="tone-em">vindt</span>
           </h2>
           <p className="mt-4 text-[14.5px] leading-relaxed text-[var(--color-muted)]">
             Echte reviews van klanten die hun bestelling hebben ontvangen.
@@ -81,7 +81,7 @@ export function PhotoReviews({ photos }: { photos: ReviewPhoto[] }) {
         </div>
 
         <div
-          className="reveal mt-12"
+          className="reveal-quiet mt-12"
           style={{ "--reveal-delay": "100ms" } as React.CSSProperties}
         >
           <Carousel slideClass="w-[78%] sm:w-[48%] lg:w-[30%]">

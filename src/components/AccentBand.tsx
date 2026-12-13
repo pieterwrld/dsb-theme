@@ -10,40 +10,27 @@ const DEFAULT_ITEMS = [
 
 interface AccentBandProps {
   items?: string[];
-  variant?: "gold" | "dark";
   duration?: number;
 }
 
+/**
+ * Ink band. Deliberately NOT bordeaux — the accent owns one region only
+ * (the brand band under the hero), so a second saturated strip here
+ * would spend the colour twice and weaken both.
+ */
 export function AccentBand({
   items = DEFAULT_ITEMS,
-  variant = "gold",
-  duration = 38,
+  duration = 34,
 }: AccentBandProps) {
-  const gold = variant === "gold";
-
   return (
-    <div
-      className={`relative overflow-hidden py-5 md:py-6 ${
-        gold ? "gold-accent" : "bg-[#0a0a0a]"
-      }`}
-    >
+    <div className="relative overflow-hidden bg-[#0a0a0a] py-5 md:py-6">
       <Marquee duration={duration} gap="2.5rem" plain>
         {items.map((t, i) => (
           <span key={`${t}-${i}`} className="flex shrink-0 items-center gap-10">
-            <span
-              className={`display whitespace-nowrap text-[clamp(1.15rem,2.6vw,1.9rem)] ${
-                gold ? "text-[#0a0a0a]" : "text-white"
-              }`}
-            >
+            <span className="display whitespace-nowrap text-[clamp(1.15rem,2.6vw,1.9rem)] text-white">
               {t}
             </span>
-            <span
-              className={`text-[13px] ${
-                gold ? "text-[#0a0a0a]/45" : "text-[var(--color-accent-light)]/60"
-              }`}
-            >
-              ✦
-            </span>
+            <span className="text-[13px] text-white/25">✦</span>
           </span>
         ))}
       </Marquee>

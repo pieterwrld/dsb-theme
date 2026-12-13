@@ -214,17 +214,72 @@ const NON_BRAND = new Set([
   "boots",
 ]);
 
+/**
+ * Slugs that name the house itself. They outrank a model-line slug, so a
+ * Margiela filed under "hermes-bouncing" still reads as Margiela.
+ */
+const PRIMARY_BRAND_SLUGS = new Set([
+  "dior",
+  "louis-vuitton",
+  "hermes",
+  "prada",
+  "nike-travis-scott",
+  "loro-piana",
+  "chanel",
+  "asics",
+  "brunello-cucinelli",
+  "rick-owens",
+  "maison-margiela",
+  "salomon",
+]);
+
+/** Brand labels used to tidy a free-text category name. No entry may prefix another. */
+const KNOWN_BRANDS = [
+  "Brunello Cucinelli",
+  "Maison Margiela",
+  "Louis Vuitton",
+  "Travis Scott",
+  "Loro Piana",
+  "Rick Owens",
+  "On Running",
+  "On x Loewe",
+  "Salomon",
+  "Hermès",
+  "Chanel",
+  "Prada",
+  "Asics",
+  "Sacai",
+  "Dior",
+  "Nike",
+];
+
 /** Best-effort brand label for a product, from its categories then its name. */
 export function getBrand(product: Product): string {
-  const cat = product.categories?.find(
+  const cats = product.categories ?? [];
+
+  const primary = cats.find((c) => PRIMARY_BRAND_SLUGS.has(c.slug));
+  if (primary) {
+    return BRAND_DISPLAY_NAMES[primary.slug] ?? decodeEntities(primary.name);
+  }
+
+  const mapped = cats.find(
     (c) => !NON_BRAND.has(c.slug) && BRAND_DISPLAY_NAMES[c.slug]
   );
-  if (cat) return BRAND_DISPLAY_NAMES[cat.slug];
+  if (mapped) return BRAND_DISPLAY_NAMES[mapped.slug];
 
-  const other = product.categories?.find((c) => !NON_BRAND.has(c.slug));
-  if (other) return decodeEntities(other.name);
+  // WordPress category names carry sort prefixes ("13. Hermès") and sub-line
+  // suffixes ("Chanel Bag"), neither of which belongs on a product card.
+  const other = cats.find((c) => !NON_BRAND.has(c.slug));
+  const label = decodeEntities(other?.name ?? product.name)
+    .replace(/^\d+\.\s*/, "")
+    .trim();
 
-  return decodeEntities(product.name).split(" ").slice(0, 2).join(" ");
+  const known = KNOWN_BRANDS.find((b) =>
+    label.toLowerCase().startsWith(b.toLowerCase())
+  );
+  if (known) return known;
+
+  return other ? label : label.split(" ").slice(0, 2).join(" ");
 }
 
 /** Product name with a leading brand label removed, so cards don't repeat it. */
@@ -243,7 +298,7 @@ export const BRAND_DISPLAY_NAMES: Record<string, string> = {
   "louis-vuitton": "Louis Vuitton",
   hermes: "Hermès",
   prada: "Prada",
-  "nike-travis-scott": "Nike Travis Scott",
+  "nike-travis-scott": "Travis Scott",
   "loro-piana": "Loro Piana",
   chanel: "Chanel",
   asics: "Asics",
@@ -270,6 +325,38 @@ export const BRAND_DISPLAY_NAMES: Record<string, string> = {
   "charms-walk": "Loro Piana",
   "lift-slip-on-sneakers": "Dior",
   "layer-sneakers": "Dior",
-  tactic: "Prada",
-  chrono: "Prada",
+  tactic: "Louis Vuitton",
+  chrono: "Dior",
 };
+
+/**
+ * One representative image per category slug, for the mobile nav thumbnails.
+ * WooCommerce's own category records carry no image (verified: 0 of 53), so
+ * the thumbnail has to come from a product inside the category. Cached for an
+ * hour — nav imagery changes far more slowly than stock does.
+ */
+export async function fetchNavThumbs(
+  slugs: string[]
+): Promise<Record<string, string>> {
+  const unique = [...new Set(slugs)];
+
+  const entries = await Promise.all(
+    unique.map(async (slug) => {
+      try {
+        const res = await fetch(
+          `${API_BASE}/products?per_page=1&category=${encodeURIComponent(slug)}`,
+          { next: { revalidate: 3600 } }
+        );
+        if (!res.ok) return [slug, null] as const;
+        const list: Product[] = await res.json();
+        return [slug, list?.[0]?.images?.[0]?.src ?? null] as const;
+      } catch {
+        return [slug, null] as const;
+      }
+    })
+  );
+
+  const out: Record<string, string> = {};
+  for (const [slug, src] of entries) if (src) out[slug] = src;
+  return out;
+}

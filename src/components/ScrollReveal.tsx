@@ -35,7 +35,7 @@ export function ScrollReveal() {
 
     const seen = new WeakSet<Element>();
     const scan = () => {
-      document.querySelectorAll(".reveal, .reveal-clip, .reveal-wipe").forEach((el) => {
+      document.querySelectorAll(".reveal, .reveal-quiet, .reveal-clip, .reveal-wipe").forEach((el) => {
         if (seen.has(el) || el.classList.contains("is-visible")) return;
         seen.add(el);
         io.observe(el);
@@ -48,7 +48,7 @@ export function ScrollReveal() {
 
     // Safety net: anything at or above the fold is revealed regardless.
     const sweep = () => {
-      document.querySelectorAll(".reveal, .reveal-clip, .reveal-wipe").forEach((el) => {
+      document.querySelectorAll(".reveal, .reveal-quiet, .reveal-clip, .reveal-wipe").forEach((el) => {
         if (el.classList.contains("is-visible")) return;
         if (el.getBoundingClientRect().top < window.innerHeight - 40) {
           show(el);

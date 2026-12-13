@@ -58,7 +58,7 @@ export function StickyCartBar({
             </span>
           </div>
         </div>
-        <button className="gold-accent px-6 py-2.5 rounded-[var(--radius-sm)] text-sm font-semibold text-foreground flex-shrink-0">
+        <button className="accent-fill px-6 py-2.5 rounded-[var(--radius-sm)] text-sm font-semibold flex-shrink-0">
           In winkelwagen &#10148;
         </button>
       </div>

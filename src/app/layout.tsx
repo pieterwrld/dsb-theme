@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/Header";
+import { NAV_THUMB_SLUGS } from "@/lib/nav";
 import { Footer } from "@/components/Footer";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { fetchNavThumbs } from "@/lib/woocommerce";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,11 +35,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const navThumbs = await fetchNavThumbs(NAV_THUMB_SLUGS).catch(() => ({}));
+
   return (
     <html
       lang="nl"
@@ -46,7 +50,7 @@ export default function RootLayout({
       <body className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
         <ScrollReveal />
         <AnnouncementBar />
-        <Header />
+        <Header thumbs={navThumbs} />
         <main className="flex-1">{children}</main>
         <Footer />
       </body>

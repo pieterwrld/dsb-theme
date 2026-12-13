@@ -14,11 +14,12 @@
   --color-muted: #6f6a63;
   --color-muted-dark: #9a948c;
 
-  /* Gold */
-  --color-accent: #b8860b;
-  --color-accent-light: #d4af37;
-  --color-accent-bright: #e8c766;
-  --color-accent-bg: #fbf7ef;
+  /* Bordeaux — one accent, used sparingly.
+     Owns ONE region (the marquee band) and ONE role (sale / urgency / primary action).
+     11.2:1 on white, 11.2:1 for white on it. */
+  --color-accent: #6e1d2b;
+  --color-accent-deep: #4e101b;
+  --color-accent-bg: #faf3f4;
 
   --color-border-custom: #e7e4de;
   --color-border-dark: #2a2a2a;
@@ -44,8 +45,8 @@
   }
 
   ::selection {
-    background: var(--color-accent-light);
-    color: #0a0a0a;
+    background: var(--color-accent);
+    color: #ffffff;
   }
 
   :focus-visible {
@@ -67,6 +68,13 @@
   text-wrap: balance;
 }
 
+/* Hero headline. Sized so the LONGEST line still fits its column at every
+   breakpoint — the masked-line reveal clips horizontally as well as
+   vertically, so an overflowing line loses its last glyph. */
+.display-hero {
+  font-size: clamp(2.2rem, 5.2vw, 4.4rem);
+}
+
 .display-xl {
   font-size: clamp(3rem, 10.5vw, 8.75rem);
 }
@@ -86,9 +94,12 @@
   letter-spacing: -0.025em;
 }
 
-/* Two-tone headline accent */
-.tone-gold {
-  color: var(--color-accent);
+/* Headline emphasis is ITALIC, not colour — the house rule.
+   Keeps the accent free to mean one thing only. */
+.tone-em {
+  font-style: italic;
+  letter-spacing: -0.045em;
+  padding-right: 0.06em;
 }
 
 .tone-fade {
@@ -129,57 +140,17 @@
 }
 
 /* ============================================================
-   GOLD TREATMENTS
+   BORDEAUX — solid, never shimmering. One region, one role.
    ============================================================ */
 
-@keyframes goldShimmer {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+.accent-fill {
+  background-color: var(--color-accent);
+  color: #ffffff;
 }
 
-.gold-accent {
-  background-image: linear-gradient(
-    110deg,
-    #a87708 0%,
-    #b8860b 22%,
-    #e8c766 48%,
-    #d4af37 62%,
-    #b8860b 82%,
-    #a87708 100%
-  );
-  background-size: 260% 100%;
-  animation: goldShimmer 7s ease-in-out infinite;
-}
-
-.gold-text {
-  background-image: linear-gradient(
-    110deg,
-    #a87708 0%,
-    #c9971c 20%,
-    #f0dba0 46%,
-    #d4af37 60%,
-    #b8860b 80%,
-    #a87708 100%
-  );
-  background-size: 260% 100%;
-  animation: goldShimmer 7s ease-in-out infinite;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
-.gold-rule {
+.accent-rule {
   height: 1px;
-  background-image: linear-gradient(
-    90deg,
-    transparent,
-    var(--color-accent) 20%,
-    var(--color-accent-bright) 50%,
-    var(--color-accent) 80%,
-    transparent
-  );
+  background: var(--color-border-custom);
 }
 
 /* ============================================================
@@ -251,6 +222,19 @@
 
 .js-reveal .reveal-clip.is-visible {
   clip-path: inset(0 0 0 0);
+}
+
+/* ---- Quiet arrival -------------------------------------------------------
+   Section headings get a short, unstaged fade. The masked-line choreography
+   below belongs to the hero alone; replaying it at every section turns the
+   whole page into one long staggered list and reads as template motion. --- */
+.js-reveal .reveal-quiet {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.js-reveal .reveal-quiet.is-visible {
+  opacity: 1;
 }
 
 /* ---- Masked line reveal -------------------------------------------------
@@ -386,6 +370,27 @@
   animation-delay: var(--delay, 0ms);
 }
 
+/* The composite deals itself out — three photographs thrown from one
+   point and settling into their tilt. This is the page's single authored
+   entrance; nothing below the fold repeats it. */
+@keyframes dealIn {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--from-x, 0), var(--from-y, 3rem), 0)
+      rotate(var(--from-r, 0deg)) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+.deal-in {
+  opacity: 0;
+  animation: dealIn 0.82s cubic-bezier(0.17, 0.89, 0.28, 1) forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
 /* Gentle idle float for hero product cards */
 @keyframes floatY {
   0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--tilt, 0deg)); }
@@ -471,7 +476,7 @@
   color: #ffffff;
 }
 .btn-light:hover {
-  background: var(--color-accent-light);
+  background: #ece8e1;
 }
 
 .btn-dark {
@@ -486,12 +491,16 @@
   background: var(--color-accent);
 }
 
-.btn-gold {
-  color: #0a0a0a;
+.btn-accent {
+  background: var(--color-accent);
+  color: #ffffff;
 }
-.btn-gold .btn__badge {
-  background: #0a0a0a;
-  color: var(--color-accent-light);
+.btn-accent .btn__badge {
+  background: #ffffff;
+  color: var(--color-accent);
+}
+.btn-accent:hover {
+  background: var(--color-accent-deep);
 }
 
 .btn-outline {
@@ -525,31 +534,33 @@
   transform: scale(1.06);
 }
 
-.card-lift {
-  transition:
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.5s ease;
+/* The hovered element stays PUT; a child carries the motion, so the
+   pointer target never slides out from under the cursor. */
+.card-lift__surface {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.card-lift:hover {
+.card-lift:hover .card-lift__surface {
   transform: translateY(-5px);
+}
+
+/* Second-image swap. Guarded by :has() so a product with only ONE
+   image never fades its only image out to the empty surface. */
+.swap-img__a,
+.swap-img__b {
+  transition: opacity 0.55s ease;
 }
 
 .swap-img .swap-img__b {
   opacity: 0;
-  transition: opacity 0.6s ease;
 }
 
-.swap-img:hover .swap-img__b {
+.swap-img:has(.swap-img__b):hover .swap-img__b {
   opacity: 1;
 }
 
-.swap-img:hover .swap-img__a {
+.swap-img:has(.swap-img__b):hover .swap-img__a {
   opacity: 0;
-}
-
-.swap-img__a {
-  transition: opacity 0.6s ease;
 }
 
 /* Underline that draws in on hover */
@@ -672,19 +683,11 @@
   }
 
   .marquee__track,
-  .gold-accent,
-  .gold-text,
   .pulse-dot,
   .float-a,
   .float-b,
   .float-c {
     animation: none !important;
-  }
-
-  .gold-text {
-    background-image: none;
-    -webkit-text-fill-color: var(--color-accent);
-    color: var(--color-accent);
   }
 
   .reveal--lines .eyebrow,
@@ -697,6 +700,7 @@
   }
 
   .reveal,
+  .reveal-quiet,
   .reveal-clip,
   .reveal-wipe {
     opacity: 1 !important;
@@ -707,13 +711,14 @@
 
   .rise-in,
   .fade-in,
-  .scale-in {
+  .scale-in,
+  .deal-in {
     opacity: 1;
     animation: none;
   }
 
   .media-zoom img,
-  .card-lift,
+  .card-lift__surface,
   .btn,
   .btn__badge {
     transition: none;

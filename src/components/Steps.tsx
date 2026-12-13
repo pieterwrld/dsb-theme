@@ -65,7 +65,7 @@ export function Steps() {
   return (
     <section className="bg-[var(--color-surface)] py-20 md:py-24">
       <div className="shell">
-        <div className="reveal max-w-xl">
+        <div className="reveal-quiet max-w-xl">
           <p className="eyebrow eyebrow-rule mb-4 text-[var(--color-accent)]">
             Service
           </p>
@@ -92,7 +92,7 @@ export function Steps() {
                 />
               )}
 
-              <span className="relative z-10 grid h-11 w-11 place-items-center rounded-full bg-[#0a0a0a] text-[var(--color-accent-light)]">
+              <span className="relative z-10 grid h-11 w-11 place-items-center rounded-full bg-[#0a0a0a] text-[var(--color-accent)]">
                 <StepIcon name={s.icon} />
               </span>
 
