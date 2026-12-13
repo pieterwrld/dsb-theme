@@ -48,8 +48,8 @@ export function Footer() {
             <Image
               src="/brand/logo-white.png"
               alt="DripStoreBro"
-              width={130}
-              height={130}
+              width={340}
+              height={330}
               className="h-16 w-auto"
             />
             <p className="mt-5 max-w-xs text-[13px] leading-relaxed text-white/45">

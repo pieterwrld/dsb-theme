@@ -73,8 +73,8 @@ export function Comparison() {
                 <Image
                   src="/brand/logo-white.png"
                   alt="DripStoreBro"
-                  width={44}
-                  height={44}
+                  width={340}
+                  height={330}
                   className="h-6 w-auto"
                 />
                 <span className="hidden text-[10px] font-bold uppercase tracking-[0.14em] text-white sm:block">

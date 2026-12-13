@@ -109,8 +109,8 @@ export function Header() {
               <Image
                 src={solid ? "/brand/logo-black.png" : "/brand/logo-white.png"}
                 alt="DripStoreBro"
-                width={120}
-                height={120}
+                width={340}
+                height={330}
                 priority
                 className={`w-auto transition-all duration-500 ${
                   scrolled ? "h-10" : "h-12"
@@ -231,8 +231,8 @@ export function Header() {
             <Image
               src="/brand/logo-white.png"
               alt="DripStoreBro"
-              width={100}
-              height={100}
+              width={340}
+              height={330}
               className="h-10 w-auto"
             />
             <button
