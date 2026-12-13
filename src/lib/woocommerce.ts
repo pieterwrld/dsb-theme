@@ -50,6 +50,8 @@ export interface Product {
   description: string;
   average_rating: string;
   review_count: number;
+  is_in_stock: boolean;
+  low_stock_remaining: number | null;
 }
 
 export interface Category {
@@ -111,9 +113,7 @@ export async function fetchProducts(params?: {
 }
 
 export async function fetchProduct(idOrSlug: string): Promise<Product | null> {
-  const isNumeric = /^\d+$/.test(idOrSlug);
-
-  if (isNumeric) {
+  if (/^\d+$/.test(idOrSlug)) {
     const res = await fetch(`${API_BASE}/products/${idOrSlug}`, {
       next: { revalidate: 300 },
     });
@@ -121,10 +121,13 @@ export async function fetchProduct(idOrSlug: string): Promise<Product | null> {
     return res.json();
   }
 
-  const products = await fetchProducts({ per_page: 1 });
-  const all = await fetchProducts({ per_page: 100 });
-  const found = all.find((p) => p.slug === idOrSlug);
-  return found || null;
+  const res = await fetch(
+    `${API_BASE}/products?slug=${encodeURIComponent(idOrSlug)}&per_page=1`,
+    { next: { revalidate: 300 } }
+  );
+  if (!res.ok) return null;
+  const list: Product[] = await res.json();
+  return list[0] ?? null;
 }
 
 export async function fetchProductById(id: number): Promise<Product | null> {
@@ -163,6 +166,78 @@ export const BRAND_SLUGS = [
   "rick-owens",
 ] as const;
 
+const ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  hellip: "…",
+  ndash: "–",
+  mdash: "—",
+  rsquo: "’",
+  lsquo: "‘",
+  rdquo: "”",
+  ldquo: "“",
+};
+
+/** WooCommerce returns names HTML-encoded; render them as real characters. */
+export function decodeEntities(input: string): string {
+  return input
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m);
+}
+
+/** Category slugs that describe a department, not a brand. */
+const NON_BRAND = new Set([
+  "alle-producten",
+  "uncategorized",
+  "men-shoes",
+  "women-shoes",
+  "men-slippers-sandals",
+  "women-slippers-sandals",
+  "slippers-sandalen-2",
+  "accessoires",
+  "nieuw",
+  "sale",
+  "bestsellers",
+  "kids",
+  "tassen",
+  "dames-tassen",
+  "jassen",
+  "mutsen",
+  "cap",
+  "trainers",
+  "loafers",
+  "boots",
+]);
+
+/** Best-effort brand label for a product, from its categories then its name. */
+export function getBrand(product: Product): string {
+  const cat = product.categories?.find(
+    (c) => !NON_BRAND.has(c.slug) && BRAND_DISPLAY_NAMES[c.slug]
+  );
+  if (cat) return BRAND_DISPLAY_NAMES[cat.slug];
+
+  const other = product.categories?.find((c) => !NON_BRAND.has(c.slug));
+  if (other) return decodeEntities(other.name);
+
+  return decodeEntities(product.name).split(" ").slice(0, 2).join(" ");
+}
+
+/** Product name with a leading brand label removed, so cards don't repeat it. */
+export function getShortName(product: Product, brand: string): string {
+  const n = decodeEntities(product.name).trim();
+  const b = brand.trim();
+  if (b && n.toLowerCase().startsWith(b.toLowerCase())) {
+    const rest = n.slice(b.length).replace(/^[\s\-–—]+/, "");
+    if (rest.length > 2) return rest;
+  }
+  return n;
+}
+
 export const BRAND_DISPLAY_NAMES: Record<string, string> = {
   dior: "Dior",
   "louis-vuitton": "Louis Vuitton",
@@ -174,4 +249,27 @@ export const BRAND_DISPLAY_NAMES: Record<string, string> = {
   asics: "Asics",
   "brunello-cucinelli": "Brunello Cucinelli",
   "rick-owens": "Rick Owens",
+  "travis-scott": "Travis Scott",
+  "travis-scott-kids": "Travis Scott",
+  "jordan-1": "Nike",
+  "dior-b30": "Dior",
+  "dior-b27": "Dior",
+  "dior-b25": "Dior",
+  b27: "Dior",
+  "hermes-bouncing": "Hermès",
+  salomon: "Salomon",
+  "maison-margiela": "Maison Margiela",
+  "on-x-loewe": "On x Loewe",
+  "on-cloud": "On Running",
+  "sacai-vaporwaffle": "Sacai",
+  "open-walk": "Loro Piana",
+  "summer-walk": "Loro Piana",
+  "weekend-walk": "Loro Piana",
+  "weekend-walk-evo": "Loro Piana",
+  "modular-walk": "Loro Piana",
+  "charms-walk": "Loro Piana",
+  "lift-slip-on-sneakers": "Dior",
+  "layer-sneakers": "Dior",
+  tactic: "Prada",
+  chrono: "Prada",
 };

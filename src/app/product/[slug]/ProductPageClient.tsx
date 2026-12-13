@@ -9,7 +9,7 @@ import { StockUrgency } from "@/components/StockUrgency";
 import { DeliveryTimeline } from "@/components/DeliveryTimeline";
 import { StickyCartBar } from "@/components/StickyCartBar";
 import { ProductCard } from "@/components/ProductCard";
-import { BrandLogos } from "@/components/BrandLogos";
+import { BrandStrip } from "@/components/BrandStrip";
 
 function extractSizes(
   product: Product
@@ -232,7 +232,7 @@ export function ProductPageClient({
         </section>
       )}
 
-      <BrandLogos />
+      <BrandStrip />
 
       <StickyCartBar
         productName={product.name}

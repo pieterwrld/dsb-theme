@@ -1,105 +1,104 @@
-import Link from "next/link";
 import Image from "next/image";
-import { Product, getFormattedPrice } from "@/lib/woocommerce";
+import Link from "next/link";
+import {
+  decodeEntities,
+  getBrand,
+  getFormattedPrice,
+  getShortName,
+  type Product,
+} from "@/lib/woocommerce";
 
-function extractBrand(product: Product): string {
-  const brandCats = [
-    "Dior",
-    "Louis Vuitton",
-    "Hermès",
-    "Prada",
-    "Nike Travis Scott",
-    "Loro Piana",
-    "Chanel",
-    "Asics",
-    "Brunello Cucinelli",
-    "Rick Owens",
-    "On Cloud",
-    "On x Loewe",
-    "Salomon",
-    "Maison Margiela",
-  ];
-  for (const cat of product.categories) {
-    if (brandCats.includes(cat.name)) return cat.name;
-  }
-  const name = product.name;
-  for (const brand of brandCats) {
-    if (name.toLowerCase().startsWith(brand.toLowerCase())) return brand;
-  }
-  return "";
+interface ProductCardProps {
+  product: Product;
+  priority?: boolean;
+  className?: string;
 }
 
-function getProductName(product: Product, brand: string): string {
-  if (brand && product.name.toLowerCase().startsWith(brand.toLowerCase())) {
-    return product.name.slice(brand.length).replace(/^\s*[-–—]\s*/, "").trim() || product.name;
-  }
-  return product.name;
-}
-
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  priority = false,
+  className = "",
+}: ProductCardProps) {
   const { current, original, discount } = getFormattedPrice(product);
-  const brand = extractBrand(product);
-  const displayName = getProductName(product, brand);
-  const mainImage = product.images[0];
-  const hoverImage = product.images[1];
-  const productSlug = product.slug || String(product.id);
+  const brand = getBrand(product);
+  const name = getShortName(product, brand);
+  const primary = product.images?.[0];
+  const secondary = product.images?.[1];
+  const href = `/product/${product.slug}`;
+  const soldOut = product.is_in_stock === false;
 
   return (
-    <Link
-      href={`/product/${productSlug}`}
-      className="group block"
-    >
-      <div className="relative aspect-square overflow-hidden rounded-[var(--radius-md)] bg-surface mb-3">
-        {mainImage && (
-          <Image
-            src={mainImage.src}
-            alt={mainImage.alt || product.name}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover transition-opacity duration-300 group-hover:opacity-0"
-          />
-        )}
-        {hoverImage && (
-          <Image
-            src={hoverImage.src}
-            alt={hoverImage.alt || product.name}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-            loading="lazy"
-          />
-        )}
-        {discount && (
-          <span className="absolute top-3 left-3 bg-urgency text-white text-xs font-semibold px-2 py-1 rounded-[var(--radius-full)]">
-            -{discount}%
-          </span>
-        )}
-      </div>
+    <article className={`group ${className}`}>
+      <Link href={href} className="block">
+        {/* Media */}
+        <div className="swap-img media-zoom relative aspect-square overflow-hidden rounded-[14px] bg-[var(--color-surface)]">
+          {primary && (
+            <Image
+              src={primary.src}
+              alt={decodeEntities(primary.alt || product.name)}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              priority={priority}
+              className="swap-img__a object-cover"
+            />
+          )}
+          {secondary && (
+            <Image
+              src={secondary.src}
+              alt=""
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="swap-img__b object-cover"
+            />
+          )}
 
-      <div className="space-y-1">
-        {brand && (
-          <p className="text-xs font-semibold tracking-[0.06em] uppercase text-muted">
+          {/* Badges */}
+          <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+            {discount !== null && (
+              <span className="gold-accent rounded-full px-2.5 py-1 font-mono text-[10px] font-bold text-[#0a0a0a]">
+                ✦ −{discount}%
+              </span>
+            )}
+            {soldOut && (
+              <span className="rounded-full bg-[#0a0a0a] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
+                Uitverkocht
+              </span>
+            )}
+          </div>
+
+          {/* Hover arrow */}
+          <span className="pointer-events-none absolute bottom-3 right-3 grid h-9 w-9 translate-y-2 place-items-center rounded-full bg-white text-[#0a0a0a] opacity-0 shadow-lg transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+        </div>
+
+        {/* Meta */}
+        <div className="pt-3.5">
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
             {brand}
           </p>
-        )}
-        <h3 className="text-sm font-medium leading-tight line-clamp-2 group-hover:text-accent transition-colors">
-          {displayName}
-        </h3>
-        <div className="flex items-center gap-2 font-mono text-sm">
-          <span className="font-semibold">&euro;{current}</span>
-          {original && (
-            <span className="text-muted line-through text-xs">
-              &euro;{original}
+          <h3 className="clamp-2 mt-1 text-[13.5px] font-medium leading-snug text-[#0a0a0a] transition-colors duration-300 group-hover:text-[var(--color-accent)]">
+            {name}
+          </h3>
+
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-mono text-[14px] font-bold text-[#0a0a0a]">
+              €{current}
             </span>
-          )}
+            {original && (
+              <span className="font-mono text-[11.5px] text-[var(--color-muted)] line-through">
+                €{original}
+              </span>
+            )}
+          </div>
+
+          <p className="mt-1.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-success)]">
+            Gratis verzending
+          </p>
         </div>
-        <p className="text-[11px] text-success font-medium">
-          Gratis verzending
-        </p>
-        <p className="text-xs font-medium text-accent opacity-0 group-hover:opacity-100 transition-opacity">
-          Profiteer nu &rarr;
-        </p>
-      </div>
-    </Link>
+      </Link>
+    </article>
   );
 }

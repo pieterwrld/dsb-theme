@@ -1,86 +1,132 @@
-import { fetchProducts } from "@/lib/woocommerce";
-import { HeroSection } from "@/components/HeroSection";
-import { TrustBadges } from "@/components/TrustBadges";
-import { BrandLogos } from "@/components/BrandLogos";
-import { CollectionGrid } from "@/components/CollectionGrid";
-import { ProductCard } from "@/components/ProductCard";
-import { ReviewsSection } from "@/components/ReviewsSection";
-import { AboutSection } from "@/components/AboutSection";
-import Link from "next/link";
+import { Hero } from "@/components/Hero";
+import { BrandStrip } from "@/components/BrandStrip";
+import { CollectionGrid, type CollectionTile } from "@/components/CollectionGrid";
+import { AccentBand } from "@/components/AccentBand";
+import { ProductRail } from "@/components/ProductRail";
+import { PhotoReviews } from "@/components/PhotoReviews";
+import { Comparison } from "@/components/Comparison";
+import { Steps } from "@/components/Steps";
+import { Faq } from "@/components/Faq";
+import { FinalCta } from "@/components/FinalCta";
+import {
+  fetchProducts,
+  getBrand,
+  getShortName,
+  type Product,
+} from "@/lib/woocommerce";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+
+const COLLECTIONS: { title: string; slug: string; count: number; tagline?: string }[] = [
+  { title: "Travis Scott", slug: "nike-travis-scott", count: 19, tagline: "Meest gezocht" },
+  { title: "Dior B30", slug: "dior-b30", count: 8 },
+  { title: "Hermès", slug: "hermes", count: 44 },
+  { title: "Loro Piana", slug: "loro-piana", count: 62 },
+  { title: "Louis Vuitton", slug: "louis-vuitton", count: 16 },
+];
+
+async function getTiles(): Promise<CollectionTile[]> {
+  const results = await Promise.all(
+    COLLECTIONS.map(async (c) => {
+      try {
+        const items = await fetchProducts({ category: c.slug, per_page: 4 });
+        const withImage = items.find((p) => p.images?.[0]?.src);
+        return { ...c, image: withImage?.images[0].src ?? null };
+      } catch {
+        return { ...c, image: null };
+      }
+    })
+  );
+  return results;
+}
 
 export default async function HomePage() {
-  const [bestsellers, allProducts] = await Promise.all([
-    fetchProducts({ per_page: 20, category: "282" }),
-    fetchProducts({ per_page: 40 }),
+  const [bestsellers, newest, saleItems, tiles] = await Promise.all([
+    fetchProducts({ category: "bestsellers", per_page: 12 }).catch(
+      () => [] as Product[]
+    ),
+    fetchProducts({ orderby: "date", order: "desc", per_page: 12 }).catch(
+      () => [] as Product[]
+    ),
+    fetchProducts({ category: "sale", per_page: 12 }).catch(() => [] as Product[]),
+    getTiles(),
   ]);
 
-  const heroProducts =
-    bestsellers.length >= 4 ? bestsellers.slice(0, 4) : allProducts.slice(0, 4);
+  const heroProducts = (bestsellers.length ? bestsellers : newest).filter(
+    (p) => p.images?.[0]?.src
+  );
 
-  const categoryImages: Record<string, string> = {};
-  for (const product of allProducts) {
-    for (const cat of product.categories) {
-      if (!categoryImages[cat.slug] && product.images[0]) {
-        categoryImages[cat.slug] = product.images[0].src;
-      }
-    }
-  }
-
-  const displayProducts = bestsellers.length > 0 ? bestsellers : allProducts;
+  // Real product shots double as the review photos. Sneakers first, and each
+  // photo keeps its own product label so the caption always matches the image.
+  const seen = new Set<string>();
+  const reviewPhotos = [...bestsellers, ...newest]
+    .filter((p) => p.categories?.some((c) => c.slug.includes("shoes")))
+    .flatMap((p) => {
+      const src = p.images?.[0]?.src;
+      if (!src || seen.has(src)) return [];
+      seen.add(src);
+      return [{ src, product: getShortName(p, getBrand(p)) }];
+    })
+    .slice(0, 6);
 
   return (
     <>
-      <HeroSection products={heroProducts} />
+      <Hero products={heroProducts} />
 
-      <div className="max-w-7xl mx-auto px-4 py-10">
-        <TrustBadges />
-      </div>
+      <BrandStrip />
 
-      <BrandLogos />
+      <ProductRail
+        products={bestsellers.length ? bestsellers : newest}
+        eyebrow="Best verkocht"
+        title={
+          <>
+            De paren die <span className="tone-gold">iedereen wil</span>
+          </>
+        }
+        intro="Onze meest bestelde modellen van dit moment. Op voorraad en klaar voor verzending."
+        link={{ label: "Shop bestsellers", href: "/collectie/bestsellers" }}
+      />
 
-      <CollectionGrid categoryImages={categoryImages} />
+      <AccentBand />
 
-      <section className="py-16 md:py-24 bg-[var(--bg-off)]">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-end justify-between mb-8">
-            <div>
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
-                Bestsellers
-              </h2>
-              <p className="text-muted mt-1">
-                De populairste items van dit moment.
-              </p>
-            </div>
-            <Link
-              href="/collectie/bestsellers"
-              className="hidden sm:inline-flex text-sm font-medium text-accent hover:text-accent-light transition-colors"
-            >
-              Bekijk alles &rarr;
-            </Link>
-          </div>
+      <CollectionGrid collections={tiles} />
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-            {displayProducts.slice(0, 8).map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+      <PhotoReviews photos={reviewPhotos} />
 
-          <div className="mt-8 text-center sm:hidden">
-            <Link
-              href="/collectie/bestsellers"
-              className="text-sm font-medium text-accent"
-            >
-              Bekijk alle bestsellers &rarr;
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ProductRail
+        products={newest}
+        eyebrow="Nieuw binnen"
+        title={
+          <>
+            Net <span className="tone-gold">binnengekomen</span>
+          </>
+        }
+        intro="De nieuwste aanwinsten in de collectie, als eerste bij ons te vinden."
+        link={{ label: "Bekijk alles", href: "/collectie/nieuw" }}
+        tone="off"
+      />
 
-      <ReviewsSection />
-      <AboutSection />
-      <BrandLogos />
+      <Comparison />
+
+      <Steps />
+
+      {saleItems.length > 0 && (
+        <ProductRail
+          products={saleItems}
+          eyebrow="Afgeprijsd"
+          title={
+            <>
+              Nu in de <span className="tone-gold">sale</span>
+            </>
+          }
+          intro="Geselecteerde modellen met korting. Op = op."
+          link={{ label: "Alles in de sale", href: "/collectie/sale" }}
+        />
+      )}
+
+      <Faq />
+
+      <FinalCta />
     </>
   );
 }

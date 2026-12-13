@@ -4,7 +4,7 @@ import {
   BRAND_DISPLAY_NAMES,
 } from "@/lib/woocommerce";
 import { ProductCard } from "@/components/ProductCard";
-import { BrandLogos } from "@/components/BrandLogos";
+import { BrandStrip } from "@/components/BrandStrip";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -101,7 +101,7 @@ export default async function CollectionPage({ params }: PageProps) {
         )}
       </div>
 
-      <BrandLogos />
+      <BrandStrip />
     </>
   );
 }
