@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Logo from "./Logo";
 import Link from "next/link";
 
 const COLUMNS = [
@@ -45,13 +45,7 @@ export function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.3fr_repeat(3,1fr)] lg:gap-10">
           {/* Brand */}
           <div>
-            <Image
-              src="/brand/logo-white.png"
-              alt="DripStoreBro"
-              width={136}
-              height={132}
-              className="h-16 w-auto"
-            />
+            <Logo tone="onDark" className="h-16 w-auto text-white" />
             <p className="mt-5 max-w-xs text-[13px] leading-relaxed text-white/45">
               Zorgvuldig geselecteerde designer sneakers en accessoires. Gratis
               verzending in 4–7 werkdagen, Express in 1–2 werkdagen, 30 dagen

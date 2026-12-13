@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Logo from "./Logo";
 
 const ROWS = [
   { label: "Prijs", us: "Scherp geprijsd", them: "Vaak dubbel zo duur" },
@@ -70,13 +70,7 @@ export function Comparison() {
             <div className="grid grid-cols-[1fr_1.35fr_1fr] items-center gap-2 border-b border-[var(--color-border-custom)] bg-[var(--color-bg-off)] px-4 py-4 md:px-6">
               <span />
               <div className="flex items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-3 py-2">
-                <Image
-                  src="/brand/logo-white.png"
-                  alt="DripStoreBro"
-                  width={136}
-                  height={132}
-                  className="h-6 w-auto"
-                />
+                <Logo tone="onDark" className="h-6 w-auto text-white" />
                 <span className="hidden text-[10px] font-bold uppercase tracking-[0.14em] text-white sm:block">
                   DripStoreBro
                 </span>

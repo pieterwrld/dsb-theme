@@ -1,7 +1,7 @@
 "use client";
 
+import Logo from "./Logo";
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 
 const NAV: { label: string; href: string; children?: { label: string; href: string }[] }[] = [
@@ -106,13 +106,9 @@ export function Header() {
               aria-label="DripStoreBro home"
               className="flex items-center gap-3 lg:flex-1"
             >
-              <Image
-                src={solid ? "/brand/logo-black.png" : "/brand/logo-white.png"}
-                alt="DripStoreBro"
-                width={136}
-                height={132}
-                priority
-                className={`w-auto transition-all duration-500 ${
+              <Logo
+                tone={solid ? "onLight" : "onDark"}
+                className={`w-auto text-white transition-all duration-500 ${
                   scrolled ? "h-10" : "h-12"
                 }`}
               />
@@ -228,13 +224,7 @@ export function Header() {
           }`}
         >
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-            <Image
-              src="/brand/logo-white.png"
-              alt="DripStoreBro"
-              width={136}
-              height={132}
-              className="h-10 w-auto"
-            />
+            <Logo tone="onDark" className="h-10 w-auto text-white" />
             <button
               onClick={() => setMenuOpen(false)}
               aria-label="Menu sluiten"
