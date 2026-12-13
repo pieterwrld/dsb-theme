@@ -253,6 +253,93 @@
   clip-path: inset(0 0 0 0);
 }
 
+/* ---- Masked line reveal -------------------------------------------------
+   Each headline line sits in its own overflow-hidden box and slides up from
+   behind it. Lines stagger via --ld on the inner span. Falls back to plain
+   visible text when JS never arms `js-reveal`. ------------------------------ */
+.line {
+  display: block;
+  overflow: hidden;
+  /* descenders would otherwise be clipped by the mask */
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.line > span {
+  display: block;
+  will-change: transform;
+}
+
+.js-reveal .reveal .line > span {
+  transform: translate3d(0, 115%, 0);
+  transition: transform 1.05s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--ld, 0ms);
+}
+
+.js-reveal .reveal.is-visible .line > span {
+  transform: translate3d(0, 0, 0);
+}
+
+/* A `.reveal` that only drives its lines should not also fade as a block. */
+.js-reveal .reveal.reveal--lines {
+  opacity: 1;
+  transform: none;
+}
+
+/* ...so its eyebrow and intro fade in on their own timing instead. */
+.js-reveal .reveal--lines .eyebrow,
+.js-reveal .reveal--lines > p {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.js-reveal .reveal--lines.is-visible .eyebrow,
+.js-reveal .reveal--lines.is-visible > p {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.js-reveal .reveal--lines.is-visible .eyebrow {
+  transition-delay: 60ms;
+}
+
+.js-reveal .reveal--lines.is-visible > p {
+  transition-delay: 340ms;
+}
+
+/* Above-the-fold variant: animates on load instead of on scroll. */
+.line-in > span {
+  animation: lineRise 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--ld, 0ms);
+}
+
+@keyframes lineRise {
+  from {
+    transform: translate3d(0, 115%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ---- Wipe reveal for imagery ------------------------------------------- */
+.js-reveal .reveal-wipe {
+  clip-path: inset(0 0 100% 0);
+  transform: scale(1.06);
+  transition:
+    clip-path 1.15s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.js-reveal .reveal-wipe.is-visible {
+  clip-path: inset(0 0 0 0);
+  transform: scale(1);
+}
+
 /* Hero entrance — runs on load, not on scroll */
 @keyframes riseIn {
   from {
@@ -600,8 +687,18 @@
     color: var(--color-accent);
   }
 
+  .reveal--lines .eyebrow,
+  .reveal--lines > p,
+  .line > span,
+  .line-in > span {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
   .reveal,
-  .reveal-clip {
+  .reveal-clip,
+  .reveal-wipe {
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;

@@ -95,20 +95,23 @@ export function Hero({ products }: { products: Product[] }) {
               </span>
             </div>
 
-            <h1
-              className="rise-in display display-xl mt-6 text-white"
-              style={{ "--delay": "150ms" } as React.CSSProperties}
-            >
-              De sneakers
-              <br />
-              van <span className="tone-fade-dark">het</span>
-              <br />
-              <span className="gold-text">moment</span>
+            <h1 className="display display-xl mt-6 text-white">
+              <span className="line line-in" style={{ "--ld": "140ms" } as React.CSSProperties}>
+                <span>De sneakers</span>
+              </span>
+              <span className="line line-in" style={{ "--ld": "250ms" } as React.CSSProperties}>
+                <span>
+                  van <span className="tone-fade-dark">het</span>
+                </span>
+              </span>
+              <span className="line line-in" style={{ "--ld": "360ms" } as React.CSSProperties}>
+                <span className="gold-text">moment</span>
+              </span>
             </h1>
 
             <p
               className="rise-in mt-7 max-w-md text-[15px] leading-relaxed text-white/55"
-              style={{ "--delay": "260ms" } as React.CSSProperties}
+              style={{ "--delay": "520ms" } as React.CSSProperties}
             >
               Dior, Hermès, Louis Vuitton, Travis Scott — de modellen waar
               iedereen het over heeft. Beperkte voorraad, gratis verzending.
@@ -116,7 +119,7 @@ export function Hero({ products }: { products: Product[] }) {
 
             <div
               className="rise-in mt-9 flex flex-wrap items-center gap-3"
-              style={{ "--delay": "360ms" } as React.CSSProperties}
+              style={{ "--delay": "620ms" } as React.CSSProperties}
             >
               <Link href="/collectie/men-shoes" className="btn btn--lg btn-light">
                 Ontdekken
@@ -136,7 +139,7 @@ export function Hero({ products }: { products: Product[] }) {
 
             <ul
               className="rise-in mt-10 flex flex-wrap gap-x-6 gap-y-3"
-              style={{ "--delay": "470ms" } as React.CSSProperties}
+              style={{ "--delay": "720ms" } as React.CSSProperties}
             >
               {TRUST.map((t) => (
                 <li

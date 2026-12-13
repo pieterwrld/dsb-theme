@@ -1,5 +1,27 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
+
+/* Split a heading's children on <br /> so each visual line gets its own
+   overflow mask and slides up independently, staggered. */
+function toMaskedLines(title: ReactNode) {
+  const lines: ReactNode[][] = [[]];
+  Children.forEach(title, (child) => {
+    if (isValidElement(child) && child.type === "br") lines.push([]);
+    else lines[lines.length - 1].push(child);
+  });
+
+  return lines
+    .filter((line) => line.length > 0)
+    .map((line, i) => (
+      <span
+        key={i}
+        className="line"
+        style={{ "--ld": `${i * 110}ms` } as React.CSSProperties}
+      >
+        <span>{line}</span>
+      </span>
+    ));
+}
 
 interface SectionHeadProps {
   eyebrow?: string;
@@ -28,7 +50,7 @@ export function SectionHead({
         centered ? "md:flex-col md:items-center" : ""
       } ${className}`}
     >
-      <div className={`reveal ${centered ? "text-center" : ""}`}>
+      <div className={`reveal reveal--lines ${centered ? "text-center" : ""}`}>
         {eyebrow && (
           <p
             className={`eyebrow eyebrow-rule mb-4 ${
@@ -41,7 +63,7 @@ export function SectionHead({
         <h2
           className={`display display-lg ${dark ? "text-white" : "text-[#0a0a0a]"}`}
         >
-          {title}
+          {toMaskedLines(title)}
         </h2>
         {intro && (
           <p
