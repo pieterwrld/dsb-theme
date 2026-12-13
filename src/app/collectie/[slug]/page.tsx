@@ -2,6 +2,7 @@ import {
   fetchProducts,
   fetchCategories,
   BRAND_DISPLAY_NAMES,
+  type Product,
 } from "@/lib/woocommerce";
 import { ProductCard } from "@/components/ProductCard";
 import { BrandStrip } from "@/components/BrandStrip";
@@ -30,19 +31,17 @@ export async function generateMetadata({
 
 export default async function CollectionPage({ params }: PageProps) {
   const { slug } = await params;
-  const [categories, allProducts] = await Promise.all([
+  // Ask the API for this category directly. Fetching the whole catalogue and
+  // filtering here would silently drop every product past the first page.
+  const [categories, products] = await Promise.all([
     fetchCategories(),
-    fetchProducts({ per_page: 100 }),
+    fetchProducts({ category: slug, per_page: 100 }).catch(() => [] as Product[]),
   ]);
 
   const category = categories.find((c) => c.slug === slug);
   if (!category) {
     notFound();
   }
-
-  const products = allProducts.filter((p) =>
-    p.categories.some((c) => c.slug === slug)
-  );
 
   const displayName =
     BRAND_DISPLAY_NAMES[slug] || category.name;
