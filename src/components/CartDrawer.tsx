@@ -2,15 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { formatMoney, useCart } from "@/lib/cart";
+import { useEffect, useRef, useState } from "react";
+import { formatMoney, useCart, type CartLine } from "@/lib/cart";
 import {
+  CARRIER,
   CUSTOMERS_SERVED,
-  DELIVERY_PROMISE_SHORT,
   PAGES,
-  PAYMENT_METHODS,
   RETURN_DAYS,
+  formatCountdown,
+  getDeliveryPlan,
 } from "@/lib/commerce";
+import { CarrierMark, PaymentMarks } from "./Marks";
 
 /**
  * The cart drawer.
@@ -20,11 +22,16 @@ import {
  * layer you can dismiss, not a page you have navigated to — and it keeps the
  * way back one tap wide anywhere on the screen.
  *
- * No countdown, no "reserved for 10 minutes", no free-shipping meter.
- * Shipping here is free from the first euro, so a meter would have nothing
- * to fill; a timer would be theatre. What is left is what actually moves an
- * order along: the sizes you picked, what it costs, what you save, and who
- * you are buying from.
+ * Nothing here is theatre. The countdown is the shop's real 17:00 cutoff, so
+ * it stops being shown the moment the cutoff passes rather than resetting;
+ * the saving is the difference between the regular and sale prices the API
+ * gave; the quantity ceiling is what WooCommerce says is on the shelf. There
+ * is no free-shipping meter because shipping is free from the first euro, so
+ * the bar would start full.
+ *
+ * Colour: bordeaux owns the checkout button and the saving — the primary
+ * action and the sale. The promise strip is ink, not bordeaux, so the one
+ * thing worth clicking stays the one red thing in the panel.
  */
 export function CartDrawer() {
   const {
@@ -45,9 +52,25 @@ export function CartDrawer() {
   const inCart = new Set(lines.map((l) => l.slug));
   const picks = suggestions.filter((s) => !inCart.has(s.slug)).slice(0, 8);
 
+  const hasPreorder = lines.some((l) => l.preorder);
+
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreTo = useRef<HTMLElement | null>(null);
+
+  /* The cutoff is clock-dependent, so it is read after mount and refreshed
+     while the drawer is open — never rendered on the server, where it would
+     be stale by the time anyone saw it. */
+  const [plan, setPlan] = useState<ReturnType<typeof getDeliveryPlan> | null>(
+    null
+  );
+  useEffect(() => {
+    if (!isOpen) return;
+    const tick = () => setPlan(getDeliveryPlan());
+    tick();
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -91,11 +114,10 @@ export function CartDrawer() {
     };
   }, [isOpen, setOpen]);
 
+  const money = (m: number) => `${currencySymbol} ${formatMoney(m, minorUnit)}`;
+
   return (
-    <div
-      className={`cart-root ${isOpen ? "is-open" : ""}`}
-      aria-hidden={!isOpen}
-    >
+    <div className={`cart-root ${isOpen ? "is-open" : ""}`} aria-hidden={!isOpen}>
       <button
         type="button"
         className="cart-scrim"
@@ -112,11 +134,11 @@ export function CartDrawer() {
         className="cart-panel"
       >
         <header className="flex items-center justify-between gap-3 border-b border-[var(--color-border-custom)] px-5 py-4">
-          <h2 className="text-[14px] font-bold tracking-[0.01em]">
+          <h2 className="flex items-baseline gap-2 text-[14px] font-bold tracking-[0.01em]">
             Winkelwagen
             {count > 0 && (
-              <span className="num ml-2 text-[12.5px] font-semibold text-[var(--color-muted)]">
-                {count}
+              <span className="num text-[12.5px] font-semibold text-[var(--color-muted)]">
+                {count} {count === 1 ? "artikel" : "artikelen"}
               </span>
             )}
           </h2>
@@ -125,252 +147,335 @@ export function CartDrawer() {
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Winkelwagen sluiten"
-            className="grid h-9 w-9 place-items-center rounded-full text-[#0a0a0a] transition-colors hover:bg-[var(--color-surface)]"
+            className="-mr-1.5 flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-foreground"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
         </header>
 
-        {/* Shipping here has no threshold, so this states a fact rather than
-            metering progress toward one. */}
-        <p className="flex items-center gap-2 bg-[var(--color-accent)] px-5 py-2.5 text-[12px] font-semibold text-white">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M1.8 5.4h11.4v10.2H1.8zM13.2 8.9h4.3L21.8 11.6v4h-8.6z" />
-            <circle cx="6.2" cy="18.2" r="2" />
-            <circle cx="17.5" cy="18.2" r="2" />
-          </svg>
-          Gratis verzending — altijd, zonder minimum
-        </p>
+        {/* The promise, in ink. Two facts, both true for this basket: what
+            shipping costs, and how long is left to catch today's van. */}
+        {count > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-foreground px-5 py-2.5 text-[12px] text-white">
+            <span className="flex items-center gap-1.5 font-semibold">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-shrink-0">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Gratis verzending
+            </span>
+            {hasPreorder ? (
+              <span className="text-white/65">
+                Pre-order in je mandje &mdash; we versturen zodra alles binnen is
+              </span>
+            ) : plan?.beforeCutoff && plan.minutesLeft !== null ? (
+              <span className="flex items-center gap-1.5 text-white/75">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-shrink-0">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5V12l3 1.8" />
+                </svg>
+                Nog{" "}
+                <span className="num font-semibold text-white">
+                  {formatCountdown(plan.minutesLeft)}
+                </span>{" "}
+                voor verzending vandaag
+              </span>
+            ) : plan ? (
+              <span className="text-white/65">
+                Bezorgd op{" "}
+                <span className="text-white">{plan.deliveryLabel.toLowerCase()}</span>
+              </span>
+            ) : null}
+          </div>
+        )}
 
         <div className="cart-body">
-          {lines.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-[var(--color-surface)] text-[var(--color-muted)]">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M3.5 6h16l-1.4 10.4a2 2 0 0 1-2 1.7H6.9a2 2 0 0 1-2-1.7z" />
-                  <path d="M8.6 9.2V6.4a3.4 3.4 0 0 1 6.8 0v2.8" />
-                </svg>
-              </span>
-              <p className="mt-4 text-[14px] font-semibold">
-                Je winkelwagen is nog leeg
-              </p>
-              <p className="mt-1.5 max-w-[15rem] text-[12.5px] leading-relaxed text-[var(--color-muted)]">
-                Kies een model en maat, dan zie je het hier terug.
-              </p>
-              <Link
-                href="/collectie/alle-producten"
-                onClick={() => setOpen(false)}
-                className="btn btn--md btn-dark mt-6"
-              >
-                Shop de collectie
-              </Link>
-            </div>
+          {count === 0 ? (
+            <EmptyCart onClose={() => setOpen(false)} />
           ) : (
-            <ul className="divide-y divide-[var(--color-border-custom)]">
-              {lines.map((l) => (
-                <li key={l.key} className="flex gap-3.5 px-5 py-4">
-                  <Link
-                    href={`/product/${l.slug}`}
-                    onClick={() => setOpen(false)}
-                    className="relative block h-[84px] w-[70px] shrink-0 overflow-hidden rounded-[3px] bg-[var(--color-surface)]"
-                  >
-                    {l.image && (
-                      <Image
-                        src={l.image}
-                        alt={l.name}
-                        fill
-                        sizes="70px"
-                        className="object-cover"
-                      />
-                    )}
-                  </Link>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        {l.brand && (
-                          <p className="eyebrow text-[10px] text-[var(--color-muted)]">
-                            {l.brand}
-                          </p>
-                        )}
-                        <Link
-                          href={`/product/${l.slug}`}
-                          onClick={() => setOpen(false)}
-                          className="mt-0.5 block truncate text-[13px] font-semibold leading-snug hover:underline"
-                        >
-                          {l.name}
-                        </Link>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => remove(l.key)}
-                        aria-label={`${l.name} verwijderen`}
-                        className="-mr-1 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[#0a0a0a]"
-                      >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                          <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-                        </svg>
-                      </button>
-                    </div>
-
-                    {l.size && (
-                      <p className="mt-1.5 inline-flex items-center rounded-[3px] border border-[var(--color-border-custom)] px-1.5 py-0.5 text-[11px] font-semibold">
-                        Maat {l.size}
-                      </p>
-                    )}
-
-                    <div className="mt-2.5 flex items-end justify-between gap-3">
-                      <div className="inline-flex items-center rounded-[3px] border border-[var(--color-border-custom)]">
-                        <button
-                          type="button"
-                          onClick={() => setQty(l.key, l.qty - 1)}
-                          aria-label="Aantal verlagen"
-                          className="grid h-8 w-8 place-items-center text-[#0a0a0a] transition-colors hover:bg-[var(--color-surface)]"
-                        >
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
-                            <path d="M5 12h14" strokeLinecap="round" />
-                          </svg>
-                        </button>
-                        <span className="num w-7 text-center text-[13px] font-semibold">
-                          {l.qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setQty(l.key, l.qty + 1)}
-                          disabled={l.qty >= l.maxQty}
-                          aria-label="Aantal verhogen"
-                          className="grid h-8 w-8 place-items-center text-[#0a0a0a] transition-colors hover:bg-[var(--color-surface)] disabled:opacity-30"
-                        >
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
-                            <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-                          </svg>
-                        </button>
-                      </div>
-
-                      <p className="text-right">
-                        <span className="num block text-[14px] font-bold leading-none">
-                          {currencySymbol}&nbsp;
-                          {formatMoney(l.priceMinor * l.qty, l.minorUnit)}
-                        </span>
-                        {l.originalMinor && (
-                          <span className="num mt-1 block text-[11.5px] leading-none text-[var(--color-muted)] line-through">
-                            {currencySymbol}&nbsp;
-                            {formatMoney(l.originalMinor * l.qty, l.minorUnit)}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-
-                    {l.qty >= l.maxQty && l.maxQty > 0 && (
-                      <p className="mt-2 text-[11px] text-[var(--color-muted)]">
-                        Dit is alles wat we van maat {l.size} op voorraad hebben.
-                      </p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {picks.length > 0 && (
-            <div className="border-t border-[var(--color-border-custom)] px-5 py-5">
-              <h3 className="text-[12.5px] font-bold">
-                {lines.length ? "Maak je look compleet" : "Veel bekeken"}
-              </h3>
-              <div
-                className="rail mt-3 pb-1"
-                style={{ "--rail-gutter": "1.25rem", "--cols": "3.1" } as React.CSSProperties}
-              >
-                {picks.map((s) => (
-                  <Link
-                    key={s.slug}
-                    href={`/product/${s.slug}`}
-                    onClick={() => setOpen(false)}
-                    className="group"
-                  >
-                    <span className="relative block aspect-[4/5] overflow-hidden rounded-[3px] bg-[var(--color-surface)]">
-                      {s.image && (
-                        <Image
-                          src={s.image}
-                          alt={s.name}
-                          fill
-                          sizes="108px"
-                          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                        />
-                      )}
-                    </span>
-                    <span className="mt-1.5 block truncate text-[11.5px] font-semibold leading-snug">
-                      {s.name}
-                    </span>
-                    <span className="num block text-[11.5px] text-[var(--color-muted)]">
-                      € {s.price}
-                    </span>
-                  </Link>
+            <>
+              <ul className="divide-y divide-[var(--color-border-custom)] px-5">
+                {lines.map((line) => (
+                  <Row
+                    key={line.key}
+                    line={line}
+                    money={money}
+                    onQty={(q) => setQty(line.key, q)}
+                    onRemove={() => remove(line.key)}
+                    onNavigate={() => setOpen(false)}
+                  />
                 ))}
-              </div>
-            </div>
+              </ul>
+
+              {picks.length > 0 && (
+                <section className="mt-1 border-t border-[var(--color-border-custom)] bg-[var(--color-bg-off)] py-4">
+                  <h3 className="px-5 text-[12px] font-bold tracking-[0.01em]">
+                    Maak je look compleet
+                  </h3>
+                  <div
+                    className="rail mt-3"
+                    style={
+                      {
+                        "--rail-gutter": "1.25rem",
+                        "--cols": "3.1",
+                      } as React.CSSProperties
+                    }
+                  >
+                    {picks.map((s) => (
+                      <Link
+                        key={s.slug}
+                        href={`/product/${s.slug}`}
+                        onClick={() => setOpen(false)}
+                        className="group block"
+                      >
+                        <span className="relative block aspect-square overflow-hidden rounded-[3px] bg-white">
+                          {s.image && (
+                            <Image
+                              src={s.image}
+                              alt=""
+                              fill
+                              sizes="110px"
+                              className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                            />
+                          )}
+                        </span>
+                        <span className="mt-1.5 block truncate text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--color-muted)]">
+                          {s.brand}
+                        </span>
+                        <span className="num block text-[11.5px] font-semibold">
+                          {s.price}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
           )}
         </div>
 
-        {lines.length > 0 && (
-          <footer className="border-t border-[var(--color-border-custom)] bg-white px-5 pb-5 pt-4">
-            {savedMinor > 0 && (
-              <p className="mb-2 flex items-baseline justify-between text-[12.5px] font-semibold text-[var(--color-accent)]">
-                <span>Je bespaart</span>
-                <span className="num">
-                  {currencySymbol}&nbsp;{formatMoney(savedMinor, minorUnit)}
-                </span>
-              </p>
-            )}
-            <p className="flex items-baseline justify-between">
-              <span className="text-[13.5px] font-bold">Subtotaal</span>
-              <span className="num price-xl text-[20px] font-bold">
-                {currencySymbol}&nbsp;{formatMoney(subtotalMinor, minorUnit)}
-              </span>
-            </p>
-            <p className="mt-1 text-[11.5px] text-[var(--color-muted)]">
-              Incl. btw · Gratis verzending · {RETURN_DAYS} dagen bedenktijd
+        {count > 0 && (
+          <footer className="border-t border-[var(--color-border-custom)] px-5 pb-5 pt-4">
+            <dl className="space-y-1.5 text-[13px]">
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-[var(--color-muted)]">Subtotaal</dt>
+                <dd className="num font-medium">{money(subtotalMinor + savedMinor)}</dd>
+              </div>
+              {savedMinor > 0 && (
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-[var(--color-accent)]">Korting</dt>
+                  <dd className="num font-semibold text-[var(--color-accent)]">
+                    &minus;{money(savedMinor)}
+                  </dd>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-[var(--color-muted)]">Verzending</dt>
+                <dd className="text-[12.5px] font-semibold text-[var(--color-success)]">
+                  Gratis
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-[var(--color-border-custom)] pt-2.5">
+                <dt className="text-[13.5px] font-bold">Totaal</dt>
+                <dd className="price-xl text-[20px] font-bold leading-none">
+                  {money(subtotalMinor)}
+                </dd>
+              </div>
+            </dl>
+
+            <p className="mt-1.5 text-right text-[11px] text-[var(--color-muted)]">
+              Incl. btw
             </p>
 
             <a
               href={PAGES.checkout}
-              className="btn btn--lg btn-accent mt-4 w-full justify-center"
+              className="mt-3 flex h-[56px] items-center justify-center gap-3 rounded-[4px] bg-[var(--color-accent)] px-4 text-[13px] font-bold uppercase tracking-[0.1em] text-white transition-[background-color,transform] duration-200 hover:bg-[var(--color-accent-deep)] active:scale-[0.99]"
             >
-              Afrekenen
-              <span className="btn__badge">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
-                  <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+              <span>Afrekenen</span>
+              <span aria-hidden className="h-3.5 w-px bg-white/30" />
+              <span className="num font-semibold tracking-normal">
+                {money(subtotalMinor)}
               </span>
             </a>
 
-            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-              {PAYMENT_METHODS.map((m) => (
-                <span
-                  key={m}
-                  className="rounded-[3px] border border-[var(--color-border-custom)] px-2 py-1 text-[10.5px] font-bold tracking-[0.02em] text-[#0a0a0a]"
-                >
-                  {m}
+            {/* The last three doubts, answered at the button rather than a
+                scroll away: who takes the money, who carries the parcel, and
+                what happens if it is wrong. */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+              <div className="flex items-center gap-1.5">
+                <PaymentMarks />
+                <span className="flex h-[30px] items-center rounded-[4px] border border-[var(--color-border-custom)] bg-white px-2">
+                  <CarrierMark height={19} />
                 </span>
-              ))}
-              <span className="text-[11px] text-[var(--color-muted)]">
-                {DELIVERY_PROMISE_SHORT}
+                <span className="sr-only">Verzonden met {CARRIER}</span>
+              </div>
+              <span className="text-[11.5px] text-[var(--color-muted)]">
+                {RETURN_DAYS} dagen bedenktijd
               </span>
             </div>
 
-            <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-[var(--color-muted)]">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M16 20v-1.6a3.2 3.2 0 0 0-3.2-3.2H6.2A3.2 3.2 0 0 0 3 18.4V20" />
+            <p className="mt-3 flex items-center justify-center gap-1.5 border-t border-[var(--color-border-custom)] pt-3 text-[11.5px] text-[var(--color-muted)]">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-shrink-0">
+                <path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H6.4A3.4 3.4 0 0 0 3 18.4V20" />
                 <circle cx="9.5" cy="7.6" r="3.4" />
-                <path d="M21 20v-1.6a3.2 3.2 0 0 0-2.4-3.1M15.4 4.4a3.2 3.2 0 0 1 0 6.2" />
+                <path d="M21 20v-1.6a3.4 3.4 0 0 0-2.6-3.3M15.4 4.3a3.4 3.4 0 0 1 0 6.6" />
               </svg>
               {CUSTOMERS_SERVED}
             </p>
           </footer>
         )}
       </div>
+    </div>
+  );
+}
+
+function Row({
+  line,
+  money,
+  onQty,
+  onRemove,
+  onNavigate,
+}: {
+  line: CartLine;
+  money: (m: number) => string;
+  onQty: (qty: number) => void;
+  onRemove: () => void;
+  onNavigate: () => void;
+}) {
+  const capped = !line.preorder && line.qty >= line.maxQty;
+
+  return (
+    <li className="flex gap-3.5 py-4">
+      <Link
+        href={`/product/${line.slug}`}
+        onClick={onNavigate}
+        className="relative block h-[88px] w-[72px] flex-shrink-0 overflow-hidden rounded-[3px] bg-[var(--color-surface)]"
+      >
+        {line.image && (
+          <Image src={line.image} alt="" fill sizes="72px" className="object-cover" />
+        )}
+      </Link>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            {line.brand && (
+              <p className="truncate text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--color-muted)]">
+                {line.brand}
+              </p>
+            )}
+            <Link
+              href={`/product/${line.slug}`}
+              onClick={onNavigate}
+              className="mt-0.5 block truncate text-[13px] font-semibold leading-snug hover:underline"
+            >
+              {line.name}
+            </Link>
+          </div>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`${line.name} verwijderen`}
+            className="-mr-1 -mt-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[var(--color-muted-dark)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-accent)]"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden>
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          {line.size && (
+            <span className="num rounded-[3px] border border-[var(--color-border-custom)] px-1.5 py-[3px] text-[11px] font-medium">
+              Maat {line.size}
+            </span>
+          )}
+          {line.preorder && (
+            <span className="rounded-[3px] border border-[var(--color-preorder-line)] bg-[var(--color-preorder-bg)] px-1.5 py-[3px] text-[10.5px] font-semibold text-[var(--color-preorder)]">
+              Pre-order &middot; 10&ndash;15 werkdagen
+            </span>
+          )}
+        </div>
+
+        <div className="mt-auto flex items-end justify-between gap-3 pt-2.5">
+          <div className="flex items-center rounded-[3px] border border-[var(--color-border-custom)]">
+            <button
+              type="button"
+              onClick={() => onQty(line.qty - 1)}
+              aria-label="Aantal verlagen"
+              className="flex h-8 w-8 items-center justify-center text-[var(--color-muted)] transition-colors hover:text-foreground"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+            <span className="num w-6 text-center text-[12.5px] font-semibold" aria-live="polite">
+              {line.qty}
+            </span>
+            <button
+              type="button"
+              onClick={() => onQty(line.qty + 1)}
+              disabled={capped}
+              aria-label="Aantal verhogen"
+              className="flex h-8 w-8 items-center justify-center text-[var(--color-muted)] transition-colors hover:text-foreground disabled:opacity-30 disabled:hover:text-[var(--color-muted)]"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="text-right">
+            {line.originalMinor && line.originalMinor > line.priceMinor && (
+              <p className="num text-[11px] leading-none text-[var(--color-muted)] line-through">
+                {money(line.originalMinor * line.qty)}
+              </p>
+            )}
+            <p className="num mt-0.5 text-[14px] font-bold leading-none">
+              {money(line.priceMinor * line.qty)}
+            </p>
+          </div>
+        </div>
+
+        {capped && (
+          <p className="mt-1.5 text-[11px] text-[var(--color-muted)]">
+            Dit is alles wat we van maat {line.size} op voorraad hebben.
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function EmptyCart({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="flex flex-col items-center px-8 py-16 text-center">
+      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-bg-off)]">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-[var(--color-muted-dark)]">
+          <path d="M6 7h12l-1 12H7L6 7z" />
+          <path d="M9 7V5.5a3 3 0 0 1 6 0V7" />
+        </svg>
+      </span>
+      <p className="mt-5 text-[15px] font-semibold">Je winkelwagen is leeg</p>
+      <p className="mt-1.5 max-w-[24ch] text-[12.5px] leading-relaxed text-[var(--color-muted)]">
+        Alles wat je op de site ziet is op voorraad of op pre-order te
+        bestellen.
+      </p>
+      <Link
+        href="/collectie/alle-producten"
+        onClick={onClose}
+        className="btn btn-dark mt-6"
+      >
+        Shop de collectie
+      </Link>
+      <Link
+        href="/collectie/sale"
+        onClick={onClose}
+        className="link-draw mt-4 text-[12.5px] font-semibold text-[var(--color-accent)]"
+      >
+        Of bekijk de sale &rarr;
+      </Link>
     </div>
   );
 }

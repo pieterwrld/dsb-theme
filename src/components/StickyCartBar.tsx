@@ -10,6 +10,8 @@ interface StickyCartBarProps {
   original: string | null;
   imageUrl?: string;
   selectedSize: string | null;
+  /** The chosen size has to be ordered in. */
+  preorder?: boolean;
   onAdd: () => void;
 }
 
@@ -25,6 +27,7 @@ export function StickyCartBar({
   original,
   imageUrl,
   selectedSize,
+  preorder = false,
   onAdd,
 }: StickyCartBarProps) {
   const [visible, setVisible] = useState(false);
@@ -100,7 +103,11 @@ export function StickyCartBar({
           {selectedSize && (
             <span
               aria-hidden="true"
-              className="num flex-shrink-0 rounded-[2px] bg-background/15 px-1.5 py-0.5 text-[11px] font-semibold tracking-normal"
+              className={`num flex-shrink-0 rounded-[2px] px-1.5 py-0.5 text-[11px] font-semibold tracking-normal ${
+                preorder
+                  ? "bg-[var(--color-preorder)] text-white"
+                  : "bg-background/15"
+              }`}
             >
               {selectedSize}
             </span>

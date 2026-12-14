@@ -38,6 +38,8 @@ export interface CartLine {
   qty: number;
   /** What the API says is on the shelf for this size. */
   maxQty: number;
+  /** Ordered in rather than held in stock: 10–15 working days. */
+  preorder?: boolean;
 }
 
 export interface CartSuggestion {

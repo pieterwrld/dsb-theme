@@ -31,6 +31,9 @@ export const PAYMENT_METHODS = ["iDEAL", "Wero"] as const;
 /** The owner's own figure. Shown as given, never dressed up. */
 export const CUSTOMERS_SERVED = "6.500+ tevreden klanten";
 
+/** The carrier. Its delivery calendar is already modelled below (Mon–Sat). */
+export const CARRIER = "PostNL";
+
 /**
  * Pages that exist on the live WordPress site, verified against
  * /wp-json/wp/v2/pages. Nothing here is invented: every slug below is a
@@ -62,6 +65,17 @@ export const DELIVERY_CONDITIONS =
   "Geldt voor direct leverbare producten en toepasselijke bestemmingen.";
 export const SHIPPING_LINE =
   "Verzending is altijd gratis, ongeacht het bedrag van je bestelling.";
+/**
+ * Pre-order: a size the shop has sold out of can still be ordered, and the
+ * owner's window for getting it in is 10 to 15 working days. Stated as the
+ * owner states it; the dates below are computed from it, never written down.
+ */
+export const PREORDER_MIN_DAYS = 10;
+export const PREORDER_MAX_DAYS = 15;
+export const PREORDER_LINE =
+  "Dit item is op pre-order. Deze heb je binnen 10 tot 15 werkdagen in huis.";
+export const PREORDER_SHORT = "Pre-order \u00b7 10 tot 15 werkdagen";
+
 export const RETURNS_LINE =
   "Je hebt na ontvangst 14 dagen bedenktijd. Neem contact op met onze klantenservice wanneer je een product wilt ruilen of retourneren.";
 
@@ -242,4 +256,47 @@ export function getDeliveryPlan(now: Date = new Date()): DeliveryPlan {
     deliveryLabel: formatDateNL(deliveryDate, today),
     nextDay: Math.round((+deliveryDate - +today) / 86_400_000) === 1,
   };
+}
+
+export interface PreorderPlan {
+  minDate: Date;
+  maxDate: Date;
+  /** "ma 5 jan" — the near end of the window. */
+  minLabel: string;
+  maxLabel: string;
+}
+
+/**
+ * The two ends of the pre-order window, counted in working days from today
+ * and landing on days the carrier actually delivers. Same calendar as
+ * getDeliveryPlan, so the two can never disagree about a holiday.
+ */
+export function getPreorderPlan(now: Date = new Date()): PreorderPlan {
+  const { year, month, day } = amsterdamNow(now);
+  const today = civil(year, month, day);
+
+  const advance = (workingDays: number): Date => {
+    let d = today;
+    for (let i = 0; i < workingDays; i++) d = nextShippingDay(d);
+    /* Land on a day the carrier delivers — a Saturday counts, a Sunday does not. */
+    while (!isDeliveryDay(d)) d = addDays(d, 1);
+    return d;
+  };
+
+  const minDate = advance(PREORDER_MIN_DAYS);
+  const maxDate = advance(PREORDER_MAX_DAYS);
+
+  return {
+    minDate,
+    maxDate,
+    minLabel: formatDateNL(minDate, today),
+    maxLabel: formatDateNL(maxDate, today),
+  };
+}
+
+/** "3 u 12 m" / "48 m" — the time left before today's cutoff. */
+export function formatCountdown(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h > 0 ? `${h} u ${m} m` : `${m} m`;
 }

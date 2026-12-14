@@ -1,4 +1,5 @@
-import { CUTOFF_LABEL } from "@/lib/commerce";
+import { CARRIER, CUTOFF_LABEL } from "@/lib/commerce";
+import { CarrierMark } from "./Marks";
 
 export interface DeliveryView {
   /** True when a working day's 17:00 cutoff has not passed yet. */
@@ -8,6 +9,12 @@ export interface DeliveryView {
   deliveryLabel: string;
   /** True when the parcel genuinely arrives the day after ordering. */
   nextDay: boolean;
+}
+
+export interface PreorderView {
+  /** "di 29 dec" — the near end of the window. */
+  minLabel: string;
+  maxLabel: string;
 }
 
 /**
@@ -23,17 +30,29 @@ export interface DeliveryView {
 export function DeliveryTimeline({
   delivery,
   inStock,
+  preorder = null,
 }: {
   delivery: DeliveryView;
   inStock: boolean;
+  /** Set when the chosen size has to be ordered in. */
+  preorder?: PreorderView | null;
 }) {
   const { beforeCutoff, shipLabel, deliveryLabel, nextDay } = delivery;
 
-  const steps = [
-    { label: "Besteld", date: "Vandaag", state: "done" as const },
-    { label: "Verzonden", date: shipLabel, state: "active" as const },
-    { label: "Bezorgd", date: deliveryLabel, state: "todo" as const },
-  ];
+  const steps = preorder
+    ? [
+        { label: "Besteld", date: "Vandaag", state: "done" as const },
+        { label: "Verzonden", date: "Zodra binnen", state: "active" as const },
+        { label: "Bezorgd", date: preorder.minLabel, state: "todo" as const },
+      ]
+    : [
+        { label: "Besteld", date: "Vandaag", state: "done" as const },
+        { label: "Verzonden", date: shipLabel, state: "active" as const },
+        { label: "Bezorgd", date: deliveryLabel, state: "todo" as const },
+      ];
+
+  /* A pre-order size can always be bought, so it outranks "uitverkocht". */
+  const buyable = inStock || preorder !== null;
 
   return (
     <div className="border border-[var(--color-border-custom)] rounded-[4px]">
@@ -43,10 +62,16 @@ export function DeliveryTimeline({
         </p>
       </div>
 
-      {inStock ? (
+      {buyable ? (
         <>
           <p className="px-4 pt-1.5 text-[12px] text-muted">
-            {beforeCutoff && nextDay ? (
+            {preorder ? (
+              <>
+                Deze maat bestellen we voor je in. Je hebt hem binnen{" "}
+                <span className="num text-foreground">10 tot 15</span> werkdagen
+                in huis.
+              </>
+            ) : beforeCutoff && nextDay ? (
               <>
                 Bestel vóór{" "}
                 <span className="num text-foreground">{CUTOFF_LABEL}</span> en
@@ -126,10 +151,28 @@ export function DeliveryTimeline({
             </div>
           </div>
 
-          <p className="px-4 pb-3.5 pt-2 text-[12px] text-muted leading-relaxed">
-            Je bestelling wordt gratis verzonden. Zodra je pakket onderweg is,
-            ontvang je een track &amp; trace per e-mail.
-          </p>
+          {/* The carrier belongs exactly here — beside the date it delivers
+              on, not in a row of unrelated marks further up the page. */}
+          <div className="flex items-start gap-2.5 border-t border-[var(--color-border-custom)] px-4 py-3">
+            <CarrierMark className="mt-[1px] flex-shrink-0" height={18} />
+            <p className="text-[12px] leading-relaxed text-muted">
+              {preorder ? (
+                <>
+                  Verwacht tussen{" "}
+                  <span className="text-foreground">{preorder.minLabel}</span>{" "}
+                  en{" "}
+                  <span className="text-foreground">{preorder.maxLabel}</span>.
+                  Gratis verzonden met {CARRIER}, met track &amp; trace per
+                  e-mail.
+                </>
+              ) : (
+                <>
+                  Gratis verzonden met {CARRIER}. Zodra je pakket onderweg is,
+                  ontvang je een track &amp; trace per e-mail.
+                </>
+              )}
+            </p>
+          </div>
         </>
       ) : (
         <p className="px-4 pb-3.5 pt-1.5 text-[12px] text-muted leading-relaxed">

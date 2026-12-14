@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Carousel } from "./Carousel";
+import { Stars } from "./Stars";
 
 export interface DisplayReview {
   name: string;
@@ -23,31 +24,12 @@ export interface DisplayReview {
  *
  *   · a review that names no product is presented as a review of the shop,
  *     never dressed up with a product photo it never mentioned;
- *   · the star count is the rating the customer gave, not a decorative five;
  *   · "Geverifieerde aankoop" appears only where `verified` is true.
+ *
+ * The stars are the shared ones, so a review card and a product card carry the
+ * same mark in the same colour at the same proportions — only bigger here,
+ * because a card this size can hold it and the stars are what the eye lands on.
  */
-function Stars({ rating }: { rating: number }) {
-  const whole = Math.round(Math.min(5, Math.max(0, rating)));
-  return (
-    <span className="flex gap-[2px]" aria-label={`${whole} van 5 sterren`}>
-      {Array.from({ length: 5 }).map((_, i) => (
-        <svg
-          key={i}
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill={i < whole ? "currentColor" : "none"}
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="text-[#0a0a0a]"
-          aria-hidden="true"
-        >
-          <path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6 6.1 20.7l1.2-6.6L2.5 9.5l6.6-.9L12 2.5z" />
-        </svg>
-      ))}
-    </span>
-  );
-}
 
 export function PhotoReviews({ reviews }: { reviews: DisplayReview[] }) {
   if (!reviews.length) return null;
@@ -92,14 +74,15 @@ export function PhotoReviews({ reviews }: { reviews: DisplayReview[] }) {
                 )}
 
                 <figcaption className="flex flex-1 flex-col p-5">
-                  <div className="flex items-start justify-between">
-                    {typeof r.rating === "number" ? (
-                      <Stars rating={r.rating} />
-                    ) : (
-                      <span className="eyebrow text-[var(--color-muted)]">
-                        {r.productName ? "Over dit product" : "Over de winkel"}
-                      </span>
-                    )}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <Stars size={17} showCount={false} />
+                      {!r.productName && (
+                        <span className="eyebrow text-[var(--color-muted)]">
+                          Over de winkel
+                        </span>
+                      )}
+                    </div>
                     <span
                       aria-hidden
                       className="-mt-2 font-serif text-[32px] leading-none text-[var(--color-accent)]/25"

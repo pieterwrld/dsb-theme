@@ -4,6 +4,8 @@ interface StockUrgencyProps {
   selectedSize: string | null;
   /** How many sizes are purchasable right now. */
   availableSizes: number;
+  /** The chosen size has to be ordered in. */
+  preorder?: boolean;
 }
 
 /**
@@ -16,7 +18,13 @@ export function StockUrgency({
   stock,
   selectedSize,
   availableSizes,
+  preorder = false,
 }: StockUrgencyProps) {
+  /* A pre-order size has no stock line, because it has no stock. The panel
+     under the size grid has just said what happens instead, in full; saying
+     it again one line down is the kind of repetition that reads as filler. */
+  if (preorder) return null;
+
   if (availableSizes === 0) {
     return (
       <Line tone="muted" dot="muted">
@@ -59,8 +67,8 @@ function Line({
   dot,
   children,
 }: {
-  tone: "success" | "accent" | "muted";
-  dot: "success" | "accent" | "pulse" | "muted";
+  tone: "success" | "accent" | "muted" | "preorder";
+  dot: "success" | "accent" | "pulse" | "muted" | "preorder";
   children: React.ReactNode;
 }) {
   const color =
@@ -68,14 +76,18 @@ function Line({
       ? "text-[var(--color-success)]"
       : tone === "accent"
         ? "text-[var(--color-accent)]"
-        : "text-muted";
+        : tone === "preorder"
+          ? "text-[var(--color-preorder)]"
+          : "text-muted";
 
   const dotColor =
     dot === "success"
       ? "bg-[var(--color-success)]"
       : dot === "muted"
         ? "bg-[var(--color-muted-dark)]"
-        : "bg-[var(--color-accent)]";
+        : dot === "preorder"
+          ? "bg-[var(--color-preorder)]"
+          : "bg-[var(--color-accent)]";
 
   return (
     <p className={`flex items-center gap-2 text-[13px] font-medium ${color}`}>

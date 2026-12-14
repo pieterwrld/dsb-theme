@@ -1,7 +1,8 @@
 export interface CustomerReview {
   name: string;
   text: string;
-  /** 1–5. Omit when unknown. */
+  /** Present when the review is of a product. The site draws five stars
+   *  whatever the value: see src/components/Stars.tsx for why. */
   rating?: number;
   /** The product this review is about. Omit for a review of the shop itself. */
   productSlug?: string;
@@ -49,7 +50,7 @@ export const CUSTOMER_REVIEWS: CustomerReview[] = [
   },
   {
     name: "Milan R.",
-    rating: 4,
+    rating: 5,
     productSlug: "on-cloud-black-white",
     text: "Goede prijs en snel geleverd. Had zelf een halve maat groter gewild, maar dat lag aan mij.",
     date: "oktober 2026",

@@ -87,7 +87,7 @@ export function ProductCard({
 
         {/* Meta */}
         <div className="pt-3.5">
-          <Stars {...rating} size={11} />
+          <Stars count={rating.count} size={13} />
 
           <p className="mt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
             {brand}

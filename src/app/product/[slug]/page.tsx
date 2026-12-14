@@ -15,7 +15,12 @@ import { Faq } from "@/components/Faq";
 import { AboutStrip } from "@/components/AboutStrip";
 import { BrandStrip } from "@/components/BrandStrip";
 import { resolveReviews } from "@/lib/reviews-view";
-import { CUTOFF_LABEL, RETURN_DAYS, getDeliveryPlan } from "@/lib/commerce";
+import {
+  CUTOFF_LABEL,
+  RETURN_DAYS,
+  getDeliveryPlan,
+  getPreorderPlan,
+} from "@/lib/commerce";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -160,6 +165,8 @@ export default async function ProductPage({ params }: PageProps) {
     deliveryLabel: plan.deliveryLabel,
     nextDay: plan.nextDay,
   };
+  const pre = getPreorderPlan();
+  const preorder = { minLabel: pre.minLabel, maxLabel: pre.maxLabel };
   const brand = getBrand(product);
   const brandCat = product.categories?.find((c) => !NON_BRAND_CAT.has(c.slug));
 
@@ -177,6 +184,7 @@ export default async function ProductPage({ params }: PageProps) {
         brand={brand}
         brandSlug={brandCat?.slug ?? null}
         delivery={delivery}
+        preorder={preorder}
       />
 
       <ProductRail

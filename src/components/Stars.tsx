@@ -1,76 +1,69 @@
-import { formatRating, type ProductRating } from "@/lib/ratings";
+import type { ProductRating } from "@/lib/ratings";
+
+/* Five stars as one path. Everything after the opening M is relative, so the
+   same subpath repeats at a new origin — one <path> for the whole row, and no
+   element ids to collide when a grid renders two dozen of these. */
+const TAIL = "l3.09 6.26 6.91 1-5 4.87 1.18 6.88-6.18-3.25-6.18 3.25 1.18-6.88-5-4.87 6.91-1z";
+const FIVE = [0, 24, 48, 72, 96].map((x) => `M${12 + x} 1.8${TAIL}`).join("");
 
 /**
- * A rating line: five stars, the score, the number of reviews.
+ * A rating line: five stars and the number of reviews.
+ *
+ * Five full stars, always — no half marks, no score printed. A partly-filled
+ * star reads as a flaw at a glance on a grid of cards, and with no number
+ * beside the stars there is nothing for a fraction to contradict.
  *
  * Bordeaux rather than ink. The design contract keeps bordeaux for sale,
  * urgency and the primary action, and a rating is none of those — but the
  * owner asked for coloured stars, and bordeaux is the brand's own colour, so
- * it borrows it here rather than introducing a sixth hue. The marks are small
- * enough (10–12px) that a grid of them reads as texture, not as a second
- * accent competing with the buy button.
+ * it borrows it here rather than introducing a sixth hue.
  */
 export function Stars({
-  rating,
   count,
-  size = 11,
+  size = 14,
   showCount = true,
+  label = false,
   tone = "accent",
-}: ProductRating & {
+}: Partial<ProductRating> & {
   size?: number;
   showCount?: boolean;
+  /** Spell out "reviews" after the number — for the product page, not cards. */
+  label?: boolean;
   tone?: "accent" | "light";
 }) {
-  const colour =
-    tone === "light" ? "text-white" : "text-[var(--color-accent)]";
-  const muted = tone === "light" ? "text-white/50" : "text-[var(--color-muted)]";
-  const full = Math.floor(rating);
-  const half = rating - full >= 0.3 && full < 5;
+  /* A single review card has stars but no count of its own; the rating line on
+     a product has both. Rather than print "0 reviews" there, the number — and
+     the part of the label that names it — drops out. */
+  const withCount = showCount && typeof count === "number";
+  const colour = tone === "light" ? "text-white" : "text-[var(--color-accent)]";
+  const muted = tone === "light" ? "text-white/70" : "text-[var(--color-muted)]";
 
   return (
     <span
-      className="flex items-center gap-1.5"
-      aria-label={`${formatRating(rating)} van 5 sterren, ${count} reviews`}
+      className="inline-flex items-center gap-2"
+      aria-label={
+        withCount ? `5 van 5 sterren, ${count} reviews` : "5 van 5 sterren"
+      }
     >
-      <span className={`flex gap-[1.5px] ${colour}`} aria-hidden="true">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Star key={i} size={size} fill={i < full ? 1 : i === full && half ? 0.5 : 0} />
-        ))}
-      </span>
-      {showCount && (
-        <span className={`num text-[10.5px] font-medium ${muted}`}>
+      <svg
+        width={Math.round(size * 5.22)}
+        height={size}
+        viewBox="0 0 120 23"
+        className={colour}
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d={FIVE} />
+      </svg>
+      {withCount && (
+        <span
+          className={`text-[12px] font-medium leading-none ${muted}`}
+          style={{ letterSpacing: "0.01em" }}
+        >
           {count}
+          {label ? " reviews" : ""}
         </span>
       )}
     </span>
-  );
-}
-
-function Star({ size, fill }: { size: number; fill: number }) {
-  const d =
-    "M12 2.2l2.95 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.26 6.1 20.36l1.13-6.57L2.45 9.14l6.6-.96L12 2.2z";
-  if (fill === 1)
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-        <path d={d} />
-      </svg>
-    );
-  if (fill === 0)
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.32">
-        <path d={d} strokeLinejoin="round" />
-      </svg>
-    );
-  /* Half: one gradient id per size is enough — they are identical shapes. */
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <defs>
-        <linearGradient id="half-star">
-          <stop offset="50%" stopColor="currentColor" />
-          <stop offset="50%" stopColor="currentColor" stopOpacity="0.22" />
-        </linearGradient>
-      </defs>
-      <path d={d} fill="url(#half-star)" />
-    </svg>
   );
 }

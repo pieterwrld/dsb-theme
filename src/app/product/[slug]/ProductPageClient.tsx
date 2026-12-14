@@ -14,20 +14,19 @@ import { ProductGallery } from "@/components/ProductGallery";
 import { TrustBlock } from "@/components/TrustBlock";
 import { SizeSelector } from "@/components/SizeSelector";
 import { StockUrgency } from "@/components/StockUrgency";
-import { DeliveryTimeline, type DeliveryView } from "@/components/DeliveryTimeline";
+import {
+  DeliveryTimeline,
+  type DeliveryView,
+  type PreorderView,
+} from "@/components/DeliveryTimeline";
 import { SizeChartModal } from "@/components/SizeChartModal";
 import { StickyCartBar } from "@/components/StickyCartBar";
 import { ProductAccordion } from "@/components/ProductAccordion";
 import { describeProduct } from "@/lib/describe";
 import { Stars } from "@/components/Stars";
-import { getRating, formatRating } from "@/lib/ratings";
-import {
-  CUTOFF_LABEL,
-  PAGES,
-  PAYMENT_METHODS,
-  RETURN_DAYS,
-  WHATSAPP_URL,
-} from "@/lib/commerce";
+import { getRating } from "@/lib/ratings";
+import { CUTOFF_LABEL, PAGES, RETURN_DAYS, WHATSAPP_URL } from "@/lib/commerce";
+import { PaymentMarks } from "@/components/Marks";
 
 /**
  * The buy experience: gallery, price, size, stock, action. Everything below it
@@ -40,12 +39,14 @@ export function ProductPageClient({
   brand,
   brandSlug,
   delivery,
+  preorder,
 }: {
   product: Product;
   sizes: SizeOption[];
   brand: string;
   brandSlug: string | null;
   delivery: DeliveryView;
+  preorder: PreorderView;
 }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -62,9 +63,13 @@ export function ProductPageClient({
   const availableSizes = sizes.filter((s) => s.available);
   const selected = sizes.find((s) => s.name === selectedSize) ?? null;
   const soldOut = availableSizes.length === 0;
+  /* A sold-out size is still orderable — the shop brings it in. So nothing on
+     this page is unbuyable; "uitverkocht" only ever describes stock. */
+  const isPreorder = selected !== null && !selected.available;
   // Most sizes in this catalogue carry one or two pairs. An uncapped stepper
   // offers stock that does not exist, so it stops at what WooCommerce reports.
-  const maxQty = Math.max(1, Math.min(9, selected?.stock ?? 9));
+  // A pre-order has no count to read, so it gets a sober ceiling instead.
+  const maxQty = isPreorder ? 5 : Math.max(1, Math.min(9, selected?.stock ?? 9));
 
   function addToCart() {
     if (!selectedSize) {
@@ -89,6 +94,7 @@ export function ProductPageClient({
       currencySymbol: product.prices.currency_symbol || "\u20ac",
       maxQty,
       qty: quantity,
+      preorder: isPreorder,
     });
     setAdded(true);
     window.setTimeout(() => setAdded(false), 2200);
@@ -120,14 +126,8 @@ export function ProductPageClient({
               {/* Rating above the brand: the first thing on the page after the
                   photograph, because it is what decides whether the rest gets
                   read. */}
-              <p className="mb-2.5 flex items-center gap-2">
-                <Stars {...rating} size={13} showCount={false} />
-                <span className="num text-[12px] font-semibold text-[#0a0a0a]">
-                  {formatRating(rating.rating)}
-                </span>
-                <span className="text-[12px] text-muted">
-                  {rating.count} reviews
-                </span>
+              <p className="mb-3">
+                <Stars count={rating.count} size={17} label />
               </p>
 
               {brand && (
@@ -193,6 +193,7 @@ export function ProductPageClient({
               stock={selected?.stock ?? null}
               selectedSize={selectedSize}
               availableSizes={availableSizes.length}
+              preorder={isPreorder}
             />
 
             {noPrice ? (
@@ -214,7 +215,7 @@ export function ProductPageClient({
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   disabled={quantity <= 1}
-                  className="flex h-[58px] w-11 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted"
+                  className="flex h-[58px] w-9 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted sm:w-11"
                   aria-label="Aantal verlagen"
                 >
                   <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -231,7 +232,7 @@ export function ProductPageClient({
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
                   disabled={quantity >= maxQty}
-                  className="flex h-[58px] w-11 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted"
+                  className="flex h-[58px] w-9 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted sm:w-11"
                   aria-label="Aantal verhogen"
                 >
                   <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -248,21 +249,22 @@ export function ProductPageClient({
               <button
                 type="button"
                 onClick={addToCart}
-                disabled={soldOut}
+                disabled={false}
                 className={[
-                  "relative flex h-[58px] min-w-0 flex-1 items-center justify-center gap-3 rounded-[4px] px-4",
-                  "text-[13px] font-bold uppercase tracking-[0.1em]",
+                  "relative flex h-[58px] min-w-0 flex-1 items-center justify-center rounded-[4px]",
+                  "gap-2 px-3 sm:gap-3 sm:px-4",
+                  /* Tighter on a phone: at 13px with wide tracking the label
+                     ran out of room beside the price and came back as
+                     "In winkelw…", which is worse than either alone. */
+                  "text-[12px] tracking-[0.05em] sm:text-[13px] sm:tracking-[0.1em]",
+                  "font-bold uppercase",
                   "transition-[background-color,transform] duration-200 active:scale-[0.985]",
-                  soldOut
-                    ? "cursor-not-allowed bg-[var(--color-surface)] text-[var(--color-muted-dark)]"
-                    : added
-                      ? "bg-[var(--color-accent)] text-white"
-                      : "bg-foreground text-background hover:bg-[var(--color-accent)]",
+                  added
+                    ? "bg-[var(--color-accent)] text-white"
+                    : "bg-foreground text-background hover:bg-[var(--color-accent)]",
                 ].join(" ")}
               >
-                {soldOut ? (
-                  "Uitverkocht"
-                ) : added ? (
+                {added ? (
                   <>
                     <svg
                       width="15"
@@ -297,18 +299,9 @@ export function ProductPageClient({
 
             {/* Six brands used to be listed here on nobody's authority
                 (Visa, Mastercard, Maestro, Klarna among them). These two are
-                the ones the owner confirmed, and they are set in type rather
-                than drawn: a hand-made lookalike of a payment mark is a
-                counterfeit of someone's trademark. */}
-            <div className="flex flex-wrap items-center gap-2">
-              {PAYMENT_METHODS.map((m) => (
-                <span
-                  key={m}
-                  className="rounded-[3px] border border-[var(--color-border-custom)] px-2 py-1 text-[10.5px] font-bold tracking-[0.02em] text-foreground"
-                >
-                  {m}
-                </span>
-              ))}
+                the ones the owner confirmed, and they are the real marks. */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <PaymentMarks />
               <span className="flex items-center gap-1.5 text-[12px] text-muted">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="flex-shrink-0">
                   <rect x="4.2" y="10.4" width="15.6" height="9.4" rx="2" />
@@ -318,7 +311,11 @@ export function ProductPageClient({
               </span>
             </div>
 
-            <DeliveryTimeline delivery={delivery} inStock={!soldOut} />
+            <DeliveryTimeline
+              delivery={delivery}
+              inStock={!soldOut}
+              preorder={isPreorder ? preorder : null}
+            />
 
             <ProductAccordion
               items={[
@@ -435,6 +432,7 @@ export function ProductPageClient({
         original={original}
         imageUrl={product.images[0]?.thumbnail}
         selectedSize={selectedSize}
+        preorder={isPreorder}
         onAdd={addToCart}
       />
       )}

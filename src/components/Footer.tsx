@@ -1,12 +1,7 @@
 import Logo from "./Logo";
 import Link from "next/link";
-import {
-  EMAIL,
-  PAGES,
-  PAYMENT_METHODS,
-  WHATSAPP_NUMBER,
-  WHATSAPP_URL,
-} from "@/lib/commerce";
+import { CARRIER, EMAIL, PAGES, WHATSAPP_NUMBER, WHATSAPP_URL } from "@/lib/commerce";
+import { CarrierMark, PaymentMarks } from "./Marks";
 
 const COLUMNS = [
   {
@@ -143,18 +138,20 @@ export function Footer() {
           </form>
         </div>
 
-        {/* Payment. Written out rather than drawn: a hand-made lookalike of
-            a payment mark is a counterfeit of someone's trademark, and these
-            two are the methods the owner confirmed the checkout offers. */}
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-2.5 border-t border-white/[0.07] pt-8">
-          {PAYMENT_METHODS.map((m) => (
-            <span
-              key={m}
-              className="rounded-[4px] border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[11px] font-bold tracking-[0.02em] text-white/75"
-            >
-              {m}
+        {/* Payment and carrier: the real marks, and only the ones this shop
+            actually uses. White chips so full-colour logos read on ink. */}
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 border-t border-white/[0.07] pt-8">
+          <div className="flex items-center gap-2.5">
+            <span className="text-[11px] text-white/40">Betaal met</span>
+            <PaymentMarks />
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span className="text-[11px] text-white/40">Verzonden met</span>
+            <span className="flex h-[30px] items-center rounded-[4px] border border-[var(--color-border-custom)] bg-white px-2">
+              <CarrierMark height={19} />
             </span>
-          ))}
+            <span className="sr-only">{CARRIER}</span>
+          </div>
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-[11.5px] text-white/50">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
               <rect x="4.2" y="10.4" width="15.6" height="9.4" rx="2" />
