@@ -1,5 +1,21 @@
 # DripStoreBro — Custom WordPress Redesign
 
+## Read these first
+
+The design system below is the original brief. Where it and the shipped code
+disagree, **the shipped code wins** — the palette moved from gold to bordeaux
+and the `--radius-*` tokens were removed.
+
+| Where | What |
+|---|---|
+| **`DESIGN.md`** | The live design contract: tokens, type scale, motion thesis, the bordeaux rule, the pre-ship checklist. Derived from `src/app/globals.css`. |
+| **`.claude/skills/dsb-sections/`** | How to build a section on this system — the catalogue of what exists, the conversion patterns and Dutch copy, and the WooCommerce Store API's traps. Loads itself when relevant. |
+| **`.claude/skills/impeccable/`** | The general frontend-design playbooks. |
+
+Two rules that override anything below: bordeaux owns one region and one role
+(sale, urgency, primary action) and nothing else; and no number reaches the
+page that the API did not supply.
+
 ## Project Overview
 
 DripStoreBro is a Dutch luxury sneaker and designer accessories e-commerce store. The site sells high-end sneakers and bags from brands like Dior, Louis Vuitton, Hermès, Prada, Nike (Travis Scott), Amiri, Loro Piana, Chanel, Asics, and Brunello Cucinelli. The target audience is style-conscious Dutch men and women (18-35) who want designer items at competitive prices.
