@@ -48,7 +48,7 @@ export default async function CollectionPage({ params }: PageProps) {
 
   return (
     <>
-      <section className="overflow-hidden py-6 bg-[var(--bg-off)]">
+      <section className="overflow-hidden py-6 bg-[var(--color-bg-off)]">
         <div className="marquee-track">
           {Array.from({ length: 12 }).map((_, i) => (
             <span
