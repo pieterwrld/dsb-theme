@@ -1,47 +1,103 @@
 interface StockUrgencyProps {
-  stock: number;
+  /** Units left in the chosen size, when WooCommerce reports a count. */
+  stock: number | null;
+  selectedSize: string | null;
+  /** How many sizes are purchasable right now. */
+  availableSizes: number;
 }
 
-export function StockUrgency({ stock }: StockUrgencyProps) {
-  if (stock <= 0) {
+/**
+ * Every line here is read off real inventory. Before a size is chosen it can
+ * only speak for the product; once one is chosen it speaks for that variation,
+ * which is where the scarcity actually lives.
+ */
+export function StockUrgency({
+  stock,
+  selectedSize,
+  availableSizes,
+}: StockUrgencyProps) {
+  if (availableSizes === 0) {
     return (
-      <p className="text-sm font-medium text-muted">
-        Uitverkocht
-      </p>
+      <Line tone="muted" dot="muted">
+        Tijdelijk uitverkocht — stuur ons een WhatsApp voor je maat.
+      </Line>
     );
   }
 
-  if (stock === 1) {
+  if (!selectedSize || stock === null) {
     return (
-      <p className="text-sm font-medium text-urgency pulse-urgency flex items-center gap-2">
-        <span className="w-2 h-2 rounded-full bg-urgency" />
-        Laatste op voorraad — wees er snel bij!
-      </p>
+      <Line tone="success" dot="success">
+        Op voorraad &middot; klaar voor verzending
+      </Line>
+    );
+  }
+
+  if (stock <= 1) {
+    return (
+      <Line tone="accent" dot="pulse">
+        Laatste paar in maat{" "}
+        <span className="num">{selectedSize}</span> — wees er snel bij.
+      </Line>
     );
   }
 
   if (stock === 2) {
     return (
-      <p className="text-sm font-medium text-urgency flex items-center gap-2">
-        <span className="w-2 h-2 rounded-full bg-urgency" />
-        Nog {stock} op voorraad — twijfel niet!
-      </p>
+      <Line tone="accent" dot="accent">
+        Nog <span className="num">2</span> in maat{" "}
+        <span className="num">{selectedSize}</span> — twijfel niet te lang.
+      </Line>
     );
   }
 
   if (stock <= 6) {
     return (
-      <p className="text-sm font-medium text-[var(--accent)] flex items-center gap-2">
-        <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
-        Bijna uitverkocht
-      </p>
+      <Line tone="accent" dot="accent">
+        Bijna uitverkocht in maat{" "}
+        <span className="num">{selectedSize}</span>
+      </Line>
     );
   }
 
   return (
-    <p className="text-sm font-medium text-success flex items-center gap-2">
-      <span className="w-2 h-2 rounded-full bg-success" />
-      Op voorraad &middot; klaar voor verzending
+    <Line tone="success" dot="success">
+      Maat <span className="num">{selectedSize}</span> op voorraad
+      &middot; klaar voor verzending
+    </Line>
+  );
+}
+
+function Line({
+  tone,
+  dot,
+  children,
+}: {
+  tone: "success" | "accent" | "muted";
+  dot: "success" | "accent" | "pulse" | "muted";
+  children: React.ReactNode;
+}) {
+  const color =
+    tone === "success"
+      ? "text-[var(--color-success)]"
+      : tone === "accent"
+        ? "text-[var(--color-accent)]"
+        : "text-muted";
+
+  const dotColor =
+    dot === "success"
+      ? "bg-[var(--color-success)]"
+      : dot === "muted"
+        ? "bg-[var(--color-muted-dark)]"
+        : "bg-[var(--color-accent)]";
+
+  return (
+    <p className={`flex items-center gap-2 text-[13px] font-medium ${color}`}>
+      <span
+        className={`w-[7px] h-[7px] rounded-full flex-shrink-0 ${dotColor} ${
+          dot === "pulse" ? "pulse-dot" : ""
+        }`}
+      />
+      <span>{children}</span>
     </p>
   );
 }

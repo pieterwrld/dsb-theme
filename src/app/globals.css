@@ -94,6 +94,14 @@
   letter-spacing: -0.025em;
 }
 
+/* A product title is a name, not a section heading: it sits between the two so
+   a three-word model and a nine-word one both stay inside three lines. */
+.display-product {
+  font-size: clamp(1.55rem, 2.6vw, 2.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
 /* Headline emphasis is ITALIC, not colour — the house rule.
    Keeps the accent free to mean one thing only. */
 .tone-em {
@@ -137,6 +145,15 @@
   font-size: 0.6875rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* Geist Mono puts every glyph on the same advance, so the comma in "199,95"
+   claims a whole digit's worth of room and the price reads as "199 , 95".
+   Numeric runs claw it back; columns still align, because digits stay tabular. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
 }
 
 /* ============================================================

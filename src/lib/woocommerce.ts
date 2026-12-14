@@ -38,6 +38,11 @@ export interface Product {
   name: string;
   slug: string;
   type: string;
+  /** Set on a variation: the id of the variable product it belongs to. */
+  parent?: number;
+  /** Set on a variation: e.g. "Maat: 42". */
+  variation?: string;
+  stock_availability?: { text: string; class: string };
   permalink: string;
   on_sale: boolean;
   prices: ProductPrice;
@@ -118,7 +123,7 @@ export async function fetchProduct(idOrSlug: string): Promise<Product | null> {
       next: { revalidate: 300 },
     });
     if (!res.ok) return null;
-    return res.json();
+    return resolveToParent(await res.json());
   }
 
   const res = await fetch(
@@ -127,7 +132,19 @@ export async function fetchProduct(idOrSlug: string): Promise<Product | null> {
   );
   if (!res.ok) return null;
   const list: Product[] = await res.json();
-  return list[0] ?? null;
+  return list[0] ? resolveToParent(list[0]) : null;
+}
+
+/**
+ * Some slugs in this catalogue resolve to a single VARIATION rather than its
+ * variable parent — the parent then carries the gallery, the size ladder and
+ * the sibling sizes, and the variation carries none of them. Always show the
+ * parent, so the page never offers one size as if it were the whole product.
+ */
+async function resolveToParent(product: Product): Promise<Product> {
+  if (product.type !== "variation" || !product.parent) return product;
+  const parent = await fetchProductById(product.parent);
+  return parent ?? product;
 }
 
 export async function fetchProductById(id: number): Promise<Product | null> {
@@ -136,6 +153,90 @@ export async function fetchProductById(id: number): Promise<Product | null> {
   });
   if (!res.ok) return null;
   return res.json();
+}
+
+export interface SizeOption {
+  /** "42", "42.5", "M" … as WooCommerce spells it. */
+  name: string;
+  /** A purchasable variation exists AND it is in stock. */
+  available: boolean;
+  /** Units left when WooCommerce reports a low-stock count, else null. */
+  stock: number | null;
+  variationId: number | null;
+}
+
+/**
+ * A variable product's `attributes[].terms` lists every size the attribute
+ * DEFINES (36–46), not the sizes that exist. The purchasable sizes live in the
+ * variations, which the products list hides unless asked for by parent. One
+ * request returns them all, each with its own real stock.
+ */
+export async function fetchVariations(product: Product): Promise<Product[]> {
+  if (product.type !== "variable" || product.variations.length === 0) return [];
+  const res = await fetch(
+    `${API_BASE}/products?type=variation&parent=${product.id}&per_page=100`,
+    { next: { revalidate: 300 } }
+  );
+  if (!res.ok) return [];
+  const list = await res.json();
+  return Array.isArray(list) ? list : [];
+}
+
+const LETTER_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL", "3XL", "4XL"];
+
+function sizeRank(name: string): number {
+  const numeric = parseFloat(name.replace(",", "."));
+  if (!Number.isNaN(numeric)) return numeric;
+  const i = LETTER_ORDER.indexOf(name.trim().toUpperCase());
+  return i === -1 ? 1000 : 500 + i;
+}
+
+/** The size attribute, whatever it is called on this product. */
+export function getSizeAttribute(product: Product): ProductAttribute | null {
+  const named = product.attributes.find((a) =>
+    ["maat", "size", "pa_maat", "maten"].includes(a.name.toLowerCase())
+  );
+  return named ?? product.attributes.find((a) => a.has_variations) ?? null;
+}
+
+/**
+ * The size ladder with REAL availability: every term the product offers, each
+ * marked in or out of stock by whether a live variation backs it. Sizes the
+ * attribute never defined but a variation does are added, so nothing
+ * purchasable is hidden.
+ */
+export function buildSizeOptions(
+  product: Product,
+  variations: Product[]
+): SizeOption[] {
+  const attr = getSizeAttribute(product);
+
+  const live = new Map<string, Product>();
+  for (const v of variations) {
+    const value =
+      v.variation?.split(":").slice(1).join(":").trim() ||
+      v.variation?.trim() ||
+      "";
+    if (value) live.set(value, v);
+  }
+
+  const names = new Set<string>([
+    ...(attr?.terms.map((t) => decodeEntities(t.name)) ?? []),
+    ...live.keys(),
+  ]);
+
+  const options = [...names].map((name) => {
+    const v = live.get(name);
+    return {
+      name,
+      available: Boolean(v?.is_in_stock),
+      stock: v?.low_stock_remaining ?? null,
+      variationId: v?.id ?? null,
+    };
+  });
+
+  options.sort((a, b) => sizeRank(a.name) - sizeRank(b.name));
+  return options;
 }
 
 export async function fetchCategories(): Promise<Category[]> {
@@ -282,9 +383,20 @@ export function getBrand(product: Product): string {
   return other ? label : label.split(" ").slice(0, 2).join(" ");
 }
 
+/**
+ * A product's display name. WordPress titles in this catalogue carry sort
+ * prefixes ("13. Hermès Bag Men Black") that are an admin artefact, not part
+ * of the product.
+ */
+export function cleanName(raw: string): string {
+  return decodeEntities(raw)
+    .replace(/^\d+\.\s*/, "")
+    .trim();
+}
+
 /** Product name with a leading brand label removed, so cards don't repeat it. */
 export function getShortName(product: Product, brand: string): string {
-  const n = decodeEntities(product.name).trim();
+  const n = cleanName(product.name);
   const b = brand.trim();
   if (b && n.toLowerCase().startsWith(b.toLowerCase())) {
     const rest = n.slice(b.length).replace(/^[\s\-–—]+/, "");

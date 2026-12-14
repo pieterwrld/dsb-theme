@@ -4,62 +4,93 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 
 interface StickyCartBarProps {
+  brand: string;
   productName: string;
   price: string;
+  original: string | null;
   imageUrl?: string;
   selectedSize: string | null;
+  onAdd: () => void;
 }
 
+/**
+ * Appears once the real add-to-cart button has scrolled out of view, so the
+ * action is never more than a thumb away. It watches that button rather than a
+ * pixel offset, which keeps it correct on every viewport and product length.
+ */
 export function StickyCartBar({
+  brand,
   productName,
   price,
+  original,
   imageUrl,
   selectedSize,
+  onAdd,
 }: StickyCartBarProps) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const sentinel = document.getElementById("add-to-cart-section");
-    if (!sentinel) return;
+    const anchor = document.getElementById("add-to-cart-section");
+    if (!anchor) return;
 
-    const observer = new IntersectionObserver(
+    const io = new IntersectionObserver(
       ([entry]) => {
-        setVisible(!entry.isIntersecting);
+        // Show only when the button is above the viewport, never when it is
+        // still below the fold on first paint.
+        setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
       },
       { threshold: 0 }
     );
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
+    io.observe(anchor);
+    return () => io.disconnect();
   }, []);
 
-  if (!visible) return null;
-
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border-custom shadow-lg">
-      <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+    <div
+      aria-hidden={!visible}
+      className={`fixed bottom-0 inset-x-0 z-[80] bg-background/95 backdrop-blur-md border-t border-[var(--color-border-custom)] transition-[transform,opacity] duration-300 ease-out ${
+        visible
+          ? "translate-y-0 opacity-100"
+          : "translate-y-full opacity-0 pointer-events-none"
+      }`}
+    >
+      <div className="shell flex items-center gap-3 py-2.5">
         {imageUrl && (
-          <div className="w-12 h-12 rounded-[var(--radius-sm)] overflow-hidden bg-surface flex-shrink-0">
-            <Image
-              src={imageUrl}
-              alt={productName}
-              width={48}
-              height={48}
-              className="w-full h-full object-cover"
-            />
+          <div className="relative w-11 h-11 flex-shrink-0 rounded-[3px] overflow-hidden bg-surface hidden sm:block">
+            <Image src={imageUrl} alt="" fill sizes="44px" className="object-cover" />
           </div>
         )}
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{productName}</p>
-          <div className="flex items-center gap-2 text-xs text-muted">
-            {selectedSize && <span>Maat {selectedSize}</span>}
-            <span className="font-mono font-semibold text-foreground">
-              &euro;{price}
-            </span>
-          </div>
+
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow text-muted text-[10px] leading-none">{brand}</p>
+          <p className="text-[13px] font-semibold truncate leading-tight mt-1">
+            {productName}
+          </p>
         </div>
-        <button className="accent-fill px-6 py-2.5 rounded-[var(--radius-sm)] text-sm font-semibold flex-shrink-0">
-          In winkelwagen &#10148;
+
+        <div className="hidden sm:flex flex-col items-end flex-shrink-0 leading-tight">
+          <span className="num text-[14px] font-semibold">
+            &euro;&nbsp;{price}
+          </span>
+          {original && (
+            <span className="num text-[11px] text-muted line-through">
+              &euro;&nbsp;{original}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={onAdd}
+          className="btn btn--md btn-dark flex-shrink-0"
+        >
+          <span className="sm:hidden">&euro;&nbsp;{price}</span>
+          <span className="hidden sm:inline">
+            {selectedSize ? `Maat ${selectedSize}` : "In winkelwagen"}
+          </span>
+          <span className="btn__badge" aria-hidden="true">
+            &#10148;
+          </span>
         </button>
       </div>
     </div>

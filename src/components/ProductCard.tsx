@@ -88,11 +88,11 @@ export function ProductCard({
           </h3>
 
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-[14px] font-bold text-[#0a0a0a]">
+            <span className="num text-[14px] font-bold text-[#0a0a0a]">
               €{current}
             </span>
             {original && (
-              <span className="font-mono text-[11.5px] text-[var(--color-muted)] line-through">
+              <span className="num text-[11.5px] text-[var(--color-muted)] line-through">
                 €{original}
               </span>
             )}

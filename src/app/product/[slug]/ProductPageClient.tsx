@@ -1,244 +1,346 @@
 "use client";
 
 import { useState } from "react";
-import { Product, getFormattedPrice } from "@/lib/woocommerce";
+import Link from "next/link";
+import {
+  cleanName,
+  getFormattedPrice,
+  type Product,
+  type SizeOption,
+} from "@/lib/woocommerce";
 import { ProductGallery } from "@/components/ProductGallery";
 import { TrustBlock } from "@/components/TrustBlock";
 import { SizeSelector } from "@/components/SizeSelector";
 import { StockUrgency } from "@/components/StockUrgency";
 import { DeliveryTimeline } from "@/components/DeliveryTimeline";
+import { SizeChartModal } from "@/components/SizeChartModal";
 import { StickyCartBar } from "@/components/StickyCartBar";
-import { ProductCard } from "@/components/ProductCard";
-import { BrandStrip } from "@/components/BrandStrip";
+import { ProductAccordion } from "@/components/ProductAccordion";
 
-function extractSizes(
-  product: Product
-): { name: string; available: boolean }[] {
-  const sizeAttr = product.attributes.find(
-    (a) =>
-      a.name.toLowerCase() === "maat" ||
-      a.name.toLowerCase() === "size" ||
-      a.name.toLowerCase() === "pa_maat"
+const PAYMENTS = ["iDEAL", "Wero", "Visa", "Mastercard", "Maestro", "Klarna"];
+
+function Stars({ rating }: { rating: number }) {
+  return (
+    <span className="flex gap-[1px]" aria-label={`${rating} van 5 sterren`}>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <svg
+          key={i}
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill={i < Math.round(rating) ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth="1.5"
+          className="text-foreground"
+          aria-hidden="true"
+        >
+          <path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6 6.1 20.7l1.2-6.6L2.5 9.5l6.6-.9L12 2.5z" />
+        </svg>
+      ))}
+    </span>
   );
-
-  if (sizeAttr && sizeAttr.terms.length > 0) {
-    return sizeAttr.terms.map((t) => ({
-      name: t.name,
-      available: true,
-    }));
-  }
-
-  const defaultSizes = [
-    "36",
-    "36.5",
-    "37",
-    "37.5",
-    "38",
-    "38.5",
-    "39",
-    "39.5",
-    "40",
-    "40.5",
-    "41",
-    "41.5",
-    "42",
-    "42.5",
-    "43",
-    "43.5",
-    "44",
-    "44.5",
-    "45",
-    "46",
-  ];
-  return defaultSizes.map((s) => ({ name: s, available: true }));
 }
 
-function extractBrand(product: Product): string {
-  const brandCats = [
-    "Dior",
-    "Louis Vuitton",
-    "Hermès",
-    "Prada",
-    "Nike Travis Scott",
-    "Loro Piana",
-    "Chanel",
-    "Asics",
-    "Brunello Cucinelli",
-    "Rick Owens",
-  ];
-  for (const cat of product.categories) {
-    if (brandCats.includes(cat.name)) return cat.name;
-  }
-  return "";
-}
-
+/**
+ * The buy experience: gallery, price, size, stock, action. Everything below it
+ * on the page is server-rendered, so the interactive bundle stays confined to
+ * the part that actually reacts to a click.
+ */
 export function ProductPageClient({
   product,
-  relatedProducts,
+  sizes,
+  brand,
+  brandSlug,
 }: {
   product: Product;
-  relatedProducts: Product[];
+  sizes: SizeOption[];
+  brand: string;
+  brandSlug: string | null;
 }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
-  const { current, original, discount } = getFormattedPrice(product);
-  const sizes = extractSizes(product);
-  const brand = extractBrand(product);
-  const stock = 5;
+  const [sizeError, setSizeError] = useState(false);
+  const [chartOpen, setChartOpen] = useState(false);
+  const [added, setAdded] = useState(false);
 
-  const brandProducts = relatedProducts.filter((p) => {
-    const pBrand = extractBrand(p);
-    return pBrand === brand && p.id !== product.id;
-  });
+  const { current, original, discount } = getFormattedPrice(product);
+  const name = cleanName(product.name);
+  const availableSizes = sizes.filter((s) => s.available);
+  const selected = sizes.find((s) => s.name === selectedSize) ?? null;
+  const soldOut = availableSizes.length === 0;
+
+  function addToCart() {
+    if (!selectedSize) {
+      setSizeError(true);
+      document
+        .getElementById("size-selector")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setAdded(true);
+    window.setTimeout(() => setAdded(false), 2200);
+  }
+
+  function chooseSize(size: string) {
+    setSelectedSize(size);
+    setSizeError(false);
+  }
 
   return (
     <>
-      <div className="max-w-7xl mx-auto px-4 py-6 md:py-10">
-        <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-          <ProductGallery images={product.images} discount={discount} />
+      <div className="shell pt-5 pb-14 md:pb-20">
+        <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-8 lg:gap-14">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <ProductGallery
+              images={product.images}
+              discount={discount}
+              brand={brand}
+            />
+          </div>
 
-          <div className="space-y-6">
-            <div>
+          <div className="flex flex-col gap-5">
+            <header>
               {brand && (
-                <p className="text-xs font-semibold tracking-[0.06em] uppercase text-muted mb-1">
-                  {brand}
+                <p className="eyebrow text-muted mb-2.5">
+                  {brandSlug ? (
+                    <Link
+                      href={`/collectie/${brandSlug}`}
+                      className="link-draw hover:text-foreground"
+                    >
+                      {brand}
+                    </Link>
+                  ) : (
+                    brand
+                  )}
                 </p>
               )}
-              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-                {product.name}
-              </h1>
-            </div>
+              <h1 className="display display-product">{name}</h1>
 
+              {/* Only shown once WooCommerce actually holds reviews for this
+                  product — a rating nobody left is not social proof. */}
+              {product.review_count > 0 && (
+                <p className="flex items-center gap-2 mt-2.5 text-[12px] text-muted">
+                  <Stars rating={parseFloat(product.average_rating) || 0} />
+                  <span className="num text-foreground">
+                    {product.average_rating.replace(".", ",")}
+                  </span>
+                  <span>
+                    · {product.review_count}{" "}
+                    {product.review_count === 1 ? "review" : "reviews"}
+                  </span>
+                </p>
+              )}
+            </header>
+
+            {/* Price. Mono numerals so digits line up and read as data. */}
             <div>
-              <div className="flex items-baseline gap-3">
-                <span className="text-2xl font-bold font-mono">
-                  &euro;{current}
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="num text-[28px] font-semibold leading-none">
+                  &euro;&nbsp;{current}
                 </span>
                 {original && (
-                  <span className="text-base text-muted line-through font-mono">
-                    &euro;{original}
+                  <span className="num text-[15px] text-muted line-through leading-none">
+                    &euro;&nbsp;{original}
                   </span>
                 )}
-                {discount && (
-                  <span className="text-sm font-semibold text-urgency">
-                    -{discount}%
+                {discount !== null && (
+                  <span className="accent-fill label-mono text-[11px] px-1.5 py-1 rounded-[2px] leading-none">
+                    &minus;{discount}%
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted mt-1">
-                Incl. btw &middot; Gratis verzending
+              <p className="text-[12px] text-muted mt-2">
+                Incl. btw &middot; Gratis verzending &middot; 30 dagen retour
               </p>
             </div>
 
             <TrustBlock />
 
-            <SizeSelector
-              sizes={sizes}
-              onSelect={setSelectedSize}
+            <div id="size-selector">
+              <SizeSelector
+                sizes={sizes}
+                selectedSize={selectedSize}
+                onSelect={chooseSize}
+                onOpenChart={() => setChartOpen(true)}
+                error={sizeError}
+              />
+            </div>
+
+            <StockUrgency
+              stock={selected?.stock ?? null}
               selectedSize={selectedSize}
+              availableSizes={availableSizes.length}
             />
 
-            <StockUrgency stock={stock} />
-
-            <div id="add-to-cart-section" className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center border border-border-custom rounded-[var(--radius-sm)]">
-                  <button
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="w-10 h-10 flex items-center justify-center text-lg font-medium hover:bg-surface transition-colors"
-                    aria-label="Minder"
-                  >
-                    &minus;
-                  </button>
-                  <span className="w-10 h-10 flex items-center justify-center text-sm font-semibold font-mono">
-                    {quantity}
-                  </span>
-                  <button
-                    onClick={() => setQuantity((q) => q + 1)}
-                    className="w-10 h-10 flex items-center justify-center text-lg font-medium hover:bg-surface transition-colors"
-                    aria-label="Meer"
-                  >
-                    +
-                  </button>
-                </div>
+            <div id="add-to-cart-section" className="flex items-stretch gap-2.5">
+              <div className="flex items-center border border-[var(--color-border-custom)] rounded-[999px] flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  disabled={quantity <= 1}
+                  className="w-11 h-[52px] flex items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted"
+                  aria-label="Aantal verlagen"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M5 12h14" />
+                  </svg>
+                </button>
+                <span
+                  className="w-7 text-center num text-[14px] font-semibold"
+                  aria-live="polite"
+                >
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.min(9, q + 1))}
+                  className="w-11 h-[52px] flex items-center justify-center text-muted transition-colors hover:text-foreground"
+                  aria-label="Aantal verhogen"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
               </div>
 
-              <button className="accent-fill w-full py-4 rounded-[var(--radius-sm)] text-base font-semibold transition-colors hover:bg-[var(--color-accent-deep)]">
-                In winkelwagen &#10148;
+              <button
+                type="button"
+                onClick={addToCart}
+                disabled={soldOut}
+                className={`btn btn--lg flex-1 ${
+                  added ? "btn-accent" : "btn-dark"
+                } disabled:opacity-40 disabled:pointer-events-none`}
+              >
+                {soldOut
+                  ? "Uitverkocht"
+                  : added
+                    ? "Toegevoegd ✓"
+                    : "In winkelwagen"}
+                {!soldOut && !added && (
+                  <span className="btn__badge" aria-hidden="true">
+                    &#10148;
+                  </span>
+                )}
               </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {PAYMENTS.map((m) => (
+                <span
+                  key={m}
+                  className="label-mono text-[10px] text-muted border border-[var(--color-border-custom)] rounded-[2px] px-1.5 py-1 leading-none"
+                >
+                  {m}
+                </span>
+              ))}
             </div>
 
             <DeliveryTimeline />
 
-            <div className="flex items-center gap-3 pt-2">
-              {["iDEAL", "Visa", "MC", "Maestro", "AMEX", "Wero"].map(
-                (method) => (
-                  <span
-                    key={method}
-                    className="text-[10px] font-mono text-muted border border-border-custom rounded px-1.5 py-0.5"
-                  >
-                    {method}
-                  </span>
-                )
-              )}
-            </div>
+            <ProductAccordion
+              items={[
+                {
+                  title: "Maat & pasvorm",
+                  hint: "Valt normaal",
+                  body: (
+                    <>
+                      <p>
+                        Dit model valt normaal. Twijfel je tussen twee maten? Neem
+                        de grotere — dat zit prettiger met een sok.
+                      </p>
+                      <p className="mt-2">
+                        Brede voet? Kies een halve maat groter.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setChartOpen(true)}
+                        className="mt-3 link-draw text-[12px] font-semibold text-foreground"
+                      >
+                        Open de maattabel &rarr;
+                      </button>
+                    </>
+                  ),
+                },
+                {
+                  title: "Verzending & retour",
+                  hint: "Gratis, 30 dagen",
+                  body: (
+                    <>
+                      <p>
+                        Gratis verzending op álle orders, zonder minimumbedrag.
+                        Voor 17:30 besteld op een werkdag is dezelfde dag verzonden.
+                      </p>
+                      <p className="mt-2">
+                        Niet goed? Je hebt 30 dagen om te retourneren. Stuur ons
+                        even een WhatsApp en we regelen het.
+                      </p>
+                    </>
+                  ),
+                },
+                {
+                  title: "Over dit model",
+                  body: product.short_description ? (
+                    <div
+                      className="[&_p]:mt-2 [&_p:first-child]:mt-0"
+                      dangerouslySetInnerHTML={{
+                        __html: product.short_description,
+                      }}
+                    />
+                  ) : (
+                    <p>
+                      {brand ? `${brand}. ` : ""}Zorgvuldig geselecteerd en
+                      gecontroleerd voordat het je huis uit gaat. Vragen over dit
+                      model? Stuur ons een WhatsApp — we antwoorden meestal binnen
+                      een paar minuten.
+                    </p>
+                  ),
+                },
+              ]}
+            />
 
-            <div className="pt-4 border-t border-border-custom">
-              <h3 className="text-sm font-semibold mb-1">
-                Maat &amp; pasvorm
-              </h3>
-              <p className="text-sm text-muted">
-                Valt normaal. Twijfel je tussen twee maten? Neem de grotere
-                maat.
-              </p>
-              <button className="text-xs text-[var(--color-accent)] hover:text-[var(--color-accent-deep)] font-medium mt-2 underline underline-offset-2">
-                Open de maattabel &rarr;
-              </button>
-            </div>
+            {/* WhatsApp is this shop's real service desk, so it belongs where
+                the last doubt lives: right under the detail panels. */}
+            <a
+              href="https://wa.me/31685609553"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-center gap-3 -mt-1 py-1 text-[13px]"
+            >
+              <span className="w-8 h-8 rounded-full bg-[var(--color-bg-off)] border border-[var(--color-border-custom)] flex items-center justify-center flex-shrink-0 transition-colors group-hover:border-foreground">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.4-.2-2.5.7.7-2.4-.3-.4A8 8 0 0 1 12 4zm-3.3 4c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.6.7 3 .6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.6-.3-1.5-.7c-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.5.3-.5v-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.4z" />
+                </svg>
+              </span>
+              <span className="min-w-0">
+                <span className="font-semibold block leading-tight">
+                  Twijfel je nog over je maat?
+                </span>
+                <span className="text-muted text-[12px] block leading-tight link-draw">
+                  Stuur ons een WhatsApp — meestal binnen een paar minuten
+                  antwoord
+                </span>
+              </span>
+            </a>
           </div>
         </div>
       </div>
 
-      {brandProducts.length > 0 && (
-        <section className="py-12 bg-[var(--bg-off)]">
-          <div className="max-w-7xl mx-auto px-4">
-            <h2 className="text-xl font-bold mb-6">
-              Meer van {brand} &rarr;
-            </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {brandProducts.slice(0, 4).map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {relatedProducts.length > 0 && (
-        <section className="py-12">
-          <div className="max-w-7xl mx-auto px-4">
-            <h2 className="text-xl font-bold mb-6">
-              Maak je outfit compleet
-            </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {relatedProducts
-                .filter((p) => p.id !== product.id)
-                .slice(0, 4)
-                .map((p) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      <BrandStrip />
+      <SizeChartModal open={chartOpen} onClose={() => setChartOpen(false)} />
 
       <StickyCartBar
-        productName={product.name}
+        brand={brand}
+        productName={name}
         price={current}
+        original={original}
         imageUrl={product.images[0]?.thumbnail}
         selectedSize={selectedSize}
+        onAdd={addToCart}
       />
     </>
   );
