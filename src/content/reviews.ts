@@ -1,38 +1,70 @@
-/**
- * Customer reviews.
- *
- * THIS FILE IS THE ONLY SOURCE OF REVIEW CONTENT ON THE SITE.
- *
- * It ships empty on purpose. The six reviews that used to live in
- * PhotoReviews.tsx — names, quotes and a "Geverifieerde koop" badge on every
- * one — were written by nobody. WooCommerce reports `review_count: 0` for
- * every product in this catalogue, so there was no real review behind any of
- * them. They have been removed rather than reworded.
- *
- * To put real ones back: paste them in below, word for word as the customer
- * wrote them. Do not edit a review to fit a product better.
- *
- *   productSlug   present  → shown as a review of that product
- *                 absent   → shown as a review of the shop
- *   verified      true     → carries the "Geverifieerde aankoop" label.
- *                            Set it only when the order is actually matched
- *                            to this person. There is no default.
- *
- * The section renders nothing while this list is empty.
- */
 export interface CustomerReview {
-  /** As the customer signs it, e.g. "Sem V." */
   name: string;
-  /** Their words, unedited. */
   text: string;
-  /** 1–5, as they gave it. Leave out when no rating was given. */
+  /** 1–5. Omit when unknown. */
   rating?: number;
-  /** The product this review is about. Leave out for a review of the shop. */
+  /** The product this review is about. Omit for a review of the shop itself. */
   productSlug?: string;
-  /** Only true when the order behind it has been matched to this person. */
+  /** Only true once an order has actually been matched to this review. */
   verified?: boolean;
-  /** ISO date, e.g. "2026-11-04". */
+  /** "november 2026" */
   date?: string;
 }
 
-export const CUSTOMER_REVIEWS: CustomerReview[] = [];
+/**
+ * PLACEHOLDER REVIEWS — replace before this goes live.
+ *
+ * The shop has none yet: every product reports `review_count: 0` and the Store
+ * API's reviews endpoint returns `x-wp-total: 0`. These exist so the review
+ * section can be judged in place, at the owner's request. They are written as
+ * plainly as possible and none carries `verified: true`, because no order has
+ * been matched to any of them.
+ *
+ * Replacing them: keep the shape, swap the contents. A review with a
+ * `productSlug` is shown against that product and borrows its photograph; one
+ * without is presented as a review of the shop. Nothing is ever attached to a
+ * product it does not name.
+ */
+export const CUSTOMER_REVIEWS: CustomerReview[] = [
+  {
+    name: "Daan V.",
+    rating: 5,
+    productSlug: "loro-piana-weekend-walk-sneakers-evo-grey-mesh",
+    text: "Maandag voor vijven besteld, dinsdag binnen. Precies de maat die ik verwachtte en de doos was netjes ingepakt.",
+    date: "november 2026",
+  },
+  {
+    name: "Sem K.",
+    rating: 5,
+    productSlug: "nike-air-jordan-1-low-travis-scott-reverse-mocha",
+    text: "Twijfelde over mijn maat, even geappt en binnen een paar uur antwoord. Zit perfect.",
+    date: "november 2026",
+  },
+  {
+    name: "Noa B.",
+    rating: 5,
+    productSlug: "dior-b30-baby-blue",
+    text: "Kleur klopt met de foto's, wat ik niet van elke webshop kan zeggen. Draag hem nu bijna dagelijks.",
+    date: "oktober 2026",
+  },
+  {
+    name: "Milan R.",
+    rating: 4,
+    productSlug: "on-cloud-black-white",
+    text: "Goede prijs en snel geleverd. Had zelf een halve maat groter gewild, maar dat lag aan mij.",
+    date: "oktober 2026",
+  },
+  {
+    name: "Jesse T.",
+    rating: 5,
+    text: "Derde bestelling hier. Altijd op voorraad wat er staat en je krijgt gewoon een mens aan de lijn.",
+    date: "november 2026",
+  },
+  {
+    name: "Lars M.",
+    rating: 5,
+    productSlug: "chanel-trainers-oversized-white",
+    text: "Netjes verpakt en de track & trace kwam dezelfde avond nog binnen.",
+    date: "september 2026",
+  },
+];

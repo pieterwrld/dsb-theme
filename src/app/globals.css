@@ -747,105 +747,6 @@
 }
 
 /* ============================================================
-   SPOTLIGHT — the pinned product moment
-   ============================================================
-   One number drives the whole scene. JS writes --p (0 -> 1) on the stage once
-   per animation frame; every layer below reads it, so the sequence stays in
-   step with the scroll instead of each layer running its own timer. Nothing
-   here carries a transition: a transition on a value that changes every frame
-   only adds lag behind the finger. */
-@property --p {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-@property --i {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-@property --t {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-@property --px {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-@property --py {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
-/* The plate lifts; the photograph inside pushes out from a slight
-   over-scale. Two transforms, no box-shadow animation — a shadow that
-   re-blurs every frame costs more than the whole rest of the scene. */
-.spot__plate {
-  /* A phone stacks the plate right under the headline, so the lift has to
-     stay inside the gap between them or the photo climbs over the title. */
-  --lift: 1.5vh;
-  transform: translate3d(0, calc(var(--lift) * var(--p) * -1), 0)
-    rotate(calc((1 - var(--p)) * 1.1deg));
-  will-change: transform;
-}
-
-@media (min-width: 1024px) {
-  .spot__plate {
-    --lift: 3.5vh;
-  }
-}
-
-/* The photograph closes in as the sequence runs, so the viewer is nearest
-   the product exactly when the buy row lands. */
-.spot__plate img {
-  transform: scale(calc(1 + var(--p) * 0.14))
-    translate3d(calc(var(--px) * 12px), calc(var(--py) * 9px), 0);
-  will-change: transform;
-}
-
-/* The pool deepens as the plate lifts, so the stage gains depth at exactly
-   the moment the photograph leaves the page. */
-.spot__glow {
-  background: radial-gradient(
-    closest-side,
-    rgba(110, 29, 43, 0.07),
-    rgba(110, 29, 43, 0)
-  );
-  opacity: calc(0.35 + var(--p) * 0.65);
-}
-
-/* Each callout opens on its own slice of the scroll, staggered by --i, so
-   they resolve as a sequence rather than all at once. */
-.spot__call {
-  --t: clamp(0, calc((var(--p) - (0.08 + var(--i) * 0.12)) / 0.16), 1);
-  opacity: var(--t);
-  transform: translate3d(0, calc((1 - var(--t)) * 12px), 0);
-}
-
-.spot__rule {
-  transform: scaleX(var(--t));
-  transform-origin: left;
-}
-
-/* The buy row is the payoff, so it waits for the rest of the sequence. */
-.spot__buy {
-  --t: clamp(0, calc((var(--p) - 0.34) / 0.2), 1);
-  opacity: var(--t);
-  transform: translate3d(0, calc((1 - var(--t)) * 18px), 0);
-}
-
-/* Geist Mono puts the comma on a full digit's advance, so at display size
-   "79,95" reads as "79 , 95". Tabular sans keeps columns aligned and loses
-   the gap. Small data stays mono; a headline price does not. */
-.price-xl {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
-}
-
-/* ============================================================
    REDUCED MOTION
    ============================================================ */
 
@@ -896,26 +797,8 @@
     transition: none;
   }
 
-  /* The spotlight resolves to its finished state: everything the sequence
-     would have revealed is simply there, with nothing moving. */
   .rail {
     scroll-behavior: auto;
-  }
-
-  .spot__plate,
-  .spot__plate img,
-  .spot__glow,
-  .spot__rule {
-    transform: none !important;
-    transition: none !important;
-    filter: none !important;
-  }
-
-  .spot__call,
-  .spot__buy {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
   }
 }
 
@@ -987,5 +870,158 @@
   .drawer-panel,
   .drawer-veil {
     transition: none;
+  }
+}
+
+/* The turntable canvas. Nothing is drawn until three.js has loaded and the
+   first frame is rendered, so it fades in rather than popping from blank. */
+.shoe-canvas {
+  opacity: 0;
+  transition: opacity 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: grab;
+}
+.shoe-canvas[data-ready="1"] {
+  opacity: 1;
+}
+.shoe-canvas:active {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shoe-canvas {
+    transition: none;
+  }
+}
+
+/* ── Cart drawer ───────────────────────────────────────────────────────────
+   Stops at 88% of a phone's width on purpose. The strip of shop left
+   showing is what says "layer, not page": it keeps the way back one tap
+   wide anywhere on the screen, and it keeps the thing you were looking at
+   in view while you decide. */
+.cart-root {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+.cart-root.is-open {
+  pointer-events: auto;
+}
+.cart-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: rgba(10, 10, 10, 0.42);
+  opacity: 0;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: default;
+}
+.cart-root.is-open .cart-scrim {
+  opacity: 1;
+}
+.cart-panel {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: 88%;
+  max-width: 27rem;
+  background: #fff;
+  box-shadow: -24px 0 60px rgba(10, 10, 10, 0.16);
+  transform: translateX(100%);
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.cart-root.is-open .cart-panel {
+  transform: translateX(0);
+}
+.cart-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cart-scrim,
+  .cart-panel {
+    transition-duration: 1ms;
+  }
+}
+
+/* The count on the header's cart button. */
+.cart-count {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── About strip ───────────────────────────────────────────────────────────
+   The product page's one bordeaux region. Two blurred pools drifting behind
+   ink at different speeds — far enough from the buy button that the accent
+   reads as warmth here and as "press me" there. Transform only, so it never
+   touches layout. */
+.about-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(66px);
+  pointer-events: none;
+  opacity: 0.5;
+}
+.about-blob--a {
+  top: -22%;
+  left: -8%;
+  width: 30rem;
+  height: 30rem;
+  background: radial-gradient(
+    circle,
+    rgba(110, 29, 43, 0.95) 0%,
+    rgba(110, 29, 43, 0) 70%
+  );
+  animation: aboutDriftA 26s ease-in-out infinite;
+}
+.about-blob--b {
+  right: -12%;
+  bottom: -34%;
+  width: 24rem;
+  height: 24rem;
+  background: radial-gradient(
+    circle,
+    rgba(110, 29, 43, 0.8) 0%,
+    rgba(110, 29, 43, 0) 72%
+  );
+  animation: aboutDriftB 34s ease-in-out infinite;
+}
+@keyframes aboutDriftA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(7%, 9%, 0) scale(1.14);
+  }
+}
+@keyframes aboutDriftB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.08);
+  }
+  50% {
+    transform: translate3d(-9%, -7%, 0) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-blob {
+    animation: none;
   }
 }

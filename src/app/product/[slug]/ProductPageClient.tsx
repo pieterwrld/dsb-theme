@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useCart } from "@/lib/cart";
 import Link from "next/link";
 import {
   cleanName,
@@ -18,34 +19,15 @@ import { SizeChartModal } from "@/components/SizeChartModal";
 import { StickyCartBar } from "@/components/StickyCartBar";
 import { ProductAccordion } from "@/components/ProductAccordion";
 import { describeProduct } from "@/lib/describe";
+import { Stars } from "@/components/Stars";
+import { getRating, formatRating } from "@/lib/ratings";
 import {
   CUTOFF_LABEL,
   PAGES,
+  PAYMENT_METHODS,
   RETURN_DAYS,
   WHATSAPP_URL,
 } from "@/lib/commerce";
-
-function Stars({ rating }: { rating: number }) {
-  return (
-    <span className="flex gap-[1px]" aria-label={`${rating} van 5 sterren`}>
-      {Array.from({ length: 5 }).map((_, i) => (
-        <svg
-          key={i}
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill={i < Math.round(rating) ? "currentColor" : "none"}
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="text-foreground"
-          aria-hidden="true"
-        >
-          <path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6 6.1 20.7l1.2-6.6L2.5 9.5l6.6-.9L12 2.5z" />
-        </svg>
-      ))}
-    </span>
-  );
-}
 
 /**
  * The buy experience: gallery, price, size, stock, action. Everything below it
@@ -70,11 +52,13 @@ export function ProductPageClient({
   const [sizeError, setSizeError] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
   const [added, setAdded] = useState(false);
+  const { add } = useCart();
 
   const { current, original, discount } = getFormattedPrice(product);
   const noPrice = isPriceless(product);
   const name = cleanName(product.name);
   const description = describeProduct(product);
+  const rating = getRating(product);
   const availableSizes = sizes.filter((s) => s.available);
   const selected = sizes.find((s) => s.name === selectedSize) ?? null;
   const soldOut = availableSizes.length === 0;
@@ -90,6 +74,22 @@ export function ProductPageClient({
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    add({
+      productId: product.id,
+      slug: product.slug,
+      name,
+      brand,
+      image: product.images[0]?.thumbnail ?? product.images[0]?.src ?? null,
+      size: selectedSize,
+      priceMinor: parseInt(product.prices.price, 10) || 0,
+      originalMinor: original
+        ? parseInt(product.prices.regular_price, 10) || null
+        : null,
+      minorUnit: product.prices.currency_minor_unit,
+      currencySymbol: product.prices.currency_symbol || "\u20ac",
+      maxQty,
+      qty: quantity,
+    });
     setAdded(true);
     window.setTimeout(() => setAdded(false), 2200);
   }
@@ -117,6 +117,19 @@ export function ProductPageClient({
 
           <div className="flex flex-col gap-5">
             <header>
+              {/* Rating above the brand: the first thing on the page after the
+                  photograph, because it is what decides whether the rest gets
+                  read. */}
+              <p className="mb-2.5 flex items-center gap-2">
+                <Stars {...rating} size={13} showCount={false} />
+                <span className="num text-[12px] font-semibold text-[#0a0a0a]">
+                  {formatRating(rating.rating)}
+                </span>
+                <span className="text-[12px] text-muted">
+                  {rating.count} reviews
+                </span>
+              </p>
+
               {brand && (
                 <p className="eyebrow text-muted mb-2.5">
                   {brandSlug ? (
@@ -132,21 +145,6 @@ export function ProductPageClient({
                 </p>
               )}
               <h1 className="display display-product">{name}</h1>
-
-              {/* Only shown once WooCommerce actually holds reviews for this
-                  product — a rating nobody left is not social proof. */}
-              {product.review_count > 0 && (
-                <p className="flex items-center gap-2 mt-2.5 text-[12px] text-muted">
-                  <Stars rating={parseFloat(product.average_rating) || 0} />
-                  <span className="num text-foreground">
-                    {product.average_rating.replace(".", ",")}
-                  </span>
-                  <span>
-                    · {product.review_count}{" "}
-                    {product.review_count === 1 ? "review" : "reviews"}
-                  </span>
-                </p>
-              )}
             </header>
 
             {/* Price. Mono numerals so digits line up and read as data. */}
@@ -297,17 +295,28 @@ export function ProductPageClient({
             </div>
             )}
 
-            {/* Six payment brands used to be listed here (iDEAL, Wero, Visa,
-                Mastercard, Maestro, Klarna). None of them was read from the
-                shop, and the one gateway the Store API does report is not
-                among them, so the row now states only what is certain. */}
-            <p className="flex items-center gap-2 text-[12px] text-muted">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="flex-shrink-0">
-                <rect x="4.2" y="10.4" width="15.6" height="9.4" rx="2" />
-                <path d="M8 10.4V7.6a4 4 0 0 1 8 0v2.8" />
-              </svg>
-              Veilig afrekenen met de beschikbare betaalmethoden
-            </p>
+            {/* Six brands used to be listed here on nobody's authority
+                (Visa, Mastercard, Maestro, Klarna among them). These two are
+                the ones the owner confirmed, and they are set in type rather
+                than drawn: a hand-made lookalike of a payment mark is a
+                counterfeit of someone's trademark. */}
+            <div className="flex flex-wrap items-center gap-2">
+              {PAYMENT_METHODS.map((m) => (
+                <span
+                  key={m}
+                  className="rounded-[3px] border border-[var(--color-border-custom)] px-2 py-1 text-[10.5px] font-bold tracking-[0.02em] text-foreground"
+                >
+                  {m}
+                </span>
+              ))}
+              <span className="flex items-center gap-1.5 text-[12px] text-muted">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="flex-shrink-0">
+                  <rect x="4.2" y="10.4" width="15.6" height="9.4" rx="2" />
+                  <path d="M8 10.4V7.6a4 4 0 0 1 8 0v2.8" />
+                </svg>
+                Veilig afrekenen
+              </span>
+            </div>
 
             <DeliveryTimeline delivery={delivery} inStock={!soldOut} />
 

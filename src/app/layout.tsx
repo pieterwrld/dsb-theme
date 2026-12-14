@@ -6,7 +6,17 @@ import { NAV_THUMB_SLUGS } from "@/lib/nav";
 import { Footer } from "@/components/Footer";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { ScrollReveal } from "@/components/ScrollReveal";
-import { fetchNavThumbs } from "@/lib/woocommerce";
+import {
+  fetchNavThumbs,
+  fetchProducts,
+  getBrand,
+  getFormattedPrice,
+  getShortName,
+  isPriceless,
+  type Product,
+} from "@/lib/woocommerce";
+import { CartProvider, type CartSuggestion } from "@/lib/cart";
+import { CartDrawer } from "@/components/CartDrawer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,12 +45,39 @@ export const metadata: Metadata = {
   },
 };
 
+/* The drawer's rail is filled once, here, rather than on every page: the
+   cart can open anywhere, and these are cached for as long as the rest of
+   the catalogue. Priceless products are skipped — a suggestion has to be
+   able to state what it costs. */
+function toSuggestion(p: Product): CartSuggestion {
+  const brand = getBrand(p);
+  const { current, original } = getFormattedPrice(p);
+  return {
+    slug: p.slug,
+    name: getShortName(p, brand),
+    brand,
+    image: p.images[0]?.thumbnail ?? p.images[0]?.src ?? null,
+    price: current,
+    original,
+  };
+}
+
+export const revalidate = 300;
+
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const navThumbs = await fetchNavThumbs(NAV_THUMB_SLUGS).catch(() => ({}));
+  const [navThumbs, picks] = await Promise.all([
+    fetchNavThumbs(NAV_THUMB_SLUGS).catch(() => ({})),
+    fetchProducts({ category: "bestsellers", per_page: 10 }).catch(
+      () => [] as Product[]
+    ),
+  ]);
+  const suggestions = picks
+    .filter((p) => p.images?.[0]?.src && !isPriceless(p) && p.is_in_stock)
+    .map(toSuggestion);
 
   return (
     <html
@@ -48,11 +85,14 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
       <body className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
-        <ScrollReveal />
-        <AnnouncementBar />
-        <Header thumbs={navThumbs} />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <CartProvider suggestions={suggestions}>
+          <ScrollReveal />
+          <AnnouncementBar />
+          <Header thumbs={navThumbs} />
+          <main className="flex-1">{children}</main>
+          <Footer />
+          <CartDrawer />
+        </CartProvider>
       </body>
     </html>
   );

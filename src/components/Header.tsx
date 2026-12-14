@@ -1,6 +1,7 @@
 "use client";
 
 import Logo from "./Logo";
+import { useCart } from "@/lib/cart";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -10,6 +11,7 @@ export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const cart = useCart();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -110,16 +112,24 @@ export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
                 </svg>
               </button>
               <button
-                aria-label="Winkelwagen"
+                type="button"
+                onClick={() => cart.setOpen(true)}
+                aria-label={
+                  cart.count > 0
+                    ? `Winkelwagen openen, ${cart.count} artikel${cart.count === 1 ? "" : "en"}`
+                    : "Winkelwagen openen"
+                }
                 className="relative grid h-10 w-10 place-items-center transition-opacity hover:opacity-60"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="M5 7h14l-1.2 13H6.2L5 7z" strokeLinejoin="round" />
                   <path d="M9 7a3 3 0 016 0" strokeLinecap="round" />
                 </svg>
-                <span className="absolute right-1 top-1.5 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-[var(--color-accent)] px-1 font-mono text-[9px] font-bold text-white">
-                  0
-                </span>
+                {cart.count > 0 && (
+                  <span className="absolute right-1 top-1.5 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-[var(--color-accent)] px-1 font-mono text-[9px] font-bold text-white">
+                    {cart.count}
+                  </span>
+                )}
               </button>
             </div>
           </div>

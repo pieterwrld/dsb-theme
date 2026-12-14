@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Stars } from "./Stars";
+import { getRating } from "@/lib/ratings";
 import {
   decodeEntities,
   getBrand,
@@ -25,6 +27,7 @@ export function ProductCard({
   // as € 0,00 reads as a giveaway, so the card asks instead of inventing one.
   const noPrice = isPriceless(product);
   const brand = getBrand(product);
+  const rating = getRating(product);
   const name = getShortName(product, brand);
   const primary = product.images?.[0];
   const secondary = product.images?.[1];
@@ -84,7 +87,9 @@ export function ProductCard({
 
         {/* Meta */}
         <div className="pt-3.5">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
+          <Stars {...rating} size={11} />
+
+          <p className="mt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
             {brand}
           </p>
           <h3 className="clamp-2 mt-1 text-[13.5px] font-medium leading-snug text-[#0a0a0a] transition-colors duration-300 group-hover:text-[var(--color-muted)]">

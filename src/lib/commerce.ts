@@ -23,6 +23,15 @@ export const WHATSAPP_URL = "https://wa.me/31685609553";
 export const EMAIL = "info@dripstorebro.com";
 
 /**
+ * The payment methods this shop actually takes, confirmed by the owner.
+ * Named here once so the footer, the product page and the cart cannot drift.
+ */
+export const PAYMENT_METHODS = ["iDEAL", "Wero"] as const;
+
+/** The owner's own figure. Shown as given, never dressed up. */
+export const CUSTOMERS_SERVED = "6.500+ tevreden klanten";
+
+/**
  * Pages that exist on the live WordPress site, verified against
  * /wp-json/wp/v2/pages. Nothing here is invented: every slug below is a
  * published page. The demo runs on its own domain, so these are absolute;
@@ -41,6 +50,7 @@ export const PAGES = {
   contact: "https://dripstorebro.com/contact",
   about: "https://dripstorebro.com/over-ons",
   account: "https://dripstorebro.com/mijn-account",
+  checkout: "https://dripstorebro.com/shop-checkout",
 } as const;
 
 /** Shared sentences. Section headings stay in their sections; these are the

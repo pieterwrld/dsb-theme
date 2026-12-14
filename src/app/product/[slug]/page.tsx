@@ -5,7 +5,6 @@ import {
   fetchProducts,
   fetchVariations,
   getBrand,
-  getShortName,
   type Product,
 } from "@/lib/woocommerce";
 import { ProductPageClient } from "./ProductPageClient";
@@ -15,7 +14,7 @@ import { PhotoReviews } from "@/components/PhotoReviews";
 import { Faq } from "@/components/Faq";
 import { AboutStrip } from "@/components/AboutStrip";
 import { BrandStrip } from "@/components/BrandStrip";
-import { CUSTOMER_REVIEWS } from "@/content/reviews";
+import { resolveReviews } from "@/lib/reviews-view";
 import { CUTOFF_LABEL, RETURN_DAYS, getDeliveryPlan } from "@/lib/commerce";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -164,19 +163,11 @@ export default async function ProductPage({ params }: PageProps) {
   const brand = getBrand(product);
   const brandCat = product.categories?.find((c) => !NON_BRAND_CAT.has(c.slug));
 
-  /* A review is shown against the product it was written for, and nothing
-     else. One with no productSlug is a shop review and says so. */
-  const bySlug = new Map(
-    [product, ...sameBrand, ...complementary].map((p) => [p.slug, p])
-  );
-  const reviews = CUSTOMER_REVIEWS.map((r) => {
-    const subject = r.productSlug ? bySlug.get(r.productSlug) : undefined;
-    return {
-      ...r,
-      photo: subject?.images?.[0]?.src ?? null,
-      productName: subject ? getShortName(subject, getBrand(subject)) : null,
-    };
-  });
+  const reviews = await resolveReviews([
+    product,
+    ...sameBrand,
+    ...complementary,
+  ]);
 
   return (
     <>
