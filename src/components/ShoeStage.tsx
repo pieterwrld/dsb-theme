@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface ShoeStageProps {
   /** Real catalogue size, straight from the API. Omitted when unknown. */
@@ -14,71 +14,85 @@ const POSTER = "/media/sneaker-turntable.webp";
 /**
  * The turntable.
  *
- * A 500 KB clip, and not a byte of it is fetched until the section is about
- * to come into view — no `src` is set before then, so a visitor who never
- * scrolls this far downloads nothing. It replaces a WebGL build that cost
- * 726 KB of JavaScript and still had to run a render loop; this costs the
- * decoder, which the device does in hardware, and stops the moment the
- * section leaves the screen.
+ * 700 KB, and not a byte of it is fetched until the section is about to come
+ * into view: `preload="none"` means the source sits on the element without
+ * being loaded, and nothing asks for it until `start()` runs. It replaces a
+ * WebGL build that cost 726 KB of JavaScript and still had to run a render
+ * loop; this costs the decoder, which the device does in hardware, and stops
+ * the moment the section leaves the screen.
  *
- * The clip was keyed onto pure white and is composited with multiply, so the
- * white falls away against whatever the section's surface is and the shoe
- * carries no box. That is why the surface behind it must stay light: multiply
- * over a dark field would swallow the shoe.
+ * The clip is keyed onto pure white and composited with multiply, so the white
+ * falls away against whatever the section's surface is and the shoe carries no
+ * box. That is why the surface behind it must stay light: multiply over a dark
+ * field would swallow the shoe.
  *
- * Reduced motion gets the poster frame and no video at all.
+ * Three things Safari needs that Chromium does not, each learned the hard way
+ * from a phone showing nothing but the poster:
+ *
+ *   · the source must be on the element from the start. Swapping `src` in
+ *     on a later render leaves iOS with a media element that has had no
+ *     resource selected, and `play()` rejects against it;
+ *   · `muted` and `playsInline` have to be set as properties. React writes
+ *     them as attributes, which Safari's autoplay gate does not always read;
+ *   · a `preload="none"` element at readyState 0 has to be told to `load()`.
+ *     Without it nothing fetches, so `canplay` never fires and the retry
+ *     below has nothing to retry on.
+ *
+ * And one thing no site can talk its way past: iOS in Low Power Mode refuses
+ * inline autoplay outright. So when `play()` is turned down the section says
+ * so and offers a button — a tap is a user gesture, which is the one thing
+ * that always works. Reduced motion gets the poster frame and no video.
  */
 export function ShoeStage({ modelCount }: ShoeStageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const inView = useRef(false);
-  const [armed, setArmed] = useState(false);
+  const [needsTap, setNeedsTap] = useState(false);
+
+  const start = useCallback((force = false) => {
+    const v = videoRef.current;
+    if (!v || (!inView.current && !force)) return;
+
+    v.muted = true;
+    v.playsInline = true;
+    if (v.readyState === 0) v.load();
+
+    const p = v.play();
+    if (p && typeof p.then === "function") {
+      p.then(
+        () => setNeedsTap(false),
+        () => setNeedsTap(true)
+      );
+    }
+  }, []);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    const v = videoRef.current;
+    if (!host || !v) return;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const retry = () => start();
+    v.addEventListener("canplay", retry);
+    v.addEventListener("loadeddata", retry);
 
     const io = new IntersectionObserver(
       ([entry]) => {
         inView.current = entry.isIntersecting;
-        if (entry.isIntersecting) {
-          setArmed(true);
-          /* On a return visit the src is already attached, so this starts it
-             again straight away. The first time through it is too early — the
-             effect below picks that up. */
-          videoRef.current?.play().catch(() => {});
-        } else {
-          videoRef.current?.pause();
-        }
+        if (entry.isIntersecting) start();
+        else v.pause();
       },
       { rootMargin: "200px 0px", threshold: 0.15 }
     );
 
     io.observe(host);
-    return () => io.disconnect();
-  }, []);
-
-  /* Arming only attaches the src; the element has nothing to play until the
-     first frames land, and calling play() before that rejects and leaves the
-     poster up for good. So it is tried once the src exists and again on
-     canplay, which is the event that says there is something to show. */
-  useEffect(() => {
-    if (!armed) return;
-    const v = videoRef.current;
-    if (!v) return;
-
-    const go = () => {
-      /* play() also rejects where a browser refuses autoplay even muted. The
-         poster stays up and nothing is logged at the user. */
-      if (inView.current) v.play().catch(() => {});
+    return () => {
+      io.disconnect();
+      v.removeEventListener("canplay", retry);
+      v.removeEventListener("loadeddata", retry);
     };
-
-    go();
-    v.addEventListener("canplay", go);
-    return () => v.removeEventListener("canplay", go);
-  }, [armed]);
+  }, [start]);
 
   return (
     <section className="relative overflow-hidden bg-[var(--color-bg-off)] py-20 md:py-28">
@@ -146,7 +160,7 @@ export function ShoeStage({ modelCount }: ShoeStageProps) {
               />
               <video
                 ref={videoRef}
-                src={armed ? CLIP : undefined}
+                src={CLIP}
                 poster={POSTER}
                 muted
                 loop
@@ -157,7 +171,24 @@ export function ShoeStage({ modelCount }: ShoeStageProps) {
                 role="img"
                 className="shoe-clip absolute inset-0 h-full w-full object-contain"
               />
+
             </div>
+
+            {/* Under the stage, never over it: the shoe is the thing being
+                sold, and a button across its midsole hides the part a buyer
+                is looking at. */}
+            {needsTap && (
+              <button
+                type="button"
+                onClick={() => start(true)}
+                className="shoe-tap mx-auto mt-4 flex w-fit items-center gap-2 rounded-full bg-[#0a0a0a] px-4 py-2.5 text-[12px] font-semibold text-white"
+              >
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                Tik om te draaien
+              </button>
+            )}
           </div>
         </div>
       </div>
