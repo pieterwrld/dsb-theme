@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo } from "./Photo";
 import { Carousel } from "./Carousel";
 import { Stars } from "./Stars";
 
@@ -10,6 +10,7 @@ export interface DisplayReview {
   date?: string;
   /** The product's own photograph, when the review names a product. */
   photo: string | null;
+  photoSrcset?: string | null;
   /** The product's short name, when the review names a product. */
   productName: string | null;
 }
@@ -58,10 +59,10 @@ export function PhotoReviews({ reviews }: { reviews: DisplayReview[] }) {
               >
                 {r.photo && (
                   <div className="media-zoom relative aspect-[4/3] overflow-hidden bg-[var(--color-surface)]">
-                    <Image
+                    <Photo
                       src={r.photo}
+                      srcset={r.photoSrcset}
                       alt=""
-                      fill
                       sizes="(max-width: 640px) 78vw, (max-width: 1024px) 48vw, 30vw"
                       className="object-cover"
                     />

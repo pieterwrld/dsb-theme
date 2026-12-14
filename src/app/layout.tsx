@@ -17,6 +17,7 @@ import {
 } from "@/lib/woocommerce";
 import { CartProvider, type CartSuggestion } from "@/lib/cart";
 import { CartDrawer } from "@/components/CartDrawer";
+import { WhatsAppWidget } from "@/components/WhatsAppWidget";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -92,6 +93,7 @@ export default async function RootLayout({
           <main className="flex-1">{children}</main>
           <Footer />
           <CartDrawer />
+          <WhatsAppWidget />
         </CartProvider>
       </body>
     </html>

@@ -19,6 +19,10 @@
      11.2:1 on white, 11.2:1 for white on it. */
   --color-accent: #6e1d2b;
   --color-accent-deep: #4e101b;
+  /* Bordeaux for ink-dark surfaces. #6e1d2b on #0a0a0a is 1.8:1 — invisible.
+     Same hue, lifted until it clears AA (4.8:1), so "Sale" can be red on the
+     dark nav without becoming a second colour. */
+  --color-accent-lift: #c75a6b;
   --color-accent-bg: #faf3f4;
 
   --color-border-custom: #e7e4de;
@@ -26,6 +30,13 @@
 
   --color-urgency: #d92d20;
   --color-success: #12a150;
+  /* White text needs 4.5:1; on #12a150 it gets 3.4. One step down clears it
+     at 5.4 and still reads unmistakably green. For strips and bars, not text. */
+  --color-success-deep: #0b7a3c;
+  /* WhatsApp's own greens, for the one element that is WhatsApp. Not reused
+     anywhere else — the shop's green is --color-success. */
+  --color-wa: #25d366;
+  --color-wa-deep: #128c4a;
 
   /* Pre-order. A status colour, like success green and urgency red — not a
      second accent. It never appears on a surface bordeaux owns, and it marks
@@ -43,6 +54,44 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+  }
+
+  /* After a navigation the App Router sets html.scrollTop = 0 and then calls
+     scrollIntoView() on the first element of the new page. That element sits
+     110px down — under the announcement bar and the header — so the second
+     call undoes the first, and every product opened from the homepage landed
+     110px short with the bar already scrolled off. Instrumented, not guessed:
+     the router's own calls were logged, in this order, on div.shell.
+
+     scroll-margin-top extends the box that alignment uses, so "put the top of
+     this element at the top of the viewport" resolves to a negative offset
+     and the browser clamps it to 0. No scroll handler fighting the router,
+     and back/forward restoration is left alone. */
+  main > :first-child {
+    scroll-margin-top: 100vh;
+  }
+
+  /* A rarer second way to land short, seen 3 times in 15 navigations before
+     this container's caches warmed up and it stopped reproducing: the page
+     reached 0 and then slid back down to 569 over about 300ms, with no
+     script touching the scroll position — window.scrollTo, scrollIntoView,
+     scrollTop and focus were all instrumented and none of them fired.
+     That is the browser's scroll anchoring holding on to a node from the
+     page you just left and paying out scroll as the new page's images grow
+     it. Slow images make it likelier, so a phone on mobile data sees it more
+     than this machine does.
+
+     Anchoring earns its keep when content shifts under a reader. Inside
+     <main> there is no reader — the router has just replaced the whole
+     subtree — and every image box here already reserves its space, so there
+     is little for it to protect. Turning it off there and nowhere else.
+
+     Honest about the evidence: the deterministic 110px landing above is
+     fixed and measured. This guard addresses a fault that was observed and
+     traced but that could not be made to reproduce again afterwards, so it
+     is reasoned rather than proven. */
+  main {
+    overflow-anchor: none;
   }
 
   body {
@@ -762,12 +811,27 @@
     scroll-behavior: auto;
   }
 
+  .glass-nav,
+  .glass-nav:hover,
+  .glass-nav:active {
+    transition: none !important;
+    transform: translateY(-50%) !important;
+  }
+
   .marquee__track,
   .pulse-dot,
   .float-a,
   .float-b,
-  .float-c {
+  .float-c,
+  .cup-shine,
+  .cup-spark {
     animation: none !important;
+  }
+
+  /* With the sweep stopped it would park over the bowl as a white slab. */
+  .cup-shine,
+  .cup-spark {
+    opacity: 0 !important;
   }
 
   .reveal--lines .eyebrow,
@@ -1065,6 +1129,258 @@
 
 @media (prefers-reduced-motion: reduce) {
   .shoe-clip {
+    animation: none;
+  }
+}
+
+/* ---- the hero's cup ---------------------------------------------------
+   A specular sweep across the bowl, with two sparks trailing it. The sweep
+   rests for most of the cycle: light that moves constantly reads as a
+   loading state, light that passes once in a while reads as metal. */
+.cup-shine {
+  animation: cupShine 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes cupShine {
+  0%,
+  58% {
+    transform: skewX(-18deg) translateX(0);
+  }
+  88%,
+  100% {
+    transform: skewX(-18deg) translateX(44px);
+  }
+}
+.cup-spark {
+  animation: cupSpark 5.2s ease-in-out infinite;
+  transform-origin: center;
+}
+.cup-spark--late {
+  animation-delay: 0.42s;
+}
+@keyframes cupSpark {
+  0%,
+  62%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  86% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* ---- liquid glass -----------------------------------------------------
+   A real pane, not a white circle: the photograph shows through, blurred and
+   a little brighter, with a lit top rim and a shadow underneath so the disc
+   sits above the image rather than in it.
+
+   The ink is near-black rather than white. A white chevron disappears the
+   moment the glass lands on a pale sneaker, and most of this catalogue is
+   photographed light; ink on a brightened pane reads on both.
+
+   -webkit- prefix included: iOS Safari still needs it for backdrop-filter,
+   and without it the pane falls back to a plain translucent white, which is
+   legible but flat. */
+.glass-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 10;
+  display: flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  transform: translateY(-50%);
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: #0a0a0a;
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    0 2px 12px rgba(10, 10, 10, 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.75),
+    inset 0 -1px 2px rgba(10, 10, 10, 0.05);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s ease;
+}
+@media (min-width: 640px) {
+  .glass-nav {
+    height: 2.6rem;
+    width: 2.6rem;
+  }
+}
+.glass-nav:hover {
+  background: rgba(255, 255, 255, 0.66);
+  transform: translateY(-50%) scale(1.06);
+}
+.glass-nav:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.glass-pill {
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 11px;
+  color: #0a0a0a;
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    0 2px 10px rgba(10, 10, 10, 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.7);
+}
+
+/* ---- WhatsApp -----------------------------------------------------------
+   z-90: over the sticky add-to-cart bar (80), under the cart drawer (120).
+   The bottom offset reads --sticky-bar-h, which StickyCartBar publishes while
+   it is on screen, so the button lifts clear of the bar instead of sitting
+   on top of the price. */
+.wa-root {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1rem + var(--sticky-bar-h, 0px));
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+  transition: bottom 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* The closed panel still takes its space in this column, so the container
+     is a ~330x500 rectangle in the corner of every page. Without this it
+     swallowed every click that landed in it — product cards, the add-to-cart
+     button, anything bottom-right. Only the button and the OPEN panel take
+     pointer events; the box itself is a hole. */
+  pointer-events: none;
+}
+.wa-fab,
+.wa-panel.is-open {
+  pointer-events: auto;
+}
+@media (min-width: 640px) {
+  .wa-root {
+    right: 1.5rem;
+    bottom: calc(1.5rem + var(--sticky-bar-h, 0px));
+  }
+}
+
+.wa-fab {
+  display: grid;
+  place-items: center;
+  height: 3.5rem;
+  width: 3.5rem;
+  border-radius: 9999px;
+  background: var(--color-wa);
+  color: #fff;
+  box-shadow:
+    0 10px 26px -6px rgba(18, 140, 74, 0.5),
+    0 2px 6px rgba(10, 10, 10, 0.12);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s ease;
+}
+.wa-fab:hover {
+  background: var(--color-wa-deep);
+  transform: scale(1.06);
+}
+.wa-fab:active {
+  transform: scale(0.94);
+}
+
+/* Both glyphs share the one grid cell and cross-fade, so the button never
+   changes size when it flips between "ask" and "close". */
+.wa-fab__icon {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition:
+    opacity 0.2s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wa-fab__icon.is-open {
+  opacity: 0;
+  transform: scale(0.6) rotate(-90deg);
+}
+.wa-fab__icon--close {
+  opacity: 0;
+  transform: scale(0.6) rotate(90deg);
+}
+.wa-fab__icon--close.is-open {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.wa-panel {
+  width: min(20.5rem, calc(100vw - 2rem));
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 24px 48px -12px rgba(10, 10, 10, 0.3),
+    0 2px 8px rgba(10, 10, 10, 0.08);
+  transform-origin: bottom right;
+  opacity: 0;
+  transform: translateY(10px) scale(0.95);
+  pointer-events: none;
+  transition:
+    opacity 0.24s ease,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wa-panel.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-root,
+  .wa-fab,
+  .wa-fab__icon,
+  .wa-panel {
+    transition-duration: 1ms;
+  }
+  .wa-fab:hover,
+  .wa-fab:active {
+    transform: none;
+  }
+}
+
+/* ---- skeletons --------------------------------------------------------
+   Used by the route loading states. A slow shimmer, not a pulse: a pulsing
+   block reads as an error indicator, a sweep reads as "on its way". */
+.sk {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  animation: skSweep 1.5s ease-in-out infinite;
+}
+@keyframes skSweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk::after {
     animation: none;
   }
 }

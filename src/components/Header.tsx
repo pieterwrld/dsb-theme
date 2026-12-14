@@ -4,8 +4,10 @@ import Logo from "./Logo";
 import { useCart } from "@/lib/cart";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { Photo } from "./Photo";
 import { NAV } from "@/lib/nav";
+import { Stars } from "./Stars";
+import { CUSTOMERS_SERVED, CUTOFF_LABEL } from "@/lib/commerce";
 
 export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
   const [scrolled, setScrolled] = useState(false);
@@ -145,9 +147,13 @@ export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
                 <Link
                   href={item.href}
                   className={`flex items-center gap-1 py-2 text-[11.5px] font-semibold uppercase tracking-[0.13em] transition-colors ${
-                    solid
-                      ? "text-[#0a0a0a] hover:text-[var(--color-muted)]"
-                      : "text-white/80 hover:text-white"
+                    item.href === "/collectie/sale"
+                      ? solid
+                        ? "text-[var(--color-accent)] hover:text-[var(--color-accent-deep)]"
+                        : "text-[var(--color-accent-lift)] hover:text-white"
+                      : solid
+                        ? "text-[#0a0a0a] hover:text-[var(--color-muted)]"
+                        : "text-white/80 hover:text-white"
                   }`}
                 >
                   {item.label}
@@ -181,7 +187,11 @@ export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
 
       {/* Mobile drawer */}
       <div
-        className={`fixed inset-0 z-50 lg:hidden ${
+        /* Layer order on this site, high to low: cart drawer 120, this
+           drawer 110, WhatsApp 90, sticky add-to-cart 80, header 40. At the
+           z-50 it used to carry, the WhatsApp button floated over an open
+           menu; now the scrim covers it, which is what a modal should do. */
+        className={`fixed inset-0 z-[110] lg:hidden ${
           menuOpen ? "pointer-events-auto" : "pointer-events-none"
         }`}
         aria-hidden={!menuOpen}
@@ -210,6 +220,18 @@ export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
             </button>
           </div>
 
+          {/* Bordeaux owns this strip, and in the drawer it owns nothing
+              else — the licence is one region, so "Sale" below borrows the
+              same red as a word rather than a second coloured block.
+              The number is the shop's own, not a review platform's score:
+              we have no Trustpilot, so we claim none. */}
+          <div className="flex items-center justify-center gap-2.5 bg-[var(--color-accent)] px-5 py-2.5">
+            <Stars size={13} showCount={false} tone="light" />
+            <span className="text-[11.5px] font-semibold text-white">
+              {CUSTOMERS_SERVED}
+            </span>
+          </div>
+
           <nav className="scrollbar-hide flex-1 overflow-y-auto px-5 py-6">
             {NAV.map((item, i) => (
               <div
@@ -226,7 +248,11 @@ export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
                   <Link
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
-                    className="flex-1 py-4 text-[17px] font-bold uppercase tracking-[-0.01em] text-white"
+                    className={`flex-1 py-4 text-[17px] font-bold uppercase tracking-[-0.01em] ${
+                      item.href === "/collectie/sale"
+                        ? "text-[var(--color-accent-lift)]"
+                        : "text-white"
+                    }`}
                   >
                     {item.label}
                   </Link>
@@ -271,10 +297,9 @@ export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
                             >
                               <div className="relative aspect-[4/3] overflow-hidden bg-white/[0.04]">
                                 {thumb ? (
-                                  <Image
+                                  <Photo
                                     src={thumb}
                                     alt=""
-                                    fill
                                     sizes="44vw"
                                     className="object-cover transition-transform duration-500 group-hover/t:scale-105"
                                   />
@@ -298,18 +323,42 @@ export function Header({ thumbs = {} }: { thumbs?: Record<string, string> }) {
             ))}
           </nav>
 
-          <div className="border-t border-white/10 px-5 py-5">
-            <a
-              href="https://wa.me/31685609553"
-              className="btn btn--md btn-light w-full justify-between"
-            >
-              WhatsApp ons
-              <span className="btn__badge">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-            </a>
+          {/* Two promises, on the black the drawer already has. Both are
+              checkable against commerce.ts; neither is a quality claim we
+              cannot stand behind. Service is not among them because the
+              floating WhatsApp button answers that question on every screen,
+              which is also why the button that used to sit here is gone. */}
+          <div className="grid grid-cols-2 border-t border-white/10">
+            <div className="flex flex-col gap-2 px-5 py-4">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-white/85">
+                <path d="M3 7.5h10.5v9H3zM13.5 10.5h3.6l2.4 3v3h-6z" />
+                <circle cx="6.8" cy="18" r="1.7" />
+                <circle cx="16.4" cy="18" r="1.7" />
+              </svg>
+              <div>
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-white">
+                  Morgen in huis
+                </p>
+                <p className="mt-1 text-[11.5px] leading-snug text-white/55">
+                  Voor {CUTOFF_LABEL} besteld op werkdagen
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 border-l border-white/10 px-5 py-4">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-white/85">
+                <path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1" />
+                <path d="M18.4 3.2v3h-3" />
+                <path d="M9.4 14.3c.3.9 1.3 1.6 2.6 1.6 1.5 0 2.7-.8 2.7-2 0-2.6-5.2-1.4-5.2-3.9 0-1.1 1.1-1.9 2.5-1.9 1.2 0 2.2.6 2.5 1.5" />
+              </svg>
+              <div>
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-white">
+                  Altijd gratis
+                </p>
+                <p className="mt-1 text-[11.5px] leading-snug text-white/55">
+                  Verzending, zonder minimum
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>

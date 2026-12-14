@@ -32,7 +32,6 @@ export function SizeSelector({
 }: SizeSelectorProps) {
   const selected = sizes.find((s) => s.name === selectedSize) ?? null;
   const preorder = selected !== null && !selected.available;
-  const soldOut = sizes.filter((s) => !s.available).length;
 
   return (
     <div>
@@ -156,10 +155,6 @@ export function SizeSelector({
                 Deze heb je binnen 10 tot 15 werkdagen in huis.
               </span>
             </span>
-          </p>
-        ) : soldOut > 0 ? (
-          <p className="text-[12px] text-muted">
-            Maten met een stip zijn op pre-order — 10 tot 15 werkdagen.
           </p>
         ) : null}
       </div>

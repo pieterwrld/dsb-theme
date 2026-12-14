@@ -24,7 +24,11 @@ export function ProductAccordion({
   const [open, setOpen] = useState<number | null>(defaultOpen ?? null);
 
   return (
-    <div className="border-t border-[var(--color-border-custom)]">
+    /* No rule across the top. The delivery card above already ends in a
+       border of its own, so this one drew a second edge a few pixels under
+       the first. The rules BETWEEN the rows stay: those separate three
+       headings, which is work a line actually does. */
+    <div>
       {items.map((item, i) => {
         const isOpen = open === i;
         return (

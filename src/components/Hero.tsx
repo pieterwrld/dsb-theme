@@ -1,12 +1,8 @@
-import Image from "next/image";
+import { Photo } from "./Photo";
 import Link from "next/link";
 import { BrandStrip } from "./BrandStrip";
-import {
-  decodeEntities,
-  getFormattedPrice,
-  isPriceless,
-  type Product,
-} from "@/lib/woocommerce";
+import { decodeEntities, type Product } from "@/lib/woocommerce";
+import { CUSTOMERS_SERVED } from "@/lib/commerce";
 
 const TRUST = [
   { icon: "clock", label: "Morgen in huis" },
@@ -86,16 +82,6 @@ export function Hero({
   products: Product[];
 }) {
   const picks = products.filter((p) => p.images?.[0]?.src).slice(0, 3);
-
-  /* "Vanaf" prices what is on screen. It used to price the whole catalogue,
-     which put a €29,95 winter hat under three pairs of sneakers. */
-  const shown = picks.filter((p) => !isPriceless(p));
-  const cheapest = shown.reduce<Product | null>(
-    (low, p) =>
-      !low || parseFloat(p.prices.price) < parseFloat(low.prices.price) ? p : low,
-    null
-  );
-  const fromPrice = cheapest ? getFormattedPrice(cheapest).current : null;
 
   return (
     <section className="relative isolate bg-[var(--color-bg-off)]">
@@ -198,10 +184,10 @@ export function Hero({
                 >
                   <div className="float-a overflow-hidden rounded-[18px] bg-white p-2 shadow-[0_28px_60px_-20px_rgba(10,10,10,0.3)] ring-1 ring-[#0a0a0a]/[0.07]">
                     <div className="relative aspect-square overflow-hidden rounded-[12px] bg-[var(--color-surface)]">
-                      <Image
+                      <Photo
                         src={picks[0].images[0].src}
+                        srcset={picks[0].images[0].srcset}
                         alt={decodeEntities(picks[0].name)}
-                        fill
                         sizes="(max-width: 1024px) 60vw, 30vw"
                         className="object-cover"
                         priority
@@ -225,10 +211,10 @@ export function Hero({
                 >
                   <div className="float-b overflow-hidden rounded-[16px] bg-white p-1.5 shadow-[0_22px_45px_-18px_rgba(10,10,10,0.28)] ring-1 ring-[#0a0a0a]/[0.07]">
                     <div className="relative aspect-square overflow-hidden rounded-[11px] bg-[var(--color-surface)]">
-                      <Image
+                      <Photo
                         src={picks[1].images[0].src}
+                        srcset={picks[1].images[0].srcset}
                         alt={decodeEntities(picks[1].name)}
-                        fill
                         sizes="(max-width: 1024px) 45vw, 22vw"
                         className="object-cover"
                       />
@@ -251,10 +237,10 @@ export function Hero({
                 >
                   <div className="float-c overflow-hidden rounded-[16px] bg-white p-1.5 shadow-[0_24px_48px_-18px_rgba(10,10,10,0.28)] ring-1 ring-[#0a0a0a]/[0.07]">
                     <div className="relative aspect-square overflow-hidden rounded-[11px] bg-[var(--color-surface)]">
-                      <Image
+                      <Photo
                         src={picks[2].images[0].src}
+                        srcset={picks[2].images[0].srcset}
                         alt={decodeEntities(picks[2].name)}
-                        fill
                         sizes="(max-width: 1024px) 48vw, 24vw"
                         className="object-cover"
                       />
@@ -263,15 +249,25 @@ export function Hero({
                 </div>
               )}
 
-              {picks[0] && fromPrice && (
+              {/* A price here priced the three shoes on screen and nothing
+                  else, which is a fact about the photo rather than about the
+                  shop. The badge now carries the one number the owner can
+                  stand behind. Not "nummer één in kwaliteit": nobody counted,
+                  so nobody can check it. */}
+              {picks[0] && (
                 <div
-                  className="rise-in absolute bottom-[17%] left-[-2%] z-10 rounded-full bg-[#0a0a0a] px-4 py-2.5"
+                  className="rise-in absolute bottom-[15%] left-[-3%] z-10 flex items-center gap-2.5 rounded-full bg-[#0a0a0a] py-2 pl-2.5 pr-4 shadow-[0_14px_30px_-14px_rgba(10,10,10,0.5)]"
                   style={{ "--delay": "880ms" } as React.CSSProperties}
                 >
-                  <p className="label-mono text-white/45">Vanaf</p>
-                  <p className="font-mono text-[15px] font-bold text-white">
-                    &euro;{fromPrice}
-                  </p>
+                  <Trophy />
+                  <div>
+                    <p className="font-mono text-[13.5px] font-bold leading-none text-white">
+                      {CUSTOMERS_SERVED.split(" ")[0]}
+                    </p>
+                    <p className="mt-1 text-[10px] font-semibold uppercase leading-none tracking-[0.07em] text-white/45">
+                      {CUSTOMERS_SERVED.split(" ").slice(1).join(" ")}
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -282,5 +278,72 @@ export function Hero({
       {/* The band is part of the hero, not a section after it. */}
       <BrandStrip className="fade-in relative z-10" />
     </section>
+  );
+}
+
+/**
+ * The cup. Light travels across the bowl rather than the cup bobbing about:
+ * a trophy that wobbles reads as a sticker, a trophy that catches the light
+ * reads as metal. Two sparks follow the sweep, a beat apart.
+ */
+function Trophy() {
+  return (
+    <span aria-hidden className="relative block h-8 w-8 flex-shrink-0">
+      <svg viewBox="0 0 32 32" className="h-full w-full">
+        <defs>
+          <linearGradient id="dsb-cup" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#f3dca4" />
+            <stop offset="0.45" stopColor="#d9b870" />
+            <stop offset="1" stopColor="#b08e45" />
+          </linearGradient>
+          <clipPath id="dsb-cup-clip">
+            <path d="M10 6h12v6.2a6 6 0 0 1-12 0z" />
+          </clipPath>
+        </defs>
+
+        {/* handles */}
+        <path
+          d="M10 7.6H7.4a2.6 2.6 0 0 0 2.6 4.3M22 7.6h2.6a2.6 2.6 0 0 1-2.6 4.3"
+          fill="none"
+          stroke="url(#dsb-cup)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        {/* bowl */}
+        <path d="M10 6h12v6.2a6 6 0 0 1-12 0z" fill="url(#dsb-cup)" />
+        {/* stem and base */}
+        <path
+          d="M16 18.2v3.4M12.4 24.6h7.2"
+          stroke="url(#dsb-cup)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <rect x="11.4" y="25.4" width="9.2" height="1.8" rx="0.9" fill="url(#dsb-cup)" />
+
+        {/* the sweep, clipped to the bowl */}
+        <g clipPath="url(#dsb-cup-clip)">
+          <rect
+            className="cup-shine"
+            x="-9"
+            y="4"
+            width="5.4"
+            height="12"
+            fill="#fffdf6"
+            opacity="0.72"
+            transform="skewX(-18)"
+          />
+        </g>
+
+        {/* sparks */}
+        <circle className="cup-spark" cx="24.8" cy="5.2" r="1.05" fill="#f6e4b4" />
+        <circle
+          className="cup-spark cup-spark--late"
+          cx="6.6"
+          cy="14.6"
+          r="0.8"
+          fill="#f6e4b4"
+        />
+      </svg>
+    </span>
   );
 }

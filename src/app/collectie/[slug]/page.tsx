@@ -18,6 +18,19 @@ import type { Metadata } from "next";
 export const revalidate = 900;
 export const maxDuration = 60;
 
+/**
+ * Build the collections people actually navigate to, rather than assembling
+ * each one the first time somebody asks. Every slug here is already a
+ * constant in this codebase — the brand roster and the departments below —
+ * so this adds no API call of its own; Next shares the fetch cache across the
+ * pages, which is why thirty pages cost barely more than one.
+ *
+ * Any other slug still renders on demand and is cached from then on.
+ */
+export function generateStaticParams() {
+  return [...BRAND_SLUGS, ...Object.keys(DEPARTMENTS)].map((slug) => ({ slug }));
+}
+
 interface PageProps {
   params: Promise<{ slug: string }>;
 }

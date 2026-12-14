@@ -2,11 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-interface ShoeStageProps {
-  /** Real catalogue size, straight from the API. Omitted when unknown. */
-  modelCount?: number | null;
-}
+import { CUTOFF_LABEL } from "@/lib/commerce";
 
 const CLIP = "/media/sneaker-turntable.mp4";
 const POSTER = "/media/sneaker-turntable.webp";
@@ -43,7 +39,7 @@ const POSTER = "/media/sneaker-turntable.webp";
  * so and offers a button — a tap is a user gesture, which is the one thing
  * that always works. Reduced motion gets the poster frame and no video.
  */
-export function ShoeStage({ modelCount }: ShoeStageProps) {
+export function ShoeStage() {
   const hostRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const inView = useRef(false);
@@ -118,16 +114,27 @@ export function ShoeStage({ modelCount }: ShoeStageProps) {
               er zijn. Zo weet je wat je krijgt voordat je bestelt.
             </p>
 
-            {typeof modelCount === "number" && modelCount > 0 && (
-              <p className="mt-7 flex items-baseline gap-2.5">
-                <span className="num text-[30px] font-bold leading-none tracking-tight text-[#0a0a0a]">
-                  {modelCount}
-                </span>
-                <span className="text-[12.5px] text-[var(--color-muted)]">
-                  modellen in de collectie
-                </span>
-              </p>
-            )}
+            {/* A catalogue size is a fact about the warehouse, not a reason
+                to buy. These two are the reasons, and both are checkable
+                against commerce.ts. */}
+            <div className="mt-8 grid max-w-sm grid-cols-2 gap-x-5 gap-y-4 border-t border-[var(--color-border-custom)] pt-6">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#0a0a0a]">
+                  Morgen in huis
+                </p>
+                <p className="mt-1.5 text-[12.5px] leading-snug text-[var(--color-muted)]">
+                  Voor {CUTOFF_LABEL} besteld op werkdagen
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#0a0a0a]">
+                  Gratis verzending
+                </p>
+                <p className="mt-1.5 text-[12.5px] leading-snug text-[var(--color-muted)]">
+                  Op elke bestelling, geen minimum
+                </p>
+              </div>
+            </div>
 
             <Link
               href="/collectie/alle-producten"

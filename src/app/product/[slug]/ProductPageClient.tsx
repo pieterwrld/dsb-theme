@@ -300,7 +300,7 @@ export function ProductPageClient({
             {/* Six brands used to be listed here on nobody's authority
                 (Visa, Mastercard, Maestro, Klarna among them). These two are
                 the ones the owner confirmed, and they are the real marks. */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
               <PaymentMarks />
               <span className="flex items-center gap-1.5 text-[12px] text-muted">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="flex-shrink-0">

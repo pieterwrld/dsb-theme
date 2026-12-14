@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Photo } from "./Photo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ProductImage } from "@/lib/woocommerce";
 
@@ -88,10 +88,10 @@ export function ProductGallery({
               key={img.id}
               className="media-zoom relative aspect-[4/5] w-full flex-shrink-0 snap-center lg:aspect-auto lg:h-full"
             >
-              <Image
+              <Photo
                 src={img.src}
+                srcset={img.srcset}
                 alt={img.alt || brand || "Product"}
-                fill
                 sizes="(max-width: 1024px) 100vw, 46vw"
                 className="object-cover"
                 priority={i === 0}
@@ -109,21 +109,24 @@ export function ProductGallery({
 
         {count > 1 && (
           <>
-            <span className="label-mono absolute bottom-3 right-3 z-10 rounded-[2px] bg-white/90 px-2 py-1 text-[11px] tabular-nums backdrop-blur-sm">
+            <span className="glass-pill label-mono absolute bottom-3 right-3 z-10 tabular-nums">
               {current + 1}/{count}
             </span>
 
+            {/* Glass, and on a phone too. They were desktop-only, which
+                left the one device that can swipe with no sign that there
+                was anything to swipe to. */}
             <button
               onClick={() => go(current - 1)}
               aria-label="Vorige afbeelding"
-              className="absolute left-3 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-foreground shadow-[0_1px_8px_rgba(0,0,0,0.08)] backdrop-blur-sm transition-transform duration-200 hover:scale-[1.06] active:scale-95 lg:flex"
+              className="glass-nav left-2.5 sm:left-3"
             >
               <Arrow dir="left" />
             </button>
             <button
               onClick={() => go(current + 1)}
               aria-label="Volgende afbeelding"
-              className="absolute right-3 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-foreground shadow-[0_1px_8px_rgba(0,0,0,0.08)] backdrop-blur-sm transition-transform duration-200 hover:scale-[1.06] active:scale-95 lg:flex"
+              className="glass-nav right-2.5 sm:right-3"
             >
               <Arrow dir="right" />
             </button>
@@ -153,10 +156,9 @@ export function ProductGallery({
                   : "opacity-55 hover:opacity-100"
               }`}
             >
-              <Image
+              <Photo
                 src={img.thumbnail}
                 alt=""
-                fill
                 sizes="66px"
                 className="object-cover"
               />

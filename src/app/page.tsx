@@ -10,7 +10,6 @@ import { ShoeStage } from "@/components/ShoeStage";
 import { FinalCta } from "@/components/FinalCta";
 import { resolveReviews } from "@/lib/reviews-view";
 import {
-  fetchCategoryBySlug,
   fetchProducts,
   type Product,
 } from "@/lib/woocommerce";
@@ -31,10 +30,10 @@ async function getTiles(): Promise<CollectionTile[]> {
     COLLECTIONS.map(async (c) => {
       try {
         const items = await fetchProducts({ category: c.slug, per_page: 4 });
-        const withImage = items.find((p) => p.images?.[0]?.src);
-        return { ...c, image: withImage?.images[0].src ?? null };
+        const im = items.find((p) => p.images?.[0]?.src)?.images[0];
+        return { ...c, image: im?.src ?? null, srcset: im?.srcset ?? null };
       } catch {
-        return { ...c, image: null };
+        return { ...c, image: null, srcset: null };
       }
     })
   );
@@ -52,9 +51,6 @@ export default async function HomePage() {
     fetchProducts({ category: "sale", per_page: 12 }).catch(() => [] as Product[]),
     getTiles(),
   ]);
-
-  /* The only number this section states comes from the catalogue itself. */
-  const catalogue = await fetchCategoryBySlug("alle-producten").catch(() => null);
 
   const heroProducts = (bestsellers.length ? bestsellers : newest).filter(
     (p) => p.images?.[0]?.src
@@ -93,7 +89,7 @@ export default async function HomePage() {
 
       <PhotoReviews reviews={reviews} />
 
-      <ShoeStage modelCount={catalogue?.count ?? null} />
+      <ShoeStage />
 
       <ProductRail
         products={newest}

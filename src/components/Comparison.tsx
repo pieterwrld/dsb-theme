@@ -70,12 +70,16 @@ function Dash() {
   );
 }
 
-/* Three columns need ~200px each to hold a phrase like "Voor 17:00 besteld,
-   morgen in huis" on two lines. A phone has ~115px per column, which breaks
-   the phrase mid-word. So below md the row stops being a table row and
-   becomes a labelled pair, stacked: same data, same order, no clipping. */
+/* Three columns of text do not fit a phone: ~115px each breaks "Voor 17:00
+   besteld, morgen in huis" mid-word. The fix is not to stack the pair — the
+   whole point of the section is reading the two sides against each other —
+   but to drop the LABEL out of the column run. Below md the label becomes a
+   strip across the top of the row and the two claims take the full width,
+   ~165px each, with a real rule between them. At md the pair's wrapper goes
+   `display: contents`, so its two spans become columns 2 and 3 of the row
+   grid and the table is a table again. One set of markup, one set of copy. */
 const ROW_GRID =
-  "px-4 py-4 md:grid md:grid-cols-[0.72fr_1.28fr_1fr] md:items-center md:gap-3 md:px-6";
+  "md:grid md:grid-cols-[0.72fr_1.28fr_1fr] md:items-center md:gap-3";
 
 export function Comparison() {
   return (
@@ -122,45 +126,49 @@ export function Comparison() {
               {/* Header. On a phone it is a legend for the ✓ / – markers used
                   in the stacked rows below, so both sides stay readable. */}
               <div
-                className={`border-b border-[var(--color-border-custom)] bg-[var(--color-bg-off)] ${ROW_GRID} py-3.5 md:py-4`}
+                className={`border-b border-[var(--color-border-custom)] bg-[var(--color-bg-off)] ${ROW_GRID} md:px-6 md:py-4`}
               >
                 <span className="hidden md:block" />
-                <span className="flex items-center gap-2 text-[12px] font-bold tracking-[0.04em] text-[#0a0a0a] md:text-[12.5px]">
-                  <Check />
-                  DripStoreBro
-                </span>
-                <span className="mt-2 flex items-center gap-2 text-[12px] font-semibold tracking-[0.04em] text-[var(--color-muted)] md:mt-0 md:text-[12.5px]">
-                  <Dash />
-                  Vaak elders
-                </span>
+                <div className="grid grid-cols-2 md:contents">
+                  <span className="flex items-center gap-2 px-3.5 py-3 text-[11.5px] font-bold tracking-[0.02em] text-[#0a0a0a] md:px-0 md:py-0 md:text-[12.5px]">
+                    <Check />
+                    DripStoreBro
+                  </span>
+                  <span className="flex items-center gap-2 border-l border-[var(--color-border-custom)] px-3.5 py-3 text-[11.5px] font-semibold tracking-[0.02em] text-[var(--color-muted)] md:border-l-0 md:px-0 md:py-0 md:text-[12.5px]">
+                    <Dash />
+                    Vaak elders
+                  </span>
+                </div>
               </div>
 
               {ROWS.map((row, i) => (
                 <div
                   key={row.label}
-                  className={`${ROW_GRID} ${
+                  className={`${ROW_GRID} md:px-6 md:py-4 ${
                     i < ROWS.length - 1
                       ? "border-b border-[var(--color-border-custom)]"
                       : ""
-                  } transition-colors duration-300 hover:bg-[var(--color-bg-off)]/60`}
+                  } transition-colors duration-300 md:hover:bg-[var(--color-bg-off)]/60`}
                 >
-                  <span className="eyebrow mb-2 block text-[var(--color-muted)] md:mb-0 md:text-[11px]">
+                  <span className="eyebrow block bg-[var(--color-bg-off)]/55 px-3.5 py-1.5 text-[var(--color-muted)] md:bg-transparent md:px-0 md:py-0 md:text-[11px]">
                     {row.label}
                   </span>
 
-                  <span className="flex items-start gap-2.5 text-[13px] font-semibold leading-snug text-[#0a0a0a] md:text-[13.5px]">
-                    <span className="md:hidden">
-                      <Check />
+                  <div className="grid grid-cols-2 md:contents">
+                    <span className="flex items-start gap-2 px-3.5 py-3 text-[12.5px] font-semibold leading-snug text-[#0a0a0a] md:px-0 md:py-0 md:text-[13.5px]">
+                      <span className="md:hidden">
+                        <Check />
+                      </span>
+                      {row.us}
                     </span>
-                    {row.us}
-                  </span>
 
-                  <span className="mt-1.5 flex items-start gap-2.5 text-[12.5px] leading-snug text-[var(--color-muted)] md:mt-0 md:text-[13px]">
-                    <span className="md:hidden">
-                      <Dash />
+                    <span className="flex items-start gap-2 border-l border-[var(--color-border-custom)] px-3.5 py-3 text-[12px] leading-snug text-[var(--color-muted)] md:border-l-0 md:px-0 md:py-0 md:text-[13px]">
+                      <span className="md:hidden">
+                        <Dash />
+                      </span>
+                      {row.them}
                     </span>
-                    {row.them}
-                  </span>
+                  </div>
                 </div>
               ))}
             </div>

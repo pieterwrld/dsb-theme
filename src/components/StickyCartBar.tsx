@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { Photo } from "./Photo";
 
 interface StickyCartBarProps {
   brand: string;
@@ -31,6 +31,7 @@ export function StickyCartBar({
   onAdd,
 }: StickyCartBarProps) {
   const [visible, setVisible] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const anchor = document.getElementById("add-to-cart-section");
@@ -48,8 +49,31 @@ export function StickyCartBar({
     return () => io.disconnect();
   }, []);
 
+  /* Publish the bar's real height while it is up, so the WhatsApp button can
+     ride above it instead of guessing an offset. Measured rather than typed:
+     the bar is two lines tall on a phone and one on a desktop. */
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!visible) {
+      root.style.removeProperty("--sticky-bar-h");
+      return;
+    }
+    const set = () => {
+      const h = barRef.current?.offsetHeight ?? 0;
+      root.style.setProperty("--sticky-bar-h", `${h}px`);
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    if (barRef.current) ro.observe(barRef.current);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--sticky-bar-h");
+    };
+  }, [visible]);
+
   return (
     <div
+      ref={barRef}
       aria-hidden={!visible}
       className={`fixed bottom-0 inset-x-0 z-[80] bg-background/95 backdrop-blur-md border-t border-[var(--color-border-custom)] transition-[transform,opacity] duration-300 ease-out ${
         visible
@@ -60,7 +84,7 @@ export function StickyCartBar({
       <div className="shell flex items-center gap-3 py-2.5">
         {imageUrl && (
           <div className="relative w-11 h-11 flex-shrink-0 rounded-[3px] overflow-hidden bg-surface hidden sm:block">
-            <Image src={imageUrl} alt="" fill sizes="44px" className="object-cover" />
+            <Photo src={imageUrl} alt="" sizes="44px" className="object-cover" />
           </div>
         )}
 

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo } from "./Photo";
 import Link from "next/link";
 import { SectionHead } from "./SectionHead";
 
@@ -6,6 +6,7 @@ export interface CollectionTile {
   title: string;
   slug: string;
   image: string | null;
+  srcset?: string | null;
   tagline?: string;
 }
 
@@ -63,14 +64,14 @@ export function CollectionGrid({
               style={{ "--reveal-delay": `${i * 90}ms` } as React.CSSProperties}
             >
               {c.image && (
-                <Image
+                <Photo
                   src={c.image}
+                  srcset={c.srcset}
                   alt={c.title}
-                  fill
                   sizes={
                     i === 0
                       ? "(max-width: 1024px) 100vw, 55vw"
-                      : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 28vw"
+                      : "(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 28vw"
                   }
                   className="object-cover opacity-85 transition-opacity duration-700 group-hover:opacity-100"
                 />

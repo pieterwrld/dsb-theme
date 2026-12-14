@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo } from "./Photo";
 import Link from "next/link";
 import { Stars } from "./Stars";
 import { getRating } from "@/lib/ratings";
@@ -44,21 +44,21 @@ export function ProductCard({
           }`}
         >
           {primary && (
-            <Image
+            <Photo
               src={primary.src}
+              srcset={primary.srcset}
               alt={decodeEntities(primary.alt || product.name)}
-              fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              sizes="(max-width: 640px) 48vw, (max-width: 1024px) 32vw, 23vw"
               priority={priority}
               className="swap-img__a object-cover"
             />
           )}
           {secondary && (
-            <Image
+            <Photo
               src={secondary.src}
+              srcset={secondary.srcset}
               alt=""
-              fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              sizes="(max-width: 640px) 48vw, (max-width: 1024px) 32vw, 23vw"
               className="swap-img__b object-cover"
             />
           )}

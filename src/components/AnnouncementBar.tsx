@@ -80,7 +80,7 @@ export function AnnouncementBar() {
 
   return (
     <div className="relative z-50 bg-[#0a0a0a] py-2.5">
-      <Marquee duration={44} gap="2rem" plain>
+      <Marquee duration={20} gap="2rem" plain>
         {items}
       </Marquee>
     </div>

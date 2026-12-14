@@ -34,6 +34,7 @@ export async function resolveReviews(known: Product[]): Promise<DisplayReview[]>
     return {
       ...r,
       photo: subject?.images?.[0]?.src ?? null,
+      photoSrcset: subject?.images?.[0]?.srcset ?? null,
       productName: subject ? getShortName(subject, getBrand(subject)) : null,
     };
   });

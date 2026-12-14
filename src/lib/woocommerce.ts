@@ -4,6 +4,9 @@ export interface ProductImage {
   id: number;
   src: string;
   thumbnail: string;
+  /** WordPress's own size variants, e.g. "…-600x588.jpeg 600w, …". Every
+      image but a stray handful carries one; see Photo for why it matters. */
+  srcset?: string;
   name: string;
   alt: string;
 }
@@ -477,7 +480,11 @@ export async function fetchNavThumbs(
         );
         if (!res.ok) return [slug, null] as const;
         const list: Product[] = await res.json();
-        return [slug, list?.[0]?.images?.[0]?.src ?? null] as const;
+        const im = list?.[0]?.images?.[0];
+        /* The thumbnail, not the original: these are 150px tiles in a
+           drawer, and the originals cost ~600 KB each — 13 MB across the
+           whole menu, on every page of the site. */
+        return [slug, im?.thumbnail ?? im?.src ?? null] as const;
       } catch {
         return [slug, null] as const;
       }
