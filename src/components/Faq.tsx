@@ -93,7 +93,7 @@ export function Faq() {
       <div className="shell">
         <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div className="reveal-quiet">
-            <p className="eyebrow eyebrow-rule mb-4 text-[var(--color-accent)]">
+            <p className="eyebrow eyebrow-rule mb-4 text-[var(--color-muted)]">
               FAQ
             </p>
             <h2 className="display display-lg text-[#0a0a0a]">

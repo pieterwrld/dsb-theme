@@ -683,6 +683,167 @@
 }
 
 /* ============================================================
+   RAIL — horizontal product / photo carousels
+   ============================================================
+   A rail bleeds past the shell so the row reads as continuing off-screen,
+   but its SNAP points stay on the shell's content edge. Without
+   scroll-padding the snapport starts at the padding edge, so only the first
+   card lines up with the heading: every card after it snaps a gutter further
+   left, and the arrows below — which sit inside the shell — stop agreeing
+   with the cards above them. One variable drives the bleed, the inner
+   padding and the scroll padding, so the three cannot drift apart. */
+.rail {
+  --rail-gutter: 1.25rem;
+  --rail-gap: 0.875rem;
+  --rail-cols: var(--cols, 1.35);
+  display: flex;
+  gap: var(--rail-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  margin-inline: calc(var(--rail-gutter) * -1);
+  padding-inline: var(--rail-gutter);
+  scroll-padding-inline: var(--rail-gutter);
+}
+
+/* A percentage width on a flex item resolves against the flex container's
+   CONTENT box — the rail minus its own padding, which is exactly the shell's
+   content width. So --cols is a true column count against the heading's
+   measure, not against the wider bled track. */
+.rail > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  width: calc(
+    (100% - (var(--rail-cols) - 1) * var(--rail-gap)) / var(--rail-cols)
+  );
+}
+
+@media (min-width: 640px) {
+  .rail {
+    --rail-cols: var(--cols-sm, 2.3);
+  }
+}
+
+@media (min-width: 768px) {
+  .rail {
+    --rail-gutter: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .rail {
+    --rail-cols: var(--cols-lg, 4);
+  }
+}
+
+/* The track the thumb rides in is a real seek bar, so it takes a pointer.
+   Height stays hairline; the hit area comes from padding on the wrapper. */
+.rail-seek {
+  touch-action: none;
+  cursor: pointer;
+}
+
+/* ============================================================
+   SPOTLIGHT — the pinned product moment
+   ============================================================
+   One number drives the whole scene. JS writes --p (0 -> 1) on the stage once
+   per animation frame; every layer below reads it, so the sequence stays in
+   step with the scroll instead of each layer running its own timer. Nothing
+   here carries a transition: a transition on a value that changes every frame
+   only adds lag behind the finger. */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --i {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --t {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --px {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --py {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* The plate lifts; the photograph inside pushes out from a slight
+   over-scale. Two transforms, no box-shadow animation — a shadow that
+   re-blurs every frame costs more than the whole rest of the scene. */
+.spot__plate {
+  /* A phone stacks the plate right under the headline, so the lift has to
+     stay inside the gap between them or the photo climbs over the title. */
+  --lift: 1.5vh;
+  transform: translate3d(0, calc(var(--lift) * var(--p) * -1), 0)
+    rotate(calc((1 - var(--p)) * 1.1deg));
+  will-change: transform;
+}
+
+@media (min-width: 1024px) {
+  .spot__plate {
+    --lift: 3.5vh;
+  }
+}
+
+/* The photograph closes in as the sequence runs, so the viewer is nearest
+   the product exactly when the buy row lands. */
+.spot__plate img {
+  transform: scale(calc(1 + var(--p) * 0.14))
+    translate3d(calc(var(--px) * 12px), calc(var(--py) * 9px), 0);
+  will-change: transform;
+}
+
+/* The pool deepens as the plate lifts, so the stage gains depth at exactly
+   the moment the photograph leaves the page. */
+.spot__glow {
+  background: radial-gradient(
+    closest-side,
+    rgba(110, 29, 43, 0.07),
+    rgba(110, 29, 43, 0)
+  );
+  opacity: calc(0.35 + var(--p) * 0.65);
+}
+
+/* Each callout opens on its own slice of the scroll, staggered by --i, so
+   they resolve as a sequence rather than all at once. */
+.spot__call {
+  --t: clamp(0, calc((var(--p) - (0.08 + var(--i) * 0.12)) / 0.16), 1);
+  opacity: var(--t);
+  transform: translate3d(0, calc((1 - var(--t)) * 12px), 0);
+}
+
+.spot__rule {
+  transform: scaleX(var(--t));
+  transform-origin: left;
+}
+
+/* The buy row is the payoff, so it waits for the rest of the sequence. */
+.spot__buy {
+  --t: clamp(0, calc((var(--p) - 0.34) / 0.2), 1);
+  opacity: var(--t);
+  transform: translate3d(0, calc((1 - var(--t)) * 18px), 0);
+}
+
+/* Geist Mono puts the comma on a full digit's advance, so at display size
+   "79,95" reads as "79 , 95". Tabular sans keeps columns aligned and loses
+   the gap. Small data stays mono; a headline price does not. */
+.price-xl {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+/* ============================================================
    REDUCED MOTION
    ============================================================ */
 
@@ -731,5 +892,27 @@
   .btn,
   .btn__badge {
     transition: none;
+  }
+
+  /* The spotlight resolves to its finished state: everything the sequence
+     would have revealed is simply there, with nothing moving. */
+  .rail {
+    scroll-behavior: auto;
+  }
+
+  .spot__plate,
+  .spot__plate img,
+  .spot__glow,
+  .spot__rule {
+    transform: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
+
+  .spot__call,
+  .spot__buy {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

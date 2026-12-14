@@ -5,7 +5,6 @@ import { SectionHead } from "./SectionHead";
 export interface CollectionTile {
   title: string;
   slug: string;
-  count: number;
   image: string | null;
   tagline?: string;
 }
@@ -79,20 +78,6 @@ export function CollectionGrid({
                 aria-hidden
                 className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10"
               />
-
-              {/* Number */}
-              <span
-                className={`absolute left-3.5 top-3.5 font-mono font-bold tracking-tight text-white/40 md:left-5 md:top-5 ${
-                  i === 0 ? "text-[12px] md:text-[13px]" : "text-[10px] md:text-[11px]"
-                }`}
-              >
-                {String(i + 1).padStart(2, "0")}
-              </span>
-
-              {/* Count pill */}
-              <span className="absolute right-3.5 top-3.5 rounded-full border border-white/20 bg-black/35 px-2 py-0.5 font-mono text-[9px] text-white/70 backdrop-blur-sm md:right-5 md:top-5 md:px-2.5 md:py-1 md:text-[10px]">
-                {c.count} modellen
-              </span>
 
               {/* Label */}
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 md:gap-4 md:p-6">

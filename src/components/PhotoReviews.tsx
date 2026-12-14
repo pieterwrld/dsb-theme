@@ -84,7 +84,7 @@ export function PhotoReviews({ photos }: { photos: ReviewPhoto[] }) {
           className="reveal-quiet mt-12"
           style={{ "--reveal-delay": "100ms" } as React.CSSProperties}
         >
-          <Carousel slideClass="w-[78%] sm:w-[48%] lg:w-[30%]">
+          <Carousel cols={{ base: 1.2, sm: 2.1, lg: 3.2 }}>
             {cards.map((r) => (
               <figure
                 key={r.name}
