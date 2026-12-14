@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CUTOFF_LABEL } from "@/lib/commerce";
 
 const FACTS = [
   {
@@ -6,12 +7,13 @@ const FACTS = [
     text: "Wat je op de site ziet, ligt hier. Geen backorders, geen wachtlijst.",
   },
   {
-    title: "Voor 17:30 verzonden",
+    title: `Voor ${CUTOFF_LABEL} verzonden`,
     text: "Besteld op een werkdag en het gaat dezelfde dag de deur uit.",
   },
   {
     title: "Een mens aan de lijn",
-    text: "WhatsApp ons over pasvorm of voorraad — meestal binnen een paar minuten antwoord.",
+    /* "meestal binnen een paar minuten" was a response time nobody measured. */
+    text: "WhatsApp ons over pasvorm, voorraad of je bestelling. Je krijgt antwoord van een mens.",
   },
 ];
 

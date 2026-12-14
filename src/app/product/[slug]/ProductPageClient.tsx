@@ -13,12 +13,17 @@ import { ProductGallery } from "@/components/ProductGallery";
 import { TrustBlock } from "@/components/TrustBlock";
 import { SizeSelector } from "@/components/SizeSelector";
 import { StockUrgency } from "@/components/StockUrgency";
-import { DeliveryTimeline } from "@/components/DeliveryTimeline";
+import { DeliveryTimeline, type DeliveryView } from "@/components/DeliveryTimeline";
 import { SizeChartModal } from "@/components/SizeChartModal";
 import { StickyCartBar } from "@/components/StickyCartBar";
 import { ProductAccordion } from "@/components/ProductAccordion";
-
-const PAYMENTS = ["iDEAL", "Wero", "Visa", "Mastercard", "Maestro", "Klarna"];
+import { describeProduct } from "@/lib/describe";
+import {
+  CUTOFF_LABEL,
+  PAGES,
+  RETURN_DAYS,
+  WHATSAPP_URL,
+} from "@/lib/commerce";
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -52,11 +57,13 @@ export function ProductPageClient({
   sizes,
   brand,
   brandSlug,
+  delivery,
 }: {
   product: Product;
   sizes: SizeOption[];
   brand: string;
   brandSlug: string | null;
+  delivery: DeliveryView;
 }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -67,6 +74,7 @@ export function ProductPageClient({
   const { current, original, discount } = getFormattedPrice(product);
   const noPrice = isPriceless(product);
   const name = cleanName(product.name);
+  const description = describeProduct(product);
   const availableSizes = sizes.filter((s) => s.available);
   const selected = sizes.find((s) => s.name === selectedSize) ?? null;
   const soldOut = availableSizes.length === 0;
@@ -95,8 +103,11 @@ export function ProductPageClient({
   return (
     <>
       <div className="shell pt-5 pb-14 md:pb-20">
-        <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-8 lg:gap-14">
-          <div className="lg:sticky lg:top-24 lg:self-start">
+        {/* grid-cols-1 at the base matters: an implicit auto track is floored
+            at min-content, and the gallery's four slides pushed that 6px past
+            the shell on a phone — a sideways scroll on every product page. */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+          <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
             <ProductGallery
               images={product.images}
               discount={discount}
@@ -161,6 +172,11 @@ export function ProductPageClient({
                   </span>
                 )}
               </div>
+              {!noPrice && (
+                <p className="mt-2 text-[12px] text-muted">
+                  Incl. btw &middot; Gratis verzending
+                </p>
+              )}
             </div>
 
             <TrustBlock />
@@ -184,7 +200,7 @@ export function ProductPageClient({
             {noPrice ? (
               <a
                 id="add-to-cart-section"
-                href={`https://wa.me/31685609553?text=${encodeURIComponent(
+                href={`${WHATSAPP_URL}?text=${encodeURIComponent(
                   `Hoi! Is de ${name} nog beschikbaar, en in welke maten?`
                 )}`}
                 target="_blank"
@@ -281,32 +297,52 @@ export function ProductPageClient({
             </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {PAYMENTS.map((m) => (
-                <span
-                  key={m}
-                  className="label-mono text-[10px] text-muted border border-[var(--color-border-custom)] rounded-[2px] px-1.5 py-1 leading-none"
-                >
-                  {m}
-                </span>
-              ))}
-            </div>
+            {/* Six payment brands used to be listed here (iDEAL, Wero, Visa,
+                Mastercard, Maestro, Klarna). None of them was read from the
+                shop, and the one gateway the Store API does report is not
+                among them, so the row now states only what is certain. */}
+            <p className="flex items-center gap-2 text-[12px] text-muted">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="flex-shrink-0">
+                <rect x="4.2" y="10.4" width="15.6" height="9.4" rx="2" />
+                <path d="M8 10.4V7.6a4 4 0 0 1 8 0v2.8" />
+              </svg>
+              Veilig afrekenen met de beschikbare betaalmethoden
+            </p>
 
-            <DeliveryTimeline />
+            <DeliveryTimeline delivery={delivery} inStock={!soldOut} />
 
             <ProductAccordion
               items={[
                 {
+                  title: "Productdetails",
+                  /* The shop's own short_description when it has one; failing
+                     that, a line built from the product's own data. No
+                     materials, no origin, no authenticity claims — the old
+                     fallback promised all three. */
+                  body: product.short_description ? (
+                    <div
+                      className="[&_p]:mt-2 [&_p:first-child]:mt-0"
+                      dangerouslySetInnerHTML={{
+                        __html: product.short_description,
+                      }}
+                    />
+                  ) : description ? (
+                    <p>{description}</p>
+                  ) : (
+                    <p>
+                      Meer weten over dit model? Stuur ons een WhatsApp, dan
+                      vertellen we je er graag meer over.
+                    </p>
+                  ),
+                },
+                {
                   title: "Maat & pasvorm",
-                  hint: "Valt normaal",
                   body: (
                     <>
                       <p>
-                        Dit model valt normaal. Twijfel je tussen twee maten? Neem
-                        de grotere — dat zit prettiger met een sok.
-                      </p>
-                      <p className="mt-2">
-                        Brede voet? Kies een halve maat groter.
+                        Bekijk de maattabel om jouw maat te bepalen. Twijfel je
+                        over de juiste maat? Neem gerust contact met ons op via
+                        WhatsApp.
                       </p>
                       <button
                         type="button"
@@ -319,39 +355,26 @@ export function ProductPageClient({
                   ),
                 },
                 {
-                  title: "Verzending & retour",
-                  hint: "Gratis, 14 dagen",
+                  title: "Verzending & retourneren",
                   body: (
                     <>
                       <p>
-                        Gratis verzending op álle orders, zonder minimumbedrag.
-                        Voor 17:30 besteld op een werkdag gaat dezelfde dag de
-                        deur uit.
+                        Je bestelling wordt altijd gratis verzonden. Bestel je op
+                        werkdagen vóór {CUTOFF_LABEL}, dan ontvang je een direct
+                        leverbaar product de volgende werkdag.
                       </p>
                       <p className="mt-2">
-                        Daarna ligt het binnen 1&ndash;2 werkdagen bij je op de
-                        mat. Niet goed? Je hebt 14 dagen bedenktijd &mdash;
-                        stuur even een WhatsApp en we regelen het.
+                        Je hebt na ontvangst {RETURN_DAYS} dagen bedenktijd. Wil
+                        je een product ruilen of retourneren? Neem contact op met
+                        onze klantenservice.
                       </p>
+                      <a
+                        href={PAGES.returns}
+                        className="mt-3 inline-block link-draw text-[12px] font-semibold text-foreground"
+                      >
+                        Bekijk ons retourbeleid &rarr;
+                      </a>
                     </>
-                  ),
-                },
-                {
-                  title: "Over dit model",
-                  body: product.short_description ? (
-                    <div
-                      className="[&_p]:mt-2 [&_p:first-child]:mt-0"
-                      dangerouslySetInnerHTML={{
-                        __html: product.short_description,
-                      }}
-                    />
-                  ) : (
-                    <p>
-                      {brand ? `${brand}. ` : ""}Zorgvuldig geselecteerd en
-                      gecontroleerd voordat het je huis uit gaat. Vragen over dit
-                      model? Stuur ons een WhatsApp — we antwoorden meestal binnen
-                      een paar minuten.
-                    </p>
                   ),
                 },
               ]}
@@ -360,7 +383,7 @@ export function ProductPageClient({
             {/* WhatsApp is this shop's real service desk, so it belongs where
                 the last doubt lives: right under the detail panels. */}
             <a
-              href="https://wa.me/31685609553"
+              href={WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex items-center gap-3 -mt-1 py-1 text-[13px]"
@@ -378,11 +401,14 @@ export function ProductPageClient({
               </span>
               <span className="min-w-0">
                 <span className="font-semibold block leading-tight">
-                  Twijfel je nog over je maat?
+                  Hulp nodig bij je bestelling?
                 </span>
-                <span className="text-muted text-[12px] block leading-tight link-draw">
-                  Stuur ons een WhatsApp — meestal binnen een paar minuten
-                  antwoord
+                <span className="text-muted text-[12px] block leading-tight">
+                  We helpen je graag met vragen over maten, producten en
+                  bestellingen.
+                </span>
+                <span className="mt-1 block text-[12px] font-semibold leading-tight link-draw text-foreground">
+                  Chat met ons via WhatsApp &rarr;
                 </span>
               </span>
             </a>

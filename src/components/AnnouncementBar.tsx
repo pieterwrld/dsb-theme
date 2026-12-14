@@ -1,11 +1,14 @@
 import { Marquee } from "./Marquee";
 
+/* The delivery claim carries an asterisk because it has conditions: stock and
+   destination. The conditions themselves live in the FAQ, which the bar is
+   not the place for. */
 const MESSAGES = [
-  { icon: "truck", text: "Gratis verzending op alle orders" },
-  { icon: "clock", text: "Voor 17:30 besteld, vandaag verzonden" },
+  { icon: "clock", text: "Voor 17:00 besteld, morgen in huis*" },
+  { icon: "truck", text: "Altijd gratis verzending" },
   { icon: "return", text: "14 dagen bedenktijd" },
-  { icon: "shield", text: "Veilig betalen met iDEAL" },
-  { icon: "chat", text: "24/7 WhatsApp support" },
+  { icon: "shield", text: "Veilig online betalen" },
+  { icon: "chat", text: "Persoonlijke service via WhatsApp" },
 ];
 
 function Icon({ name }: { name: string }) {

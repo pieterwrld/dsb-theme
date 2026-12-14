@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { CUTOFF_LABEL, RETURN_DAYS } from "@/lib/commerce";
 
 export interface SpotlightProduct {
   image: string;
@@ -84,8 +85,16 @@ export function Spotlight({ product }: { product: SpotlightProduct }) {
       dot: product.inStock,
     },
     { label: "Gratis verzending", sub: "Geen minimumbedrag", dot: false },
-    { label: "Vandaag verzonden", sub: "Besteld voor 17:30", dot: false },
-    { label: "14 dagen bedenktijd", sub: "Ongedragen retour", dot: false },
+    {
+      label: "Morgen in huis",
+      sub: `Besteld voor ${CUTOFF_LABEL}`,
+      dot: false,
+    },
+    {
+      label: `${RETURN_DAYS} dagen bedenktijd`,
+      sub: "Ruilen of retourneren",
+      dot: false,
+    },
   ];
 
   return (

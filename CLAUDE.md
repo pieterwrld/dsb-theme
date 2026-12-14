@@ -6,15 +6,29 @@ The design system below is the original brief. Where it and the shipped code
 disagree, **the shipped code wins** — the palette moved from gold to bordeaux
 and the `--radius-*` tokens were removed.
 
+The same goes for the commercial terms. The brief below still says 17:30,
+30 days and an express tier at €9,99; none of that is the shop's policy.
+**`src/lib/commerce.ts` is the single source of truth** for the cutoff, the
+return window, the delivery promise, the contact details and the policy-page
+URLs, and it holds the date engine behind the delivery timeline. Import from
+it rather than typing a time or a number of days into a component.
+
 | Where | What |
 |---|---|
+| **`src/lib/commerce.ts`** | Every commercial fact the storefront states, in one place, plus `getDeliveryPlan()` — Amsterdam time, the 17:00 cutoff, weekends and Dutch public holidays. |
 | **`DESIGN.md`** | The live design contract: tokens, type scale, motion thesis, the bordeaux rule, the pre-ship checklist. Derived from `src/app/globals.css`. |
 | **`.claude/skills/dsb-sections/`** | How to build a section on this system — the catalogue of what exists, the conversion patterns and Dutch copy, and the WooCommerce Store API's traps. Loads itself when relevant. |
 | **`.claude/skills/impeccable/`** | The general frontend-design playbooks. |
 
-Two rules that override anything below: bordeaux owns one region and one role
-(sale, urgency, primary action) and nothing else; and no number reaches the
-page that the API did not supply.
+Three rules that override anything below: bordeaux owns one region and one
+role (sale, urgency, primary action) and nothing else; no number reaches the
+page that the API did not supply; and no claim reaches the page that cannot be
+checked — no invented reviews, no payment brands the checkout does not offer,
+no materials or authenticity the product data does not state.
+
+**The current terms:** free shipping on everything with no minimum · ordered
+before 17:00 on a working day arrives the next working day · no express tier
+· 14 days to change your mind · service by WhatsApp.
 
 ## Project Overview
 

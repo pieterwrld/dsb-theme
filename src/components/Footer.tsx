@@ -1,5 +1,6 @@
 import Logo from "./Logo";
 import Link from "next/link";
+import { EMAIL, PAGES, WHATSAPP_NUMBER, WHATSAPP_URL } from "@/lib/commerce";
 
 const COLUMNS = [
   {
@@ -18,25 +19,29 @@ const COLUMNS = [
   {
     title: "Klantenservice",
     links: [
-      { label: "Verzending", href: "#" },
-      { label: "Retourneren", href: "#" },
-      { label: "Maattabel", href: "#" },
-      { label: "Bestelling volgen", href: "#" },
-      { label: "Veelgestelde vragen", href: "#" },
+      { label: "Verzending", href: PAGES.shipping },
+      { label: "Retourneren", href: PAGES.returns },
+      { label: "Maattabel", href: "/#faq-maat" },
+      { label: "Bestelling volgen", href: "/#faq-volgen" },
+      { label: "Veelgestelde vragen", href: "/#faq" },
     ],
   },
   {
     title: "Over ons",
     links: [
-      { label: "Ons verhaal", href: "#" },
-      { label: "Contact", href: "#" },
-      { label: "Algemene voorwaarden", href: "#" },
-      { label: "Privacybeleid", href: "#" },
+      { label: "Ons verhaal", href: PAGES.about },
+      { label: "Contact", href: PAGES.contact },
+      { label: "Algemene voorwaarden", href: PAGES.terms },
+      { label: "Privacybeleid", href: PAGES.privacy },
     ],
   },
 ];
 
-const PAYMENTS = ["iDEAL", "VISA", "Mastercard", "Bancontact", "Apple Pay"];
+/* The payment brand chips that used to sit here (iDEAL, VISA, Mastercard,
+   Bancontact, Apple Pay) were not checked against the shop. The Store API's
+   cart reports exactly one active gateway, and it is none of those five, so
+   the logos claimed methods a customer might not find at checkout. Until the
+   owner confirms the live gateways, this says only what is certain. */
 
 export function Footer() {
   return (
@@ -47,14 +52,14 @@ export function Footer() {
           <div>
             <Logo tone="onDark" className="h-16 w-auto text-white" />
             <p className="mt-5 max-w-xs text-[13px] leading-relaxed text-white/45">
-              Zorgvuldig geselecteerde designer sneakers en accessoires. Altijd
-              gratis verzending, voor 17:30 besteld dezelfde dag verzonden, 14
-              dagen bedenktijd.
+              DripStoreBro is jouw bestemming voor de populairste sneakers,
+              kleding en accessoires. Scherpe prijzen, snelle levering en altijd
+              gratis verzending.
             </p>
 
             <div className="mt-6 flex gap-2.5">
               <a
-                href="https://wa.me/31685609553"
+                href={WHATSAPP_URL}
                 aria-label="WhatsApp"
                 className="grid h-9 w-9 place-items-center rounded-full border border-white/15 text-white/70 transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-white"
               >
@@ -63,7 +68,7 @@ export function Footer() {
                 </svg>
               </a>
               <a
-                href="mailto:info@dripstorebro.com"
+                href={`mailto:${EMAIL}`}
                 aria-label="E-mail"
                 className="grid h-9 w-9 place-items-center rounded-full border border-white/15 text-white/70 transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-white"
               >
@@ -108,10 +113,11 @@ export function Footer() {
         <div className="mt-14 flex flex-col gap-5 rounded-[18px] border border-white/10 bg-white/[0.03] px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
           <div>
             <p className="text-[14px] font-bold uppercase tracking-[0.04em] text-white">
-              Hoor het als eerste
+              Mis geen enkele drop
             </p>
             <p className="mt-1 text-[12.5px] text-white/45">
-              Drops, restocks en exclusieve deals. Geen spam.
+              Ontvang als eerste onze nieuwste releases, restocks en exclusieve
+              aanbiedingen.
             </p>
           </div>
           <form className="flex w-full gap-2 md:w-auto">
@@ -131,23 +137,22 @@ export function Footer() {
           </form>
         </div>
 
-        {/* Payments */}
+        {/* Payment */}
         <div className="mt-10 flex flex-wrap items-center justify-center gap-2.5 border-t border-white/[0.07] pt-8">
-          {PAYMENTS.map((p) => (
-            <span
-              key={p}
-              className="rounded-md border border-white/10 bg-white/[0.05] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-white/45"
-            >
-              {p}
-            </span>
-          ))}
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-[11.5px] text-white/50">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
+              <rect x="4.2" y="10.4" width="15.6" height="9.4" rx="2" />
+              <path d="M8 10.4V7.6a4 4 0 0 1 8 0v2.8" strokeLinecap="round" />
+            </svg>
+            Veilig afrekenen met de beschikbare betaalmethoden
+          </span>
         </div>
 
         {/* Legal */}
         <div className="flex flex-col gap-2 pb-8 pt-8 text-center text-[11px] text-white/30 md:flex-row md:justify-between md:text-left">
           <p>© {new Date().getFullYear()} DripStoreBro. Alle rechten voorbehouden.</p>
           <p>
-            info@dripstorebro.com · WhatsApp +31 6 8560 9553
+            {EMAIL} &middot; WhatsApp {WHATSAPP_NUMBER}
           </p>
         </div>
       </div>

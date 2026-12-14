@@ -1,11 +1,12 @@
 import { Marquee } from "./Marquee";
+import { DELIVERY_PROMISE_SHORT, RETURN_DAYS } from "@/lib/commerce";
 
 const DEFAULT_ITEMS = [
-  "Gratis verzending",
-  "14 dagen bedenktijd",
-  "Voor 17:30 besteld, vandaag verzonden",
-  "Veilig betalen met iDEAL",
-  "In één keer je juiste maat",
+  "Altijd gratis verzending",
+  `${RETURN_DAYS} dagen bedenktijd`,
+  DELIVERY_PROMISE_SHORT,
+  "Veilig online betalen",
+  "Persoonlijke service via WhatsApp",
 ];
 
 interface AccentBandProps {

@@ -44,11 +44,14 @@ export function CollectionGrid({
           eyebrow="Collecties"
           title={
             <>
-              Vind jouw <span className="tone-em">stijl.</span>
+              Shop jouw favoriete <span className="tone-em">merk</span>
             </>
           }
-          intro="Van Dior B30 tot Travis Scott — blader per collectie en vind het paar dat bij je past."
-          link={{ label: "Alle collecties", href: "/collectie/alle-producten" }}
+          intro="Ontdek onze collecties en vind de sneakers, kleding en accessoires die bij jouw stijl passen."
+          link={{
+            label: "Bekijk alle collecties",
+            href: "/collectie/alle-producten",
+          }}
         />
 
         <div className="mt-12 grid auto-rows-min grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">

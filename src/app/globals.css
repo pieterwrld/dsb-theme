@@ -70,9 +70,11 @@
 
 /* Hero headline. Sized so the LONGEST line still fits its column at every
    breakpoint — the masked-line reveal clips horizontally as well as
-   vertically, so an overflowing line loses its last glyph. */
+   vertically, so an overflowing line loses its last glyph.
+   Measured against "BINNEN HANDBEREIK." (the longer of the two sentences)
+   at 1440 / 1280 / 1024 with the column widths the hero grid gives it. */
 .display-hero {
-  font-size: clamp(2.2rem, 5.2vw, 4.4rem);
+  font-size: clamp(2.2rem, 4.6vw, 3.9rem);
 }
 
 .display-xl {

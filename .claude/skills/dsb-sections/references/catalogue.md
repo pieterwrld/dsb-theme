@@ -64,7 +64,7 @@ action. Inside it:
 | `TrustBlock` | "Bestel met een gerust hart", 2×2 hairline grid. Sits under the price because that is where doubt arrives. Deliberately **not** bordeaux, so the button below stays the loudest thing. |
 | `SizeSelector` | Real availability. Struck-through means genuinely sold out. Shows the remaining-size count when it is three or fewer. |
 | `StockUrgency` | Reads the selected variation's own `low_stock_remaining`. Pulsing bordeaux dot at one pair left. |
-| `DeliveryTimeline` | Three nodes with real dates. Skips weekends, respects the 17:30 cutoff, collapses to "18–23 dec" when the months match. |
+| `DeliveryTimeline` | Three nodes with real dates, computed on the server by `getDeliveryPlan()` in `src/lib/commerce.ts`: Amsterdam time, the 17:00 cutoff, weekends, Dutch public holidays, Saturday delivery. Takes `delivery` and `inStock` as props — never calls `new Date()` itself, so the labels cannot drift against the visitor's clock. |
 | `SizeChartModal` | Tabs sneakers / tops / trousers, each with a calculator — foot length, length+weight, waist — and the matching row highlighted. Escape closes, body scroll locks. |
 | `ProductAccordion` | Maat & pasvorm / Verzending & retour / Over dit model. Hairlines only. |
 | `StickyCartBar` | Watches `#add-to-cart-section` with an IntersectionObserver rather than a pixel offset, so it is correct on every viewport. |

@@ -29,14 +29,9 @@ export function SizeSelector({
     <div>
       <div className="flex items-baseline justify-between gap-3 mb-2.5">
         <p className="text-[13px] font-semibold">
-          Maat
-          {selectedSize ? (
-            <span className="num font-normal text-muted">
-              {" "}
-              · {selectedSize}
-            </span>
-          ) : (
-            <span className="font-normal text-muted"> · kies je maat</span>
+          Selecteer je maat
+          {selectedSize && (
+            <span className="num font-normal text-muted"> · {selectedSize}</span>
           )}
         </p>
         <button
@@ -113,20 +108,15 @@ export function SizeSelector({
                 Kies eerst een maat.
               </span>{" "}
               <span className="text-muted">
-                Dan zetten we het juiste paar voor je klaar.
+                Selecteer hierboven je maat om verder te gaan.
               </span>
             </span>
           </p>
-        ) : inStock.length > 0 && inStock.length <= 3 ? (
-          <p className="text-[12px] text-muted">
-            Nog{" "}
-            <span className="num text-foreground">{inStock.length}</span>{" "}
-            {inStock.length === 1 ? "maat" : "maten"} op voorraad
-            {inStock.length <= 2 ? " — deze gaan snel." : "."}
-          </p>
         ) : sizes.length > inStock.length ? (
+          /* States the rule, not a countdown. "Nog 2 maten — deze gaan snel"
+             used to live here; the number was real but the nudge was not. */
           <p className="text-[12px] text-muted">
-            Doorgestreepte maten zijn uitverkocht.
+            Uitverkochte maten zijn niet selecteerbaar.
           </p>
         ) : null}
       </div>

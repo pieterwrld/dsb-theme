@@ -1,23 +1,25 @@
+import { DELIVERY_PROMISE } from "@/lib/commerce";
+
 const STEPS = [
   {
     icon: "shoe",
-    title: "Kies je model",
-    text: "Alles op de site is op voorraad. Getoonde maten zijn direct leverbaar.",
+    title: "Kies jouw favoriet",
+    text: "Selecteer je favoriete model en beschikbare maat.",
   },
   {
-    icon: "clock",
-    title: "Bestel voor 17:30",
-    text: "Op werkdagen gaat je bestelling dezelfde dag nog de deur uit.",
+    icon: "card",
+    title: "Bestel eenvoudig online",
+    text: "Reken veilig af met jouw gewenste betaalmethode.",
   },
   {
     icon: "truck",
-    title: "Gratis bezorgd",
-    text: "Je ontvangt een track & trace zodra het pakket onderweg is.",
+    title: "Snel en gratis bezorgd",
+    text: DELIVERY_PROMISE,
   },
   {
-    icon: "return",
-    title: "14 dagen bedenktijd",
-    text: "Niet tevreden? Stuur het ongedragen retour binnen dertig dagen.",
+    icon: "chat",
+    title: "Wij staan voor je klaar",
+    text: "Vragen over je bestelling? Onze klantenservice helpt je graag.",
   },
 ];
 
@@ -45,11 +47,12 @@ function StepIcon({ name }: { name: string }) {
         <path d="M2.9 15.2h18.9" />
       </svg>
     );
-  if (name === "clock")
+  if (name === "card")
     return (
       <svg {...p} aria-hidden>
-        <circle cx="12" cy="12" r="8.6" />
-        <path d="M12 6.8V12l3.3 2.1" />
+        <rect x="2.4" y="5.4" width="19.2" height="13.2" rx="2.1" />
+        <path d="M2.4 10.1h19.2" />
+        <path d="M6 14.6h3.4" />
       </svg>
     );
   if (name === "truck")
@@ -63,8 +66,7 @@ function StepIcon({ name }: { name: string }) {
     );
   return (
     <svg {...p} aria-hidden>
-      <path d="M1.8 4.4v5.6h5.6" />
-      <path d="M4 15.2a8.6 8.6 0 103-9.4L1.8 10" />
+      <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-4-1L3 21l2.1-5a8.4 8.4 0 0 1-1-4 8.5 8.5 0 0 1 8.4-8.5h.5a8.5 8.5 0 0 1 8 8z" />
     </svg>
   );
 }
@@ -77,9 +79,11 @@ export function Steps() {
           <p className="eyebrow eyebrow-rule mb-4 text-[var(--color-muted)]">
             Service
           </p>
-          <h2 className="display display-md text-[#0a0a0a]">Zo werkt het</h2>
+          <h2 className="display display-md text-[#0a0a0a]">
+            Van bestelling tot <span className="tone-em">voordeur</span>
+          </h2>
           <p className="mt-4 text-[14.5px] leading-relaxed text-[var(--color-muted)]">
-            Van bestellen tot bezorging. Duidelijk geregeld, zonder verrassingen.
+            Eenvoudig bestellen, veilig betalen en snel in huis.
           </p>
         </div>
 

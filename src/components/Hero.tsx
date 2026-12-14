@@ -1,12 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BrandStrip } from "./BrandStrip";
-import { decodeEntities, type Product } from "@/lib/woocommerce";
+import {
+  decodeEntities,
+  getFormattedPrice,
+  isPriceless,
+  type Product,
+} from "@/lib/woocommerce";
 
 const TRUST = [
-  { icon: "star", label: "Topmerken" },
+  { icon: "clock", label: "Morgen in huis" },
   { icon: "truck", label: "Gratis verzending" },
-  { icon: "return", label: "14 dagen bedenktijd" },
+  { icon: "star", label: "Direct uit voorraad" },
   { icon: "lock", label: "Veilig betalen" },
 ];
 
@@ -35,11 +40,11 @@ function TrustIcon({ name }: { name: string }) {
         <circle cx="18.5" cy="18.5" r="2.2" />
       </svg>
     );
-  if (name === "return")
+  if (name === "clock")
     return (
       <svg {...p}>
-        <path d="M1 4v6h6" />
-        <path d="M3.5 15a9 9 0 102.1-9.4L1 10" />
+        <circle cx="12" cy="12" r="8.6" />
+        <path d="M12 6.8V12l3.3 2.1" />
       </svg>
     );
   return (
@@ -75,8 +80,22 @@ function Arrow() {
  * composite, then the bordeaux band. Nothing further down the page
  * repeats this; sections below simply are there.
  */
-export function Hero({ products }: { products: Product[] }) {
+export function Hero({
+  products,
+}: {
+  products: Product[];
+}) {
   const picks = products.filter((p) => p.images?.[0]?.src).slice(0, 3);
+
+  /* "Vanaf" prices what is on screen. It used to price the whole catalogue,
+     which put a €29,95 winter hat under three pairs of sneakers. */
+  const shown = picks.filter((p) => !isPriceless(p));
+  const cheapest = shown.reduce<Product | null>(
+    (low, p) =>
+      !low || parseFloat(p.prices.price) < parseFloat(low.prices.price) ? p : low,
+    null
+  );
+  const fromPrice = cheapest ? getFormattedPrice(cheapest).current : null;
 
   return (
     <section className="relative isolate bg-[var(--color-bg-off)]">
@@ -98,57 +117,41 @@ export function Hero({ products }: { products: Product[] }) {
         </div>
 
         <div className="shell relative z-10">
-          <div className="grid items-center gap-10 pb-20 pt-12 lg:min-h-[76vh] lg:grid-cols-[1.04fr_1fr] lg:gap-8 lg:pb-28 lg:pt-14">
+          <div className="grid items-center gap-10 pb-20 pt-12 lg:min-h-[76vh] lg:grid-cols-[1.18fr_1fr] lg:gap-8 lg:pb-28 lg:pt-14">
             {/* ---------- Copy ---------- */}
             <div className="relative max-w-2xl">
-              <div
-                className="rise-in inline-flex items-center gap-2.5 rounded-full border border-[#0a0a0a]/12 bg-white px-3.5 py-1.5"
-                style={{ "--delay": "80ms" } as React.CSSProperties}
-              >
-                <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
-                <span className="eyebrow text-[#0a0a0a]/70">Nieuw binnen</span>
-              </div>
-
-              <h1 className="display display-hero mt-6 text-[#0a0a0a]">
+              <h1 className="display display-hero text-[#0a0a0a]">
                 <span
                   className="line line-in"
                   style={{ "--ld": "180ms" } as React.CSSProperties}
                 >
-                  <span>Dezelfde drip.</span>
+                  <span>Exclusieve stijl.</span>
                 </span>
                 <span
                   className="line line-in"
-                  style={{ "--ld": "300ms" } as React.CSSProperties}
+                  style={{ "--ld": "320ms" } as React.CSSProperties}
                 >
-                  <span>
-                    Niet <span className="tone-fade">dezelfde</span>
-                  </span>
-                </span>
-                <span
-                  className="line line-in"
-                  style={{ "--ld": "420ms" } as React.CSSProperties}
-                >
-                  <span className="tone-em">prijs.</span>
+                  <span className="tone-em">Binnen handbereik.</span>
                 </span>
               </h1>
 
               <p
-                className="rise-in mt-7 max-w-md text-[15px] leading-relaxed text-[var(--color-muted)]"
-                style={{ "--delay": "700ms" } as React.CSSProperties}
+                className="rise-in mt-7 max-w-lg text-[15px] leading-relaxed text-[var(--color-muted)]"
+                style={{ "--delay": "640ms" } as React.CSSProperties}
               >
-                Dior, Hermès, Louis Vuitton, Travis Scott — de modellen waar
-                iedereen het over heeft. Beperkte voorraad, gratis verzending.
+                Ontdek de populairste sneakers, kleding en accessoires. Scherp
+                geprijsd, direct uit voorraad en altijd gratis verzonden.
               </p>
 
               <div
                 className="rise-in mt-9 flex flex-wrap items-center gap-3"
-                style={{ "--delay": "790ms" } as React.CSSProperties}
+                style={{ "--delay": "720ms" } as React.CSSProperties}
               >
                 <Link
-                  href="/collectie/men-shoes"
+                  href="/collectie/alle-producten"
                   className="btn btn--lg btn-dark"
                 >
-                  Ontdekken
+                  Shop de collectie
                   <span className="btn__badge">
                     <Arrow />
                   </span>
@@ -163,7 +166,7 @@ export function Hero({ products }: { products: Product[] }) {
 
               <ul
                 className="rise-in mt-10 flex flex-wrap gap-x-6 gap-y-3"
-                style={{ "--delay": "870ms" } as React.CSSProperties}
+                style={{ "--delay": "800ms" } as React.CSSProperties}
               >
                 {TRUST.map((t) => (
                   <li
@@ -260,14 +263,14 @@ export function Hero({ products }: { products: Product[] }) {
                 </div>
               )}
 
-              {picks[0] && (
+              {picks[0] && fromPrice && (
                 <div
                   className="rise-in absolute bottom-[17%] left-[-2%] z-10 rounded-full bg-[#0a0a0a] px-4 py-2.5"
-                  style={{ "--delay": "930ms" } as React.CSSProperties}
+                  style={{ "--delay": "880ms" } as React.CSSProperties}
                 >
                   <p className="label-mono text-white/45">Vanaf</p>
                   <p className="font-mono text-[15px] font-bold text-white">
-                    €79,95
+                    &euro;{fromPrice}
                   </p>
                 </div>
               )}

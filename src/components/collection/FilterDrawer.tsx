@@ -126,7 +126,7 @@ export function FilterDrawer({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
           {sizes.length > 0 && (
-            <Group title="Maat" hint="Alleen maten die er liggen">
+            <Group title="Maat" hint="Alleen maten op voorraad">
               <div className="grid grid-cols-5 gap-1.5">
                 {sizes.map((s) => {
                   const on = selectedSizes.includes(s.value);

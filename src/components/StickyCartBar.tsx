@@ -66,6 +66,18 @@ export function StickyCartBar({
           <p className="text-[13px] font-semibold truncate leading-tight mt-1">
             {productName}
           </p>
+          {/* On a phone the price column is hidden, so it belongs here —
+              the button needs its label back. */}
+          <p className="mt-0.5 flex items-baseline gap-2 sm:hidden">
+            <span className="num text-[12.5px] font-semibold">
+              &euro;&nbsp;{price}
+            </span>
+            {original && (
+              <span className="num text-[11px] text-muted line-through">
+                &euro;&nbsp;{original}
+              </span>
+            )}
+          </p>
         </div>
 
         <div className="hidden sm:flex flex-col items-end flex-shrink-0 leading-tight">
@@ -84,14 +96,11 @@ export function StickyCartBar({
           onClick={onAdd}
           className="flex h-11 flex-shrink-0 items-center gap-2.5 rounded-[4px] bg-foreground px-4 text-[12px] font-bold uppercase tracking-[0.09em] text-background transition-[background-color,transform] duration-200 hover:bg-[var(--color-accent)] active:scale-[0.985]"
         >
-          <span className="num tracking-normal sm:hidden">
-            &euro;&nbsp;{price}
-          </span>
-          <span className="hidden sm:inline">In winkelwagen</span>
+          <span>In winkelwagen</span>
           {selectedSize && (
             <span
               aria-hidden="true"
-              className="num hidden flex-shrink-0 rounded-[2px] bg-background/15 px-1.5 py-0.5 text-[11px] font-semibold tracking-normal sm:inline"
+              className="num flex-shrink-0 rounded-[2px] bg-background/15 px-1.5 py-0.5 text-[11px] font-semibold tracking-normal"
             >
               {selectedSize}
             </span>

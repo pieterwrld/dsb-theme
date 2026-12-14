@@ -9,7 +9,8 @@ interface StockUrgencyProps {
 /**
  * Every line here is read off real inventory. Before a size is chosen it can
  * only speak for the product; once one is chosen it speaks for that variation,
- * which is where the scarcity actually lives.
+ * which is where the scarcity actually lives. No invented counts, no timers,
+ * no "x mensen bekijken dit" — if WooCommerce does not know it, it is not said.
  */
 export function StockUrgency({
   stock,
@@ -19,7 +20,7 @@ export function StockUrgency({
   if (availableSizes === 0) {
     return (
       <Line tone="muted" dot="muted">
-        Tijdelijk uitverkocht — stuur ons een WhatsApp voor je maat.
+        Momenteel uitverkocht
       </Line>
     );
   }
@@ -27,42 +28,28 @@ export function StockUrgency({
   if (!selectedSize || stock === null) {
     return (
       <Line tone="success" dot="success">
-        Op voorraad &middot; klaar voor verzending
+        Op voorraad, direct leverbaar
       </Line>
     );
   }
 
-  if (stock <= 1) {
-    return (
-      <Line tone="accent" dot="pulse">
-        Laatste paar in maat{" "}
-        <span className="num">{selectedSize}</span> — wees er snel bij.
-      </Line>
-    );
-  }
-
-  if (stock === 2) {
+  /* Two pairs or fewer is worth saying out loud, because it is true and it
+     decides whether someone comes back tomorrow or not. The old copy pushed
+     ("wees er snel bij", "twijfel niet te lang") and pulsed; the count on its
+     own is the honest version of the same signal. */
+  if (stock <= 2) {
     return (
       <Line tone="accent" dot="accent">
-        Nog <span className="num">2</span> in maat{" "}
-        <span className="num">{selectedSize}</span> — twijfel niet te lang.
-      </Line>
-    );
-  }
-
-  if (stock <= 6) {
-    return (
-      <Line tone="accent" dot="accent">
-        Bijna uitverkocht in maat{" "}
-        <span className="num">{selectedSize}</span>
+        Maat <span className="num">{selectedSize}</span>: nog{" "}
+        <span className="num">{stock}</span> op voorraad
       </Line>
     );
   }
 
   return (
     <Line tone="success" dot="success">
-      Maat <span className="num">{selectedSize}</span> op voorraad
-      &middot; klaar voor verzending
+      Maat <span className="num">{selectedSize}</span> op voorraad, direct
+      leverbaar
     </Line>
   );
 }

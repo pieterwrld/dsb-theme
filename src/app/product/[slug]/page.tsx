@@ -15,6 +15,8 @@ import { PhotoReviews } from "@/components/PhotoReviews";
 import { Faq } from "@/components/Faq";
 import { AboutStrip } from "@/components/AboutStrip";
 import { BrandStrip } from "@/components/BrandStrip";
+import { CUSTOMER_REVIEWS } from "@/content/reviews";
+import { CUTOFF_LABEL, RETURN_DAYS, getDeliveryPlan } from "@/lib/commerce";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -69,7 +71,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const name = decodeEntities(product.name);
   return {
     title: `${name} — DripStoreBro`,
-    description: `${name} kopen bij DripStoreBro. Gratis verzending, voor 17:30 besteld vandaag verzonden, 14 dagen bedenktijd.`,
+    description: `${name} kopen bij DripStoreBro. Altijd gratis verzending, voor ${CUTOFF_LABEL} besteld op werkdagen morgen in huis, ${RETURN_DAYS} dagen bedenktijd.`,
     openGraph: {
       title: `${name} — DripStoreBro`,
       images: product.images?.[0]?.src ? [product.images[0].src] : undefined,
@@ -101,8 +103,9 @@ async function getSameBrand(product: Product): Promise<Product[]> {
 
 /**
  * Cross-sell across departments: a bag or a jacket next to a pair of sneakers,
- * sneakers next to a bag. Falls back to the newest arrivals when the opposite
- * department is thin, so the rail is never half-empty.
+ * sneakers next to a bag. Only ever the opposite department — when it has
+ * nothing, the rail does not render at all rather than fill with arrivals that
+ * have no relation to what is on screen.
  */
 async function getComplementary(product: Product): Promise<Product[]> {
   const wantFootwear = !isFootwear(product);
@@ -125,18 +128,6 @@ async function getComplementary(product: Product): Promise<Product[]> {
       }
     }
 
-    if (out.length >= 6) return out.slice(0, 16);
-
-    const newest = await fetchProducts({
-      orderby: "date",
-      order: "desc",
-      per_page: 20,
-    });
-    for (const p of newest) {
-      if (seen.has(p.id)) continue;
-      seen.add(p.id);
-      out.push(p);
-    }
     return out.slice(0, 16);
   } catch {
     return [];
@@ -160,18 +151,32 @@ export default async function ProductPage({ params }: PageProps) {
   ]);
 
   const sizes = buildSizeOptions(product, variations);
+
+  /* Computed here, on the server, so the dates cannot disagree with the
+     browser's clock and trip a hydration mismatch. */
+  const plan = getDeliveryPlan();
+  const delivery = {
+    beforeCutoff: plan.beforeCutoff,
+    shipLabel: plan.shipLabel,
+    deliveryLabel: plan.deliveryLabel,
+    nextDay: plan.nextDay,
+  };
   const brand = getBrand(product);
   const brandCat = product.categories?.find((c) => !NON_BRAND_CAT.has(c.slug));
 
-  const seen = new Set<string>();
-  const reviewPhotos = [product, ...sameBrand, ...complementary]
-    .flatMap((p) => {
-      const src = p.images?.[0]?.src;
-      if (!src || seen.has(src)) return [];
-      seen.add(src);
-      return [{ src, product: getShortName(p, getBrand(p)) }];
-    })
-    .slice(0, 6);
+  /* A review is shown against the product it was written for, and nothing
+     else. One with no productSlug is a shop review and says so. */
+  const bySlug = new Map(
+    [product, ...sameBrand, ...complementary].map((p) => [p.slug, p])
+  );
+  const reviews = CUSTOMER_REVIEWS.map((r) => {
+    const subject = r.productSlug ? bySlug.get(r.productSlug) : undefined;
+    return {
+      ...r,
+      photo: subject?.images?.[0]?.src ?? null,
+      productName: subject ? getShortName(subject, getBrand(subject)) : null,
+    };
+  });
 
   return (
     <>
@@ -180,17 +185,17 @@ export default async function ProductPage({ params }: PageProps) {
         sizes={sizes}
         brand={brand}
         brandSlug={brandCat?.slug ?? null}
+        delivery={delivery}
       />
 
       <ProductRail
         products={sameBrand}
-        eyebrow={`Meer van ${brand}`}
         title={
           <>
-            Dezelfde <span className="tone-em">signatuur</span>
+            Meer van <span className="tone-em">{brand}</span>
           </>
         }
-        intro={`Andere modellen van ${brand} die nu op voorraad liggen.`}
+        intro="Ontdek andere modellen uit dezelfde collectie."
         link={
           brandCat
             ? { label: "Bekijk de collectie", href: `/collectie/${brandCat.slug}` }
@@ -203,16 +208,15 @@ export default async function ProductPage({ params }: PageProps) {
 
       <ProductRail
         products={complementary}
-        eyebrow="Compleet je look"
         title={
           <>
-            Maak je outfit <span className="tone-em">af</span>
+            Maak je look <span className="tone-em">compleet</span>
           </>
         }
-        intro="Geselecteerd om naast dit model te dragen."
+        intro="Ontdek items die goed passen bij jouw selectie."
       />
 
-      <PhotoReviews photos={reviewPhotos} />
+      <PhotoReviews reviews={reviews} />
 
       <AboutStrip />
 

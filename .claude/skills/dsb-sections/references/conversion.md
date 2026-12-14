@@ -19,8 +19,17 @@ bekijken dit nu", countdown timers that reset on reload, strikethrough prices
 against a "was" that never was.
 
 Things that are true and worth repeating: free shipping on everything with no
-minimum, ordered before 17:30 ships the same day, 30 days to return, WhatsApp
-answered in minutes, every item in stock and ready now.
+minimum, ordered before 17:00 on a working day arrives the next working day,
+14 days to change your mind, WhatsApp answered by a person, every item in
+stock and ready now.
+
+**Never retype these facts.** They live in `src/lib/commerce.ts` — the cutoff,
+the return window, the promise sentence, the WhatsApp number, the policy page
+URLs, and the date engine behind `DeliveryTimeline`. Import them. The previous
+copy carried "17:30", "30 dagen" and a €9,99 express tier across twenty files,
+none of which the shop offers, and fixing it meant twenty edits.
+
+There is no express shipping. There is one speed and it is free.
 
 ## Where doubt lives, and what answers it
 
@@ -42,7 +51,7 @@ Dutch, informal `je`, short sentences, no exclamation marks, no hype. Confident
 rather than loud — the photography carries the glamour.
 
 - `€ 199,95` — comma decimals, space after the symbol, `.num` class
-- `maat 42`, `4–7 werkdagen`, `voor 17:30 besteld`
+- `maat 42`, `morgen in huis`, `voor 17:00 besteld`
 - en dash in ranges: `18–23 dec`, `1–2 werkdagen`
 - lowercase after a bullet, no full stop on a label
 
@@ -62,22 +71,28 @@ prijs.* · *Maak je outfit af.* · *Vragen? Snel geregeld.*
 | 3–6 | "Bijna uitverkocht in maat 43" |
 | 7+ | "Maat 43 op voorraad · klaar voor verzending" |
 
-**Sizes:** "Doorgestreepte maten zijn uitverkocht." · "Nog 2 maten op voorraad
-— deze gaan snel." · "Kies eerst een maat."
+**Sizes:** "Selecteer je maat" · "Uitverkochte maten zijn niet selecteerbaar."
+· "Kies eerst een maat."
 
-**Trust block:** Veilig betalen / iDEAL, Wero, creditcard — Gratis verzending /
-Altijd, zonder minimum — Express mogelijk / Binnen 1–2 werkdagen — 30 dagen
-retour / Niet goed? Retour.
+**Trust block** ("Jouw voordelen bij DSB"): Snelle levering / Voor 17:00
+besteld, morgen in huis — Gratis verzending / Zonder minimaal bestelbedrag —
+14 dagen bedenktijd / Eenvoudig contact voor ruilen of retourneren — Veilig
+betalen / Met jouw vertrouwde betaalmethode.
 
-**Delivery:** "Gratis standaardbezorging in 4–7 werkdagen. Haast? Kies bij het
-afrekenen Express (€9,99) en je hebt hem binnen 1–2 werkdagen."
+**Delivery:** "Bestel vóór 17:00 en ontvang je bestelling morgen." and under
+the timeline "Je bestelling wordt gratis verzonden. Zodra je pakket onderweg
+is, ontvang je een track & trace per e-mail."
 
-**Fit:** "Dit model valt normaal. Twijfel je tussen twee maten? Neem de
-grotere." · "Brede voet? Kies een halve maat groter." · "Meet aan het eind van
-de dag — je voet is dan op zijn grootst."
+**Fit:** "Bekijk de maattabel om jouw maat te bepalen. Twijfel je over de
+juiste maat? Neem gerust contact met ons op via WhatsApp."
 
-Some products run a size small. When that is known, say it where the size is
-chosen, not in a tab further down.
+Do not write that a model "valt normaal" or that everyone should size up: that
+was asserted for all 234 products and measured for none. Say it only where the
+product data says it.
+
+**Payment:** name no brands. The Store API reports one active gateway and it
+is not iDEAL, so "Veilig afrekenen met de beschikbare betaalmethoden" is the
+honest line until the owner confirms the live list.
 
 **Help:** "Twijfel je nog over je maat? Stuur ons een WhatsApp — meestal binnen
 een paar minuten antwoord." → `https://wa.me/31685609553`

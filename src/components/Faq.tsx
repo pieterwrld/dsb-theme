@@ -1,87 +1,107 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { PAGES, RETURN_DAYS } from "@/lib/commerce";
 
-const ITEMS: { q: string; a: ReactNode }[] = [
+/**
+ * One FAQ for the whole site. The homepage and every product page render this
+ * same component, so an answer is written once and cannot drift between pages.
+ *
+ * Each item carries a stable `id`: the footer links to /#faq-<id>, and the
+ * matching question opens itself on arrival. Add items at the end — the
+ * numbering is positional but the anchors are not.
+ */
+const ITEMS: { id: string; q: string; a: ReactNode }[] = [
   {
-    q: "Hoe snel heb ik mijn sneakers in huis?",
-    a: (
-      <>
-        <p>
-          <strong>Voor 17:30 besteld op een werkdag</strong> gaat je pakket
-          dezelfde dag nog de deur uit.
-        </p>
-        <p className="mt-2">
-          Daarna ligt het binnen 1 tot 2 werkdagen bij je thuis. Bestel je in
-          het weekend, dan gaat het maandag mee.
-        </p>
-        <p className="mt-2">
-          Zodra je pakket onderweg is krijg je een e-mail met je track &amp;
-          trace-link.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "Wat kost de verzending?",
+    id: "levering",
+    q: "Hoe snel ontvang ik mijn bestelling?",
     a: (
       <p>
-        Niets. Verzending is gratis op álle orders, zonder minimumbedrag en
-        zonder een duurdere optie die je alsnog nodig hebt — er is één
-        verzendsnelheid en die zit erbij.
+        Bestel je op werkdagen vóór 17:00? Dan ontvang je jouw direct leverbare
+        bestelling de volgende werkdag. Zodra je pakket onderweg is, ontvang je
+        een track &amp; trace per e-mail.
       </p>
     ),
   },
   {
+    id: "verzendkosten",
+    q: "Wat zijn de verzendkosten?",
+    a: (
+      <p>
+        Verzending is altijd gratis, ongeacht het bedrag van je bestelling.
+      </p>
+    ),
+  },
+  {
+    id: "maat",
     q: "Welke maat moet ik kiezen?",
     a: (
       <p>
-        Bij elk product vind je een maattabel met de voetlengte in centimeters.
-        Twijfel je tussen twee maten? Neem de grotere. Bij sommige modellen staat
-        vermeld dat ze een maat kleiner vallen — dat zie je duidelijk op de
-        productpagina.
+        Bij onze producten vind je een maattabel. Twijfel je over de juiste
+        maat? Neem contact met ons op via WhatsApp. We helpen je graag.
       </p>
     ),
   },
   {
-    q: "Past het niet? Kan ik retourneren of ruilen?",
+    id: "ruilen",
+    q: "Kan ik mijn bestelling ruilen of retourneren?",
     a: (
       <p>
-        Je hebt 14 dagen bedenktijd. Stuur de schoenen ongedragen en in de
-        originele doos retour, dan ruilen we kosteloos om of storten we het
-        bedrag terug. Even een WhatsApp vooraf en we zetten de andere maat
-        alvast apart.
+        Je hebt na ontvangst {RETURN_DAYS} dagen bedenktijd. Neem contact op met
+        onze klantenservice wanneer je een product wilt ruilen of retourneren.
+        Bekijk{" "}
+        <a
+          href={PAGES.returns}
+          className="font-semibold text-[var(--color-accent)] underline underline-offset-2"
+        >
+          ons retourbeleid
+        </a>{" "}
+        voor de voorwaarden en verdere informatie.
       </p>
     ),
   },
   {
-    q: "Hoe volg ik mijn bestelling?",
+    id: "volgen",
+    q: "Hoe kan ik mijn bestelling volgen?",
     a: (
       <p>
-        Je ontvangt automatisch een e-mail met track &amp; trace zodra je pakket
-        is verzonden. Kom je er niet uit? Stuur ons een WhatsApp-bericht en we
-        zoeken het direct voor je op.
+        Zodra je bestelling is verzonden, ontvang je per e-mail een track &amp;
+        trace-link waarmee je jouw pakket kunt volgen.
       </p>
     ),
   },
   {
-    q: "Hoe betaal ik en is dat veilig?",
+    id: "betalen",
+    /* No payment brands are named here on purpose: the demo reads products
+       from the Store API but not the checkout's active gateways, so listing
+       iDEAL or Apple Pay would be a claim this site cannot verify. */
+    q: "Welke betaalmethoden kan ik gebruiken?",
     a: (
       <p>
-        Je betaalt veilig via Mollie met iDEAL, creditcard, Bancontact of Apple
-        Pay. Je gegevens worden versleuteld verstuurd en wij slaan geen
-        betaalgegevens op.
+        Je betaalt eenvoudig en veilig via de beschikbare betaalmethoden bij het
+        afrekenen.
       </p>
     ),
   },
   {
-    q: "Zijn de producten op voorraad?",
+    id: "voorraad",
+    q: "Zijn de producten direct leverbaar?",
     a: (
       <p>
-        Alles wat je op de site ziet staat fysiek op voorraad. Is een maat
-        uitverkocht, dan kun je die niet selecteren. Bij lage voorraad zie je dat
-        direct op de productpagina.
+        De beschikbare maten en voorraadstatus worden weergegeven op de
+        productpagina. Producten die op voorraad zijn, kunnen direct worden
+        besteld.
+      </p>
+    ),
+  },
+  {
+    id: "contact",
+    q: "Hoe kan ik contact opnemen?",
+    a: (
+      <p>
+        Je kunt ons bereiken via WhatsApp of e-mail. Onze klantenservice helpt
+        je graag verder.
       </p>
     ),
   },
@@ -90,32 +110,44 @@ const ITEMS: { q: string; a: ReactNode }[] = [
 export function Faq() {
   const [open, setOpen] = useState<number | null>(0);
 
+  /* A link from the footer lands on #faq-<id>; open that answer rather than
+     leaving the visitor staring at a closed row. */
+  useEffect(() => {
+    const sync = () => {
+      const id = window.location.hash.replace(/^#faq-/, "");
+      if (!id || id.startsWith("#")) return;
+      const i = ITEMS.findIndex((item) => item.id === id);
+      if (i === -1) return;
+      setOpen(i);
+      requestAnimationFrame(() =>
+        document
+          .getElementById(`faq-${id}`)
+          ?.scrollIntoView({ block: "center", behavior: "smooth" })
+      );
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
   return (
-    <section className="bg-white py-20 md:py-28">
+    <section id="faq" className="scroll-mt-24 bg-white py-20 md:py-28">
       <div className="shell">
         <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div className="reveal-quiet">
-            <p className="eyebrow eyebrow-rule mb-4 text-[var(--color-muted)]">
-              FAQ
-            </p>
             <h2 className="display display-lg text-[#0a0a0a]">
-              Vragen?{" "}
+              Veelgestelde{" "}
               <span className="tone-em">
-                Snel
-                <br />
-                geregeld.
+                <br className="hidden lg:block" />
+                vragen
               </span>
             </h2>
             <p className="mt-5 max-w-xs text-[14.5px] leading-relaxed text-[var(--color-muted)]">
-              Alles over bezorging, maten, retouren en betalen. Staat je vraag er
-              niet bij? Stuur ons een bericht — je krijgt binnen 24 uur antwoord.
+              Alles wat je wilt weten over bestellen, bezorgen en retourneren.
             </p>
 
-            <a
-              href="https://wa.me/31685609553"
-              className="btn btn--flat btn-outline-dark mt-8"
-            >
-              Contact opnemen
+            <a href={PAGES.contact} className="btn btn--flat btn-outline-dark mt-8">
+              Neem contact op
             </a>
           </div>
 
@@ -127,12 +159,14 @@ export function Faq() {
               const isOpen = open === i;
               return (
                 <div
-                  key={item.q}
+                  key={item.id}
+                  id={`faq-${item.id}`}
                   className={`overflow-hidden rounded-[14px] border transition-colors duration-400 ${
                     isOpen
                       ? "border-[var(--color-accent)]/35 bg-[var(--color-accent-bg)]"
                       : "border-[var(--color-border-custom)] bg-white hover:border-[#0a0a0a]/20"
                   }`}
+                  style={{ scrollMarginTop: "6rem" }}
                 >
                   <button
                     onClick={() => setOpen(isOpen ? null : i)}

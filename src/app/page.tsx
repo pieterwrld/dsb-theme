@@ -3,11 +3,12 @@ import { CollectionGrid, type CollectionTile } from "@/components/CollectionGrid
 import { AccentBand } from "@/components/AccentBand";
 import { ProductRail } from "@/components/ProductRail";
 import { PhotoReviews } from "@/components/PhotoReviews";
-import { Comparison } from "@/components/Comparison";
+import { WhyDsb } from "@/components/WhyDsb";
 import { Steps } from "@/components/Steps";
 import { Faq } from "@/components/Faq";
 import { Spotlight, type SpotlightProduct } from "@/components/Spotlight";
 import { FinalCta } from "@/components/FinalCta";
+import { CUSTOMER_REVIEWS } from "@/content/reviews";
 import {
   buildSizeOptions,
   fetchProducts,
@@ -28,41 +29,6 @@ const COLLECTIONS: { title: string; slug: string; tagline?: string }[] = [
   { title: "Louis Vuitton", slug: "louis-vuitton" },
   { title: "Prada", slug: "prada" },
 ];
-
-/** The brands that carry the bestsellers filter, in chip order. */
-const RAIL_BRANDS = [
-  "nike-travis-scott",
-  "hermes",
-  "loro-piana",
-  "dior",
-  "louis-vuitton",
-  "prada",
-  "chanel",
-  "asics",
-];
-
-/**
- * The bestsellers category holds 14 products, which is too thin to filter —
- * only three brands clear the two-product floor. The rail's pool is
- * bestsellers first, topped up with a few of each brand, so the chip row
- * shows the roster the shop actually carries.
- */
-async function getRailPool(bestsellers: Product[]): Promise<Product[]> {
-  const perBrand = await Promise.all(
-    RAIL_BRANDS.map((category) =>
-      fetchProducts({ category, per_page: 4 }).catch(() => [] as Product[])
-    )
-  );
-
-  const seen = new Set<number>();
-  const pool: Product[] = [];
-  for (const p of [...bestsellers, ...perBrand.flat()]) {
-    if (seen.has(p.id) || !p.images?.[0]?.src) continue;
-    seen.add(p.id);
-    pool.push(p);
-  }
-  return pool;
-}
 
 /**
  * The spotlight presents ONE model, so the pick has to be worth the stage: a
@@ -151,36 +117,45 @@ export default async function HomePage() {
     (p) => p.images?.[0]?.src
   );
 
-  const railPool = await getRailPool(bestsellers.length ? bestsellers : newest);
-  const spotlight = await getSpotlight(railPool);
+  /* Only products the shop actually marked as bestsellers carry that label.
+     The brand chips then show the brands inside that selection, which is a
+     smaller roster than the catalogue — and the honest one. */
+  const bestsellerPool = bestsellers.filter((p) => p.images?.[0]?.src);
+  const spotlight = await getSpotlight(
+    bestsellerPool.length ? bestsellerPool : newest
+  );
 
-  // Real product shots double as the review photos. Sneakers first, and each
-  // photo keeps its own product label so the caption always matches the image.
-  const seen = new Set<string>();
-  const reviewPhotos = [...bestsellers, ...newest]
-    .filter((p) => p.categories?.some((c) => c.slug.includes("shoes")))
-    .flatMap((p) => {
-      const src = p.images?.[0]?.src;
-      if (!src || seen.has(src)) return [];
-      seen.add(src);
-      return [{ src, product: getShortName(p, getBrand(p)) }];
-    })
-    .slice(0, 6);
+  /* "Vanaf" has to name a price someone can actually pay today. */
+  /* Reviews come from src/content/reviews.ts and nowhere else. A review that
+     names a product gets that product's own photograph; a review of the shop
+     gets none. Nothing is attached to a product it does not mention. */
+  const bySlug = new Map(
+    [...bestsellers, ...newest, ...saleItems].map((p) => [p.slug, p])
+  );
+  const reviews = CUSTOMER_REVIEWS.map((r) => {
+    const product = r.productSlug ? bySlug.get(r.productSlug) : undefined;
+    return {
+      ...r,
+      photo: product?.images?.[0]?.src ?? null,
+      productName: product
+        ? getShortName(product, getBrand(product))
+        : null,
+    };
+  });
 
   return (
     <>
       <Hero products={heroProducts} />
 
       <ProductRail
-        products={railPool}
-        eyebrow="Best verkocht"
+        products={bestsellerPool}
         title={
           <>
-            De paren die <span className="tone-em">iedereen wil</span>
+            Onze <span className="tone-em">bestsellers</span>
           </>
         }
-        intro="Onze meest bestelde modellen van dit moment. Op voorraad en klaar voor verzending."
-        link={{ label: "Shop bestsellers", href: "/collectie/bestsellers" }}
+        intro="De populairste modellen van dit moment. Ontdek de favorieten van onze klanten."
+        link={{ label: "Bekijk alle bestsellers", href: "/collectie/bestsellers" }}
         filterByBrand
       />
 
@@ -188,38 +163,37 @@ export default async function HomePage() {
 
       <CollectionGrid collections={tiles} />
 
-      <PhotoReviews photos={reviewPhotos} />
+      <PhotoReviews reviews={reviews} />
 
       {spotlight && <Spotlight product={spotlight} />}
 
       <ProductRail
         products={newest}
-        eyebrow="Nieuw binnen"
         title={
           <>
-            Net <span className="tone-em">binnengekomen</span>
+            Nieuw <span className="tone-em">binnen</span>
           </>
         }
-        intro="De nieuwste aanwinsten in de collectie, als eerste bij ons te vinden."
-        link={{ label: "Bekijk alles", href: "/collectie/nieuw" }}
+        intro="Ontdek de nieuwste toevoegingen aan onze collectie."
+        link={{ label: "Bekijk alle nieuwe items", href: "/collectie/nieuw" }}
         tone="off"
       />
 
-      <Comparison />
+      <WhyDsb />
 
       <Steps />
 
       {saleItems.length > 0 && (
         <ProductRail
           products={saleItems}
-          eyebrow="Afgeprijsd"
+          eyebrow="Sale"
           title={
             <>
-              Nu in de <span className="tone-em">sale</span>
+              Meer stijl voor <span className="tone-em">minder</span>
             </>
           }
-          intro="Geselecteerde modellen met korting. Op = op."
-          link={{ label: "Alles in de sale", href: "/collectie/sale" }}
+          intro="Shop geselecteerde sneakers, kleding en accessoires met extra korting."
+          link={{ label: "Shop de sale", href: "/collectie/sale" }}
         />
       )}
 

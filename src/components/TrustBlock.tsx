@@ -1,39 +1,44 @@
+import { CUTOFF_LABEL, RETURN_DAYS } from "@/lib/commerce";
+
 const USPS = [
   {
-    icon: "shield",
-    title: "Veilig betalen",
-    text: "iDEAL, Klarna of creditcard",
+    icon: "clock",
+    title: "Snelle levering",
+    text: `Voor ${CUTOFF_LABEL} besteld, morgen in huis.`,
   },
   {
     icon: "truck",
     title: "Gratis verzending",
-    text: "Altijd, geen minimum",
-  },
-  {
-    icon: "clock",
-    title: "Vandaag verzonden",
-    text: "Besteld voor 17:30",
+    text: "Zonder minimaal bestelbedrag.",
   },
   {
     icon: "return",
-    title: "14 dagen bedenktijd",
-    text: "Ongedragen retour",
+    title: `${RETURN_DAYS} dagen bedenktijd`,
+    text: "Eenvoudig contact voor ruilen of retourneren.",
+  },
+  {
+    icon: "shield",
+    title: "Veilig betalen",
+    /* Not "iDEAL, Klarna of creditcard": the shop's active gateways are not
+       readable from here, and naming three was a guess. */
+    text: "Met jouw vertrouwde betaalmethode.",
   },
 ] as const;
 
 /**
- * "Bestel met een gerust hart" — the anxiety block. It sits directly under the
+ * "Jouw voordelen bij DSB" — the anxiety block. It sits directly under the
  * price because that is the moment doubt arrives. Ink and a hairline grid, no
  * colour wash: bordeaux stays reserved for sale and the primary action, so the
  * eye still lands on the button below rather than on reassurance.
  *
- * Four claims, each one the shop can actually keep. Nothing here is aspiration.
+ * Four claims, each one the shop can actually keep. Nothing here is aspiration,
+ * and no express tier is offered because none exists.
  */
 export function TrustBlock() {
   return (
     <div className="border border-[var(--color-border-custom)] rounded-[4px] overflow-hidden">
       <div className="px-4 py-3 border-b border-[var(--color-border-custom)] bg-[var(--color-bg-off)]">
-        <p className="eyebrow text-foreground">Bestel met een gerust hart</p>
+        <p className="eyebrow text-foreground">Jouw voordelen bij DSB</p>
       </div>
       <div className="grid grid-cols-2">
         {USPS.map((u, i) => (

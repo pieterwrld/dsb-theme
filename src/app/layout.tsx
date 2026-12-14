@@ -25,7 +25,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "DripStoreBro — Designer sneakers & accessoires",
   description:
-    "Dior, Hermès, Louis Vuitton, Travis Scott en meer. Gratis verzending op alle orders, voor 17:30 besteld vandaag verzonden, 14 dagen bedenktijd.",
+    "Dior, Hermès, Louis Vuitton, Travis Scott en meer. Altijd gratis verzending, voor 17:00 besteld op werkdagen morgen in huis, 14 dagen bedenktijd.",
   openGraph: {
     title: "DripStoreBro — Designer sneakers & accessoires",
     description:

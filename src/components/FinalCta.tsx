@@ -1,7 +1,5 @@
 import Link from "next/link";
 
-const POINTS = ["Gratis verzending", "In één keer je juiste maat", "14 dagen bedenktijd"];
-
 export function FinalCta() {
   return (
     <section className="bg-white pb-20 md:pb-28">
@@ -35,33 +33,25 @@ export function FinalCta() {
               </div>
 
               <h2 className="display display-lg max-w-2xl text-white">
-                Je volgende sneakers{" "}
-                <span className="tone-em">wachten op je</span>
+                Tijd voor jouw volgende{" "}
+                <span className="tone-em">upgrade.</span>
               </h2>
 
+              {/* The USP list that used to sit here repeated the six reasons
+                  two sections up, word for word. A closing CTA does not need
+                  to re-argue the case. */}
               <p className="mt-5 max-w-md text-[14.5px] leading-relaxed text-white/50">
-                Kies je model, wij doen de rest. Bestellen in twee minuten, veilig
-                betalen met iDEAL.
+                Ontdek jouw volgende favoriete sneakers, kleding en accessoires
+                bij DripStoreBro.
               </p>
-
-              <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2.5">
-                {POINTS.map((p) => (
-                  <li
-                    key={p}
-                    className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-[0.1em] text-white/55"
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="text-white/70">
-                      <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    {p}
-                  </li>
-                ))}
-              </ul>
             </div>
 
             <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
-              <Link href="/collectie/men-shoes" className="btn btn--lg btn-light">
-                Onze sneakers
+              <Link
+                href="/collectie/alle-producten"
+                className="btn btn--lg btn-light"
+              >
+                Shop de collectie
                 <span className="btn__badge">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
@@ -72,7 +62,7 @@ export function FinalCta() {
                 href="/collectie/bestsellers"
                 className="btn btn--flat btn-outline justify-center"
               >
-                Bestsellers
+                Bekijk bestsellers
               </Link>
             </div>
           </div>
