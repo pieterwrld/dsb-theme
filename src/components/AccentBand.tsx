@@ -2,7 +2,7 @@ import { Marquee } from "./Marquee";
 
 const DEFAULT_ITEMS = [
   "Gratis verzending",
-  "30 dagen retour",
+  "14 dagen bedenktijd",
   "Voor 17:30 besteld, vandaag verzonden",
   "Veilig betalen met iDEAL",
   "In één keer je juiste maat",

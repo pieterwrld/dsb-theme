@@ -77,6 +77,18 @@ function formatPrice(priceStr: string, minorUnit: number): string {
   });
 }
 
+/**
+ * True when WooCommerce reports no sellable price.
+ *
+ * About one product in fourteen is a variable product with zero published
+ * variations: WooCommerce then reports price "0" while still claiming
+ * `is_in_stock: true`. Rendering that as "€ 0,00" is worse than rendering
+ * nothing — it reads as a free pair of Diors — so the storefront asks instead.
+ */
+export function isPriceless(product: Product): boolean {
+  return (parseInt(product.prices.price, 10) || 0) <= 0;
+}
+
 export function getFormattedPrice(product: Product): {
   current: string;
   original: string | null;
@@ -182,9 +194,16 @@ export async function fetchVariations(product: Product): Promise<Product[]> {
   return Array.isArray(list) ? list : [];
 }
 
+/** "Maat: 42" -> "42". WooCommerce spells the attribute into the variation. */
+export function variationSize(variation: Product): string {
+  const raw = variation.variation ?? "";
+  const afterColon = raw.split(":").slice(1).join(":").trim();
+  return afterColon || raw.trim();
+}
+
 const LETTER_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL", "3XL", "4XL"];
 
-function sizeRank(name: string): number {
+export function sizeRank(name: string): number {
   const numeric = parseFloat(name.replace(",", "."));
   if (!Number.isNaN(numeric)) return numeric;
   const i = LETTER_ORDER.indexOf(name.trim().toUpperCase());
@@ -213,10 +232,7 @@ export function buildSizeOptions(
 
   const live = new Map<string, Product>();
   for (const v of variations) {
-    const value =
-      v.variation?.split(":").slice(1).join(":").trim() ||
-      v.variation?.trim() ||
-      "";
+    const value = variationSize(v);
     if (value) live.set(value, v);
   }
 
@@ -471,4 +487,70 @@ export async function fetchNavThumbs(
   const out: Record<string, string> = {};
   for (const [slug, src] of entries) if (src) out[slug] = src;
   return out;
+}
+
+/**
+ * In-stock sizes for the whole catalogue, keyed by parent product id.
+ *
+ * Why not `attributes[].terms`: the size attribute is a LOCAL attribute here,
+ * not a taxonomy, so every product advertises all twelve sizes whether or not
+ * they exist — Dior B27 Beige Suede lists 35–46 and has zero variations. The
+ * Store API's `collection-data` facet endpoint returns nothing for a local
+ * attribute either. Variations are the only honest source.
+ *
+ * Why not one request per product: that is what it looks like you should do,
+ * and against this WordPress it cost 17 seconds for a 162-product category.
+ * `type=variation` without a parent returns the entire catalogue instead —
+ * 725 variations over 8 pages — and every variation carries its own `parent`,
+ * so the whole index comes back in eight parallel requests and is shared by
+ * every collection page.
+ *
+ * Returns null when it could not be read, so callers drop the size filter
+ * rather than offer one built on fiction.
+ */
+export async function fetchSizeIndex(): Promise<Record<number, string[]> | null> {
+  const page = (n: number) =>
+    fetch(`${API_BASE}/products?type=variation&per_page=100&page=${n}`, {
+      next: { revalidate: 600 },
+    });
+
+  try {
+    const first = await page(1);
+    if (!first.ok) return null;
+
+    // Guard the page count: a bad header should not spawn a hundred requests.
+    const pages = Math.min(
+      15,
+      Math.max(1, parseInt(first.headers.get("x-wp-totalpages") ?? "1", 10) || 1)
+    );
+
+    const rest = await Promise.all(
+      Array.from({ length: pages - 1 }, (_, i) =>
+        page(i + 2)
+          .then((r) => (r.ok ? (r.json() as Promise<Product[]>) : []))
+          .catch(() => [] as Product[])
+      )
+    );
+
+    const all: Product[] = [(await first.json()) as Product[], ...rest].flat();
+    if (all.length === 0) return null;
+
+    const index: Record<number, string[]> = {};
+    for (const v of all) {
+      const parent = v.parent;
+      if (!parent) continue;
+      (index[parent] ??= []);
+      if (!v.is_in_stock) continue;
+      const size = variationSize(v);
+      if (size && !index[parent].includes(size)) index[parent].push(size);
+    }
+
+    for (const key of Object.keys(index)) {
+      index[Number(key)].sort((a, b) => sizeRank(a) - sizeRank(b));
+    }
+
+    return index;
+  } catch {
+    return null;
+  }
 }

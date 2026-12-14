@@ -4,7 +4,7 @@ const ROWS = [
   { label: "Prijs", us: "Scherp geprijsd", them: "Vaak dubbel zo duur" },
   { label: "Verzending", us: "Altijd gratis, geen minimum", them: "Pas vanaf €100+" },
   { label: "Levertijd", us: "Voor 17:30 besteld, vandaag verzonden", them: "Onduidelijk" },
-  { label: "Retourneren", us: "30 dagen", them: "14 dagen" },
+  { label: "Retourneren", us: "14 dagen, geregeld via WhatsApp", them: "Formulier en afwachten" },
   { label: "Maat", us: "Maattabel bij elk product", them: "Gokken" },
   { label: "Klantenservice", us: "WhatsApp, binnen 24 uur", them: "Wisselend" },
 ];

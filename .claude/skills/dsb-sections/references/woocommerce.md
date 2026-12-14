@@ -126,3 +126,37 @@ None of this changes. In the theme the same data comes from
 `$product->get_available_variations()` and `$variation->get_stock_quantity()`,
 and the same two traps apply: the attribute terms are not the stock, and a
 variation is not a product.
+
+
+## Sizes: never read them from `attributes[].terms`
+
+The size attribute on this store is a **local** attribute, not a taxonomy
+(`taxonomy: null`). Three consequences, each of which has already cost a day:
+
+1. `attributes[].terms` lists **every size the attribute defines** — all twelve,
+   35 to 46 — for every variable product, whether or not a single one exists.
+   Dior B27 Beige Suede advertises twelve sizes and has **zero** variations.
+   A filter built on terms matches every product against every size.
+2. `/products/collection-data?calculate_attribute_counts=…` returns
+   `{"price_range":null,"attribute_counts":[],…}`. The facet endpoint cannot
+   see a local attribute, so it is useless here.
+3. `?include=` and a bare `?parent=` both return `[]`. Only
+   `?type=variation&parent={id}` returns a product's variations.
+
+**Read the whole catalogue at once instead.** `?type=variation&per_page=100`
+with no parent returns every variation on the store — 725 over 8 pages — and
+each one carries its own `parent` id. `fetchSizeIndex()` pages through them in
+parallel and returns `{ parentId: ["40", "42", …] }` of in-stock sizes only.
+
+Asking per product is the obvious implementation and it is a trap: 162 products
+took **17.4 s** against this WordPress, and the time-boxed version silently
+returned a *partial* index — Loro Piana size 40 came back as 13 products when
+the truth is 24. The bulk read takes ~4 s cold, is shared by every collection
+page through the fetch cache, and is complete.
+
+## A variable product with no variations reports `price: "0"`
+
+…while still claiming `is_in_stock: true`. Roughly one product in fourteen.
+Use `isPriceless(product)` and show "Prijs op aanvraag" with a WhatsApp ask;
+never render the zero, never offer an add-to-cart that cannot work, and sort
+those products to the **bottom** of a price sort rather than the top.

@@ -82,15 +82,20 @@ export function StickyCartBar({
         <button
           type="button"
           onClick={onAdd}
-          className="btn btn--md btn-dark flex-shrink-0"
+          className="flex h-11 flex-shrink-0 items-center gap-2.5 rounded-[4px] bg-foreground px-4 text-[12px] font-bold uppercase tracking-[0.09em] text-background transition-[background-color,transform] duration-200 hover:bg-[var(--color-accent)] active:scale-[0.985]"
         >
-          <span className="sm:hidden">&euro;&nbsp;{price}</span>
-          <span className="hidden sm:inline">
-            {selectedSize ? `Maat ${selectedSize}` : "In winkelwagen"}
+          <span className="num tracking-normal sm:hidden">
+            &euro;&nbsp;{price}
           </span>
-          <span className="btn__badge" aria-hidden="true">
-            &#10148;
-          </span>
+          <span className="hidden sm:inline">In winkelwagen</span>
+          {selectedSize && (
+            <span
+              aria-hidden="true"
+              className="num hidden flex-shrink-0 rounded-[2px] bg-background/15 px-1.5 py-0.5 text-[11px] font-semibold tracking-normal sm:inline"
+            >
+              {selectedSize}
+            </span>
+          )}
         </button>
       </div>
     </div>

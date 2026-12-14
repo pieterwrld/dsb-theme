@@ -85,7 +85,7 @@ export function Spotlight({ product }: { product: SpotlightProduct }) {
     },
     { label: "Gratis verzending", sub: "Geen minimumbedrag", dot: false },
     { label: "Vandaag verzonden", sub: "Besteld voor 17:30", dot: false },
-    { label: "30 dagen retour", sub: "Ongedragen, zonder gedoe", dot: false },
+    { label: "14 dagen bedenktijd", sub: "Ongedragen retour", dot: false },
   ];
 
   return (

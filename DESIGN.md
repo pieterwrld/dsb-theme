@@ -12,9 +12,14 @@ If you change a rule here, change `globals.css` in the same commit.
 
 **Bordeaux owns one region and one role.** The region is the marquee band welded
 under the hero (`AccentBand`). The role is *sale, urgency, primary action* —
-discount badges, the last-pair line, the confirmed add-to-cart. Nothing else is
-bordeaux. The moment it decorates a heading or an icon it stops meaning "act",
-and the page loses its only strong signal.
+discount badges, the last-pair line, the add-to-cart button and its hover.
+Nothing else is bordeaux. The moment it decorates a heading or an icon it stops
+meaning "act", and the page loses its only strong signal.
+
+The region is *one per page*, and it can be handed over rather than duplicated.
+The collection page has no `AccentBand`, so there the masthead (`.coll-head`)
+takes the licence: ink with bordeaux blooming out of one corner. A page never
+carries both.
 
 **Emphasis is italic, not colour.** `.tone-em` inside a heading — "Dezelfde
 *signatuur*", "Maak je outfit *af*". This is what keeps rule 1 affordable: the
@@ -146,5 +151,13 @@ The product page is a two-column grid at `lg:` with the gallery sticky
    optional — building without looking is how the first version shipped broken.
 4. Headings reveal once and quietly; only lists stagger.
 5. Every price, size and date carries `.num`.
-6. Nothing new is bordeaux unless it means sale, urgency, or "press me".
+6. Nothing new is bordeaux unless it means sale, urgency, or "press me", and
+   the page carries exactly one bordeaux region.
+7. Every number on the page came from the API, and means what it says. A price
+   of `0` is not a price — `isPriceless()` catches the variable products with
+   no published variations (about one in fourteen) and the storefront asks
+   instead of printing "€ 0,00".
+8. Prices over ~20px use `.price-xl`, not `.num`. Geist Mono gives the comma a
+   full digit's advance, which is invisible at 13px and reads as "169 , 95" at
+   28.
 7. No number on the page that the API did not supply.

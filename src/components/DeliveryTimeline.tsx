@@ -38,9 +38,12 @@ function formatDateNL(date: Date): string {
 }
 
 /**
- * Real dates beat "4–7 werkdagen": the customer can picture the parcel
+ * Real dates beat "een paar werkdagen": the customer can picture the parcel
  * arriving. Weekends are skipped and the 17:30 cutoff decides whether today
  * still counts as a shipping day.
+ *
+ * Delivery is 1–2 business days after dispatch — one shipping speed, no
+ * express tier. Nothing here is padded: the dates are what the shop promises.
  */
 export function DeliveryTimeline() {
   const now = new Date();
@@ -50,8 +53,8 @@ export function DeliveryTimeline() {
     isWeekday && (now.getHours() < 17 || (now.getHours() === 17 && now.getMinutes() < 30));
 
   const shipDate = beforeCutoff ? now : nextBusinessDay(now);
-  const deliveryMin = addBusinessDays(shipDate, 4);
-  const deliveryMax = addBusinessDays(shipDate, 7);
+  const deliveryMin = addBusinessDays(shipDate, 1);
+  const deliveryMax = addBusinessDays(shipDate, 2);
 
   const steps = [
     {
@@ -152,8 +155,10 @@ export function DeliveryTimeline() {
       </div>
 
       <p className="px-4 pb-3.5 pt-2 text-[12px] text-muted leading-relaxed">
-        Gratis standaardbezorging in 4–7 werkdagen. Haast? Kies bij het afrekenen
-        Express (&euro;9,99) en je hebt hem binnen 1–2 werkdagen.
+        Gratis verzending op &aacute;lle orders. Voor 17:30 besteld op een
+        werkdag gaat je pakket dezelfde dag de deur uit en ligt het binnen{" "}
+        <span className="num text-foreground">1&ndash;2 werkdagen</span> bij je
+        op de mat.
       </p>
     </div>
   );

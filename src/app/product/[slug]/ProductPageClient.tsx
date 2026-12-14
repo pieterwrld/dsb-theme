@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   cleanName,
   getFormattedPrice,
+  isPriceless,
   type Product,
   type SizeOption,
 } from "@/lib/woocommerce";
@@ -64,10 +65,14 @@ export function ProductPageClient({
   const [added, setAdded] = useState(false);
 
   const { current, original, discount } = getFormattedPrice(product);
+  const noPrice = isPriceless(product);
   const name = cleanName(product.name);
   const availableSizes = sizes.filter((s) => s.available);
   const selected = sizes.find((s) => s.name === selectedSize) ?? null;
   const soldOut = availableSizes.length === 0;
+  // Most sizes in this catalogue carry one or two pairs. An uncapped stepper
+  // offers stock that does not exist, so it stops at what WooCommerce reports.
+  const maxQty = Math.max(1, Math.min(9, selected?.stock ?? 9));
 
   function addToCart() {
     if (!selectedSize) {
@@ -84,6 +89,7 @@ export function ProductPageClient({
   function chooseSize(size: string) {
     setSelectedSize(size);
     setSizeError(false);
+    setQuantity(1);
   }
 
   return (
@@ -135,23 +141,26 @@ export function ProductPageClient({
             {/* Price. Mono numerals so digits line up and read as data. */}
             <div>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="num text-[28px] font-semibold leading-none">
-                  &euro;&nbsp;{current}
+                <span
+                  className={
+                    noPrice
+                      ? "text-[20px] font-semibold leading-none"
+                      : "price-xl text-[28px] font-semibold leading-none"
+                  }
+                >
+                  {noPrice ? "Prijs op aanvraag" : <>&euro;&nbsp;{current}</>}
                 </span>
-                {original && (
+                {!noPrice && original && (
                   <span className="num text-[15px] text-muted line-through leading-none">
                     &euro;&nbsp;{original}
                   </span>
                 )}
-                {discount !== null && (
+                {!noPrice && discount !== null && (
                   <span className="accent-fill label-mono text-[11px] px-1.5 py-1 rounded-[2px] leading-none">
                     &minus;{discount}%
                   </span>
                 )}
               </div>
-              <p className="text-[12px] text-muted mt-2">
-                Incl. btw &middot; Gratis verzending &middot; 30 dagen retour
-              </p>
             </div>
 
             <TrustBlock />
@@ -172,13 +181,26 @@ export function ProductPageClient({
               availableSizes={availableSizes.length}
             />
 
+            {noPrice ? (
+              <a
+                id="add-to-cart-section"
+                href={`https://wa.me/31685609553?text=${encodeURIComponent(
+                  `Hoi! Is de ${name} nog beschikbaar, en in welke maten?`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-[58px] items-center justify-center gap-3 rounded-[4px] bg-foreground px-4 text-[13px] font-bold uppercase tracking-[0.1em] text-background transition-[background-color,transform] duration-200 hover:bg-[var(--color-accent)] active:scale-[0.985]"
+              >
+                Vraag beschikbaarheid
+              </a>
+            ) : (
             <div id="add-to-cart-section" className="flex items-stretch gap-2.5">
-              <div className="flex items-center border border-[var(--color-border-custom)] rounded-[999px] flex-shrink-0">
+              <div className="flex flex-shrink-0 items-center rounded-[4px] border border-[var(--color-border-custom)]">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   disabled={quantity <= 1}
-                  className="w-11 h-[52px] flex items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted"
+                  className="flex h-[58px] w-11 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted"
                   aria-label="Aantal verlagen"
                 >
                   <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -186,15 +208,16 @@ export function ProductPageClient({
                   </svg>
                 </button>
                 <span
-                  className="w-7 text-center num text-[14px] font-semibold"
+                  className="num w-7 text-center text-[14px] font-semibold"
                   aria-live="polite"
                 >
                   {quantity}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => Math.min(9, q + 1))}
-                  className="w-11 h-[52px] flex items-center justify-center text-muted transition-colors hover:text-foreground"
+                  onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+                  disabled={quantity >= maxQty}
+                  className="flex h-[58px] w-11 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted"
                   aria-label="Aantal verhogen"
                 >
                   <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -203,26 +226,60 @@ export function ProductPageClient({
                 </button>
               </div>
 
+              {/* The primary action. A rectangle carrying the label and the
+                  price, not a pill with a decorative arrow in a circle: the
+                  arrow said "send", which is not what this button does, and
+                  the price is the one thing worth confirming at the moment of
+                  the click. Bordeaux on hover — this is the action it owns. */}
               <button
                 type="button"
                 onClick={addToCart}
                 disabled={soldOut}
-                className={`btn btn--lg flex-1 ${
-                  added ? "btn-accent" : "btn-dark"
-                } disabled:opacity-40 disabled:pointer-events-none`}
+                className={[
+                  "relative flex h-[58px] min-w-0 flex-1 items-center justify-center gap-3 rounded-[4px] px-4",
+                  "text-[13px] font-bold uppercase tracking-[0.1em]",
+                  "transition-[background-color,transform] duration-200 active:scale-[0.985]",
+                  soldOut
+                    ? "cursor-not-allowed bg-[var(--color-surface)] text-[var(--color-muted-dark)]"
+                    : added
+                      ? "bg-[var(--color-accent)] text-white"
+                      : "bg-foreground text-background hover:bg-[var(--color-accent)]",
+                ].join(" ")}
               >
-                {soldOut
-                  ? "Uitverkocht"
-                  : added
-                    ? "Toegevoegd ✓"
-                    : "In winkelwagen"}
-                {!soldOut && !added && (
-                  <span className="btn__badge" aria-hidden="true">
-                    &#10148;
-                  </span>
+                {soldOut ? (
+                  "Uitverkocht"
+                ) : added ? (
+                  <>
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    Toegevoegd
+                  </>
+                ) : (
+                  <>
+                    <span className="truncate">In winkelwagen</span>
+                    <span
+                      aria-hidden="true"
+                      className="h-3.5 w-px flex-shrink-0 bg-current opacity-25"
+                    />
+                    <span className="num flex-shrink-0 font-semibold tracking-normal">
+                      &euro;&nbsp;{current}
+                    </span>
+                  </>
                 )}
               </button>
             </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-1.5">
               {PAYMENTS.map((m) => (
@@ -263,16 +320,18 @@ export function ProductPageClient({
                 },
                 {
                   title: "Verzending & retour",
-                  hint: "Gratis, 30 dagen",
+                  hint: "Gratis, 14 dagen",
                   body: (
                     <>
                       <p>
                         Gratis verzending op álle orders, zonder minimumbedrag.
-                        Voor 17:30 besteld op een werkdag is dezelfde dag verzonden.
+                        Voor 17:30 besteld op een werkdag gaat dezelfde dag de
+                        deur uit.
                       </p>
                       <p className="mt-2">
-                        Niet goed? Je hebt 30 dagen om te retourneren. Stuur ons
-                        even een WhatsApp en we regelen het.
+                        Daarna ligt het binnen 1&ndash;2 werkdagen bij je op de
+                        mat. Niet goed? Je hebt 14 dagen bedenktijd &mdash;
+                        stuur even een WhatsApp en we regelen het.
                       </p>
                     </>
                   ),
@@ -333,6 +392,7 @@ export function ProductPageClient({
 
       <SizeChartModal open={chartOpen} onClose={() => setChartOpen(false)} />
 
+      {!noPrice && (
       <StickyCartBar
         brand={brand}
         productName={name}
@@ -342,6 +402,7 @@ export function ProductPageClient({
         selectedSize={selectedSize}
         onAdd={addToCart}
       />
+      )}
     </>
   );
 }

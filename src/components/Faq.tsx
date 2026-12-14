@@ -9,12 +9,12 @@ const ITEMS: { q: string; a: ReactNode }[] = [
     a: (
       <>
         <p>
-          <strong>Gratis standaardbezorging:</strong> binnen 4 tot 7 werkdagen
-          bij je thuis.
+          <strong>Voor 17:30 besteld op een werkdag</strong> gaat je pakket
+          dezelfde dag nog de deur uit.
         </p>
         <p className="mt-2">
-          <strong>Haast?</strong> Kies bij het afrekenen Express (€9,99) en heb
-          je bestelling binnen 1 tot 2 werkdagen.
+          Daarna ligt het binnen 1 tot 2 werkdagen bij je thuis. Bestel je in
+          het weekend, dan gaat het maandag mee.
         </p>
         <p className="mt-2">
           Zodra je pakket onderweg is krijg je een e-mail met je track &amp;
@@ -27,8 +27,9 @@ const ITEMS: { q: string; a: ReactNode }[] = [
     q: "Wat kost de verzending?",
     a: (
       <p>
-        Verzending is gratis op álle orders, zonder minimumbedrag. Wil je het
-        sneller? Express kost €9,99 en levert binnen 1–2 werkdagen.
+        Niets. Verzending is gratis op álle orders, zonder minimumbedrag en
+        zonder een duurdere optie die je alsnog nodig hebt — er is één
+        verzendsnelheid en die zit erbij.
       </p>
     ),
   },
@@ -47,9 +48,10 @@ const ITEMS: { q: string; a: ReactNode }[] = [
     q: "Past het niet? Kan ik retourneren of ruilen?",
     a: (
       <p>
-        Je hebt 30 dagen bedenktijd. Stuur de schoenen ongedragen en in de
+        Je hebt 14 dagen bedenktijd. Stuur de schoenen ongedragen en in de
         originele doos retour, dan ruilen we kosteloos om of storten we het
-        bedrag terug.
+        bedrag terug. Even een WhatsApp vooraf en we zetten de andere maat
+        alvast apart.
       </p>
     ),
   },

@@ -6,7 +6,7 @@ import { decodeEntities, type Product } from "@/lib/woocommerce";
 const TRUST = [
   { icon: "star", label: "Topmerken" },
   { icon: "truck", label: "Gratis verzending" },
-  { icon: "return", label: "30 dagen retour" },
+  { icon: "return", label: "14 dagen bedenktijd" },
   { icon: "lock", label: "Veilig betalen" },
 ];
 

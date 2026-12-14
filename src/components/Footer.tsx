@@ -47,9 +47,9 @@ export function Footer() {
           <div>
             <Logo tone="onDark" className="h-16 w-auto text-white" />
             <p className="mt-5 max-w-xs text-[13px] leading-relaxed text-white/45">
-              Zorgvuldig geselecteerde designer sneakers en accessoires. Gratis
-              verzending in 4–7 werkdagen, Express in 1–2 werkdagen, 30 dagen
-              retour.
+              Zorgvuldig geselecteerde designer sneakers en accessoires. Altijd
+              gratis verzending, voor 17:30 besteld dezelfde dag verzonden, 14
+              dagen bedenktijd.
             </p>
 
             <div className="mt-6 flex gap-2.5">

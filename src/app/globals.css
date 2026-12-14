@@ -916,3 +916,74 @@
     transition: none !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Collection masthead
+
+   The one page where bordeaux owns the top of the screen. It can, because
+   AccentBand — bordeaux's usual region — is not on this page, so the licence
+   is handed over rather than duplicated. Two radial blooms over an ink base,
+   not a flat two-stop wash: a linear gradient between black and bordeaux
+   reads as a cheap banner, a bloom reads as light falling on a dark room.
+   ───────────────────────────────────────────────────────────────────────── */
+.coll-head {
+  background:
+    radial-gradient(
+      118% 130% at 86% 4%,
+      rgba(132, 33, 50, 0.95) 0%,
+      rgba(110, 29, 43, 0.42) 34%,
+      rgba(110, 29, 43, 0) 62%
+    ),
+    radial-gradient(
+      85% 115% at 4% 104%,
+      rgba(78, 16, 27, 0.6) 0%,
+      rgba(78, 16, 27, 0) 58%
+    ),
+    linear-gradient(165deg, #1c1c1c 0%, #0d0d0d 52%, #0a0a0a 100%);
+}
+
+/* The category name, set huge and barely-there behind the title. Clipped to
+   the masthead so a four-letter brand cannot leave a bald patch. */
+.coll-head__ghost {
+  font-size: clamp(5.5rem, 21vw, 15rem);
+  line-height: 0.74;
+  letter-spacing: -0.045em;
+  color: rgba(255, 255, 255, 0.045);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Filter drawer
+   ───────────────────────────────────────────────────────────────────────── */
+.drawer-veil {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.32s ease;
+}
+.drawer-veil[data-open="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.drawer-panel {
+  transform: translate3d(100%, 0, 0);
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.drawer-panel[data-open="true"] {
+  transform: translate3d(0, 0, 0);
+}
+
+/* A removable filter: the chip is the affordance, the × only confirms it. */
+.chip-x {
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-panel,
+  .drawer-veil {
+    transition: none;
+  }
+}

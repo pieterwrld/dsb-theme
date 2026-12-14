@@ -3,7 +3,7 @@ import { Marquee } from "./Marquee";
 const MESSAGES = [
   { icon: "truck", text: "Gratis verzending op alle orders" },
   { icon: "clock", text: "Voor 17:30 besteld, vandaag verzonden" },
-  { icon: "return", text: "30 dagen retour" },
+  { icon: "return", text: "14 dagen bedenktijd" },
   { icon: "shield", text: "Veilig betalen met iDEAL" },
   { icon: "chat", text: "24/7 WhatsApp support" },
 ];

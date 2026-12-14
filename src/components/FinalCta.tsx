@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const POINTS = ["Gratis verzending", "In één keer je juiste maat", "30 dagen retour"];
+const POINTS = ["Gratis verzending", "In één keer je juiste maat", "14 dagen bedenktijd"];
 
 export function FinalCta() {
   return (

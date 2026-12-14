@@ -48,7 +48,13 @@ export function SizeSelector({
         </button>
       </div>
 
-      <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5">
+      <div
+        className={`grid grid-cols-5 sm:grid-cols-6 gap-1.5 rounded-[4px] transition-shadow duration-200 ${
+          error
+            ? "shadow-[0_0_0_3px_var(--color-accent-bg),0_0_0_4px_var(--color-accent)]"
+            : ""
+        }`}
+      >
         {sizes.map((size) => {
           const selected = selectedSize === size.name;
           return (
@@ -80,10 +86,36 @@ export function SizeSelector({
         })}
       </div>
 
-      <div className="mt-2 min-h-[18px]">
+      <div className="mt-2.5 min-h-[18px]">
         {error ? (
-          <p className="text-[12px] font-medium text-[var(--color-accent)]">
-            Kies eerst een maat.
+          /* An alert, not a whisper: it is the one thing standing between
+             someone and the thing they came for, so it gets a shape. */
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-[4px] border border-[var(--color-accent)] bg-[var(--color-accent-bg)] px-3 py-2.5 text-[12.5px] leading-snug"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+              className="mt-[1px] flex-shrink-0 text-[var(--color-accent)]"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v4.5M12 16h.01" />
+            </svg>
+            <span>
+              <span className="font-semibold text-[var(--color-accent)]">
+                Kies eerst een maat.
+              </span>{" "}
+              <span className="text-muted">
+                Dan zetten we het juiste paar voor je klaar.
+              </span>
+            </span>
           </p>
         ) : inStock.length > 0 && inStock.length <= 3 ? (
           <p className="text-[12px] text-muted">

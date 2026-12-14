@@ -13,9 +13,9 @@ import { ProductRail } from "@/components/ProductRail";
 import { AccentBand } from "@/components/AccentBand";
 import { PhotoReviews } from "@/components/PhotoReviews";
 import { Faq } from "@/components/Faq";
+import { AboutStrip } from "@/components/AboutStrip";
 import { BrandStrip } from "@/components/BrandStrip";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -69,7 +69,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const name = decodeEntities(product.name);
   return {
     title: `${name} — DripStoreBro`,
-    description: `${name} kopen bij DripStoreBro. Gratis verzending, voor 17:30 besteld vandaag verzonden, 30 dagen retour.`,
+    description: `${name} kopen bij DripStoreBro. Gratis verzending, voor 17:30 besteld vandaag verzonden, 14 dagen bedenktijd.`,
     openGraph: {
       title: `${name} — DripStoreBro`,
       images: product.images?.[0]?.src ? [product.images[0].src] : undefined,
@@ -175,33 +175,6 @@ export default async function ProductPage({ params }: PageProps) {
 
   return (
     <>
-      <nav aria-label="Kruimelpad" className="shell pt-5">
-        <ol className="flex items-center gap-2 text-[11px] text-muted">
-          <li>
-            <Link href="/" className="hover:text-foreground transition-colors">
-              Home
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          {brandCat && (
-            <>
-              <li>
-                <Link
-                  href={`/collectie/${brandCat.slug}`}
-                  className="hover:text-foreground transition-colors"
-                >
-                  {brand}
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-            </>
-          )}
-          <li className="text-foreground truncate max-w-[55vw] sm:max-w-none">
-            {getShortName(product, brand)}
-          </li>
-        </ol>
-      </nav>
-
       <ProductPageClient
         product={product}
         sizes={sizes}
@@ -236,10 +209,12 @@ export default async function ProductPage({ params }: PageProps) {
             Maak je outfit <span className="tone-em">af</span>
           </>
         }
-        intro="Geselecteerd om naast dit model te dragen — en ook met gratis verzending."
+        intro="Geselecteerd om naast dit model te dragen."
       />
 
       <PhotoReviews photos={reviewPhotos} />
+
+      <AboutStrip />
 
       <Faq />
 

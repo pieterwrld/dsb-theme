@@ -16,7 +16,7 @@ const STEPS = [
   },
   {
     icon: "return",
-    title: "30 dagen retour",
+    title: "14 dagen bedenktijd",
     text: "Niet tevreden? Stuur het ongedragen retour binnen dertig dagen.",
   },
 ];

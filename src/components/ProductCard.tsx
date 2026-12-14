@@ -4,6 +4,7 @@ import {
   decodeEntities,
   getBrand,
   getFormattedPrice,
+  isPriceless,
   getShortName,
   type Product,
 } from "@/lib/woocommerce";
@@ -20,6 +21,9 @@ export function ProductCard({
   className = "",
 }: ProductCardProps) {
   const { current, original, discount } = getFormattedPrice(product);
+  // A variable product with no published variations reports "0". Showing that
+  // as € 0,00 reads as a giveaway, so the card asks instead of inventing one.
+  const noPrice = isPriceless(product);
   const brand = getBrand(product);
   const name = getShortName(product, brand);
   const primary = product.images?.[0];
@@ -88,19 +92,24 @@ export function ProductCard({
           </h3>
 
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="num text-[14px] font-bold text-[#0a0a0a]">
-              €{current}
-            </span>
-            {original && (
-              <span className="num text-[11.5px] text-[var(--color-muted)] line-through">
-                €{original}
+            {noPrice ? (
+              <span className="text-[13px] font-semibold text-[var(--color-muted)]">
+                Prijs op aanvraag
               </span>
+            ) : (
+              <>
+                <span className="num text-[14px] font-bold text-[#0a0a0a]">
+                  €{current}
+                </span>
+                {original && (
+                  <span className="num text-[11.5px] text-[var(--color-muted)] line-through">
+                    €{original}
+                  </span>
+                )}
+              </>
             )}
           </div>
 
-          <p className="mt-1.5 text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-success)]">
-            Gratis verzending
-          </p>
         </div>
       </Link>
     </article>

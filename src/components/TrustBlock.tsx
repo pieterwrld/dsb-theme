@@ -2,22 +2,22 @@ const USPS = [
   {
     icon: "shield",
     title: "Veilig betalen",
-    text: "iDEAL, Wero, creditcard",
+    text: "iDEAL, Klarna of creditcard",
   },
   {
     icon: "truck",
     title: "Gratis verzending",
-    text: "Altijd, zonder minimum",
+    text: "Altijd, geen minimum",
   },
   {
-    icon: "bolt",
-    title: "Express mogelijk",
-    text: "Binnen 1–2 werkdagen",
+    icon: "clock",
+    title: "Vandaag verzonden",
+    text: "Besteld voor 17:30",
   },
   {
     icon: "return",
-    title: "30 dagen retour",
-    text: "Niet goed? Retour.",
+    title: "14 dagen bedenktijd",
+    text: "Ongedragen retour",
   },
 ] as const;
 
@@ -26,6 +26,8 @@ const USPS = [
  * price because that is the moment doubt arrives. Ink and a hairline grid, no
  * colour wash: bordeaux stays reserved for sale and the primary action, so the
  * eye still lands on the button below rather than on reassurance.
+ *
+ * Four claims, each one the shop can actually keep. Nothing here is aspiration.
  */
 export function TrustBlock() {
   return (
@@ -86,10 +88,11 @@ function Icon({ name }: { name: (typeof USPS)[number]["icon"] }) {
         <circle cx="17" cy="18" r="1.6" />
       </svg>
     );
-  if (name === "bolt")
+  if (name === "clock")
     return (
       <svg {...common}>
-        <path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z" />
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 1.8" />
       </svg>
     );
   return (
