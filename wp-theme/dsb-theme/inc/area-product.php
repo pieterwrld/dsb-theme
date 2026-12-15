@@ -177,8 +177,8 @@ function dsb_pdp_clock( array $c, ?int $now = null ): array {
  * (getDeliveryPlan): ship today on a shipping day before the cutoff, else the
  * next shipping day; delivery is the configured window of delivery days after.
  */
-function dsb_pdp_delivery_plan( ?int $now = null ): array {
-	$c       = (array) dsb_c( 'commerce', array() );
+function dsb_pdp_delivery_plan( ?int $now = null, ?array $c = null ): array {
+	$c       = $c ?? (array) dsb_c( 'commerce', array() );
 	$cal     = dsb_pdp_calendar( $c );
 	$clock   = dsb_pdp_clock( $c, $now );
 	$today   = $clock['today'];
@@ -211,8 +211,8 @@ function dsb_pdp_delivery_plan( ?int $now = null ): array {
  * The expected window of a pre-order (getPreorderPlan): the lead time in
  * working (shipping) days from today, landing on a day the carrier delivers.
  */
-function dsb_pdp_preorder_plan( array $lead, ?int $now = null ): array {
-	$c       = (array) dsb_c( 'commerce', array() );
+function dsb_pdp_preorder_plan( array $lead, ?int $now = null, ?array $c = null ): array {
+	$c       = $c ?? (array) dsb_c( 'commerce', array() );
 	$cal     = dsb_pdp_calendar( $c );
 	$today   = dsb_pdp_clock( $c, $now )['today'];
 	$advance = static function ( int $working ) use ( $cal, $today ): int {

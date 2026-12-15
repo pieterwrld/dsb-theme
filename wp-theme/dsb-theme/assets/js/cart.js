@@ -14,8 +14,12 @@
  * Transport: same-origin fetch on window.DSB.storeApi with the session cookie
  * (no Cart-Token: the checkout must see this very cart). Writes carry the
  * Store API nonce, taken from the headers of a GET made on this page — the
- * page itself may come from a cache — and renewed from every response. Writes
- * run one at a time, so two quick presses can never race each other.
+ * page itself may come from a cache — and renewed from every response. Every
+ * read carries a cache-buster, because a page cache in front of WordPress
+ * (LiteSpeed on the live shop) may otherwise answer GET /cart with somebody
+ * else's cart and a stale nonce. A write refused for its nonce gets a fresh
+ * one and is retried once. Writes run one at a time, so two quick presses can
+ * never race each other.
  *
  * Nothing is shown that the API did not say. A change appears once WooCommerce
  * has accepted it; when it refuses, the drawer says why in Dutch and shows the
@@ -235,13 +239,19 @@
   /* Transport                                                               */
   /* ---------------------------------------------------------------------- */
 
+  /** The Store API URL for a route, with any query (also with ?rest_route=). */
+  const endpoint = (path, query) => {
+    const url = API + path;
+    return query ? `${url}${url.includes("?") ? "&" : "?"}${query}` : url;
+  };
+
   async function request(method, path, payload) {
     const headers = { Accept: "application/json" };
     if (payload) headers["Content-Type"] = "application/json";
     if (method !== "GET" && nonce) headers.Nonce = nonce;
     let res;
     try {
-      res = await fetch(API + path, {
+      res = await fetch(endpoint(path, method === "GET" ? `_=${Date.now()}` : ""), {
         method,
         headers,
         credentials: "same-origin",
@@ -302,7 +312,8 @@
 
   const isNonceError = (err) => err && (err.code === "woocommerce_rest_missing_nonce" || err.code === "woocommerce_rest_invalid_nonce");
 
-  /** A write: nonce from a fresh GET first, one retry with a new nonce. */
+  /** A write: nonce from a fresh GET first; refused for its nonce (expired,
+      or one a cache handed out), it gets a new one and is retried once. */
   function mutate(path, payload) {
     pending++;
     paintBusy();

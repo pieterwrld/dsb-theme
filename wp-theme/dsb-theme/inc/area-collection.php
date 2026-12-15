@@ -701,6 +701,9 @@ function dsb_col_brand_models(): array {
 	// The plugin stores {brand, image}; accept {slug, image} as well.
 	$images = array();
 	foreach ( (array) dsb_c( 'navigation.brands.images', array() ) as $x ) {
+		if ( ! is_array( $x ) ) {
+			continue;
+		}
 		$key = (string) ( $x['brand'] ?? ( $x['slug'] ?? '' ) );
 		if ( '' !== $key && dsb_has_image( $x['image'] ?? null ) ) {
 			$images[ $key ] = dsb_asset_url( (string) $x['image']['url'] );
