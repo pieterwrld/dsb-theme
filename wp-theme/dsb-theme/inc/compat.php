@@ -93,8 +93,24 @@ function dsb_compat_dequeue_foreign(): void {
 	}
 }
 add_action( 'wp_enqueue_scripts', 'dsb_compat_dequeue_foreign', PHP_INT_MAX );
-// Some plugins enqueue while the page renders; catch those before the footer prints.
+// Some plugins enqueue while the page renders; catch those before the footer
+// prints. The chat plugin enqueues again from its own wp_footer callback (10),
+// so run once more just before the footer scripts print (20).
 add_action( 'wp_footer', 'dsb_compat_dequeue_foreign', 1 );
+add_action( 'wp_footer', 'dsb_compat_dequeue_foreign', 19 );
+
+// The chat plugin (WP WhatsApp Chat) mounts its button from a footer element:
+// the theme has its own WhatsApp button, so its element is not printed at
+// all. Older versions that skip this hook are hidden by wp-base.css.
+add_action(
+	'qlwapp_load',
+	static function (): void {
+		$frontend = 'QuadLayers\QLWAPP\Controllers\Frontend';
+		remove_action( 'wp_footer', array( $frontend, 'add_app' ) );
+		remove_action( 'wp_enqueue_scripts', array( $frontend, 'enqueue_frontend' ), 20 );
+	},
+	11
+);
 
 // The page builder's global styles hang off body classes (elementor-kit-N):
 // on the theme's own templates they would restyle its headings and buttons.

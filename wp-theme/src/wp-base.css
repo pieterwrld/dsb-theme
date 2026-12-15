@@ -29,6 +29,15 @@ body.admin-bar {
   }
 }
 
+/* Floating WhatsApp buttons of the chat and order plugins: the theme has its
+   own (parts/whatsapp-widget.php). compat.php keeps them from loading; this
+   covers versions that print their element anyway. */
+.qlwapp,
+#qlwapp,
+#sendbtn.floating_button {
+  display: none !important;
+}
+
 /* Owner-written page content (policy pages, about, contact). */
 .prose-dsb {
   font-size: 15px;
