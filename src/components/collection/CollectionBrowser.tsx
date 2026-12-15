@@ -639,7 +639,7 @@ function QuickRow({
       <div className="relative flex items-center gap-3">
         <span className="eyebrow hidden w-14 flex-shrink-0 text-muted sm:block">{label}</span>
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-background to-transparent" />
-        <div className="scrollbar-hide -my-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 pr-12">{children}</div>
+        <div className="scrollbar-hide relative -my-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 pr-12">{children}</div>
       </div>
     </div>
   );
