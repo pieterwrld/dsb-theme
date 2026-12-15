@@ -1184,4 +1184,14 @@
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) checkCookie();
   });
+
+  /* My account on a phone: its menu is a row of pills that scrolls sideways
+     (checkout.css). Start that row with the current page's pill in view. */
+  const accountNav = document.querySelector(".woocommerce-MyAccount-navigation ul");
+  const activePill = accountNav && accountNav.querySelector(".is-active");
+  if (activePill && accountNav.scrollWidth > accountNav.clientWidth) {
+    const navBox = accountNav.getBoundingClientRect();
+    const pillBox = activePill.getBoundingClientRect();
+    accountNav.scrollLeft += pillBox.left - navBox.left - (navBox.width - pillBox.width) / 2;
+  }
 })();

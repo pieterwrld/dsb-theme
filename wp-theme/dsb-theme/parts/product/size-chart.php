@@ -62,7 +62,7 @@ $tabs = array(
 );
 ?>
 <div class="fixed inset-0 z-[90] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Maattabel" data-pdp-chart hidden>
-	<button type="button" aria-label="Sluiten" data-chart-close class="absolute inset-0 bg-[rgba(10,10,10,0.5)] fade-in" style="--delay:0ms"></button>
+	<button type="button" aria-label="Sluiten" tabindex="-1" data-chart-close class="absolute inset-0 bg-[rgba(10,10,10,0.5)] fade-in" style="--delay:0ms"></button>
 
 	<div tabindex="-1" data-chart-panel class="relative w-full sm:max-w-[560px] max-h-[92vh] sm:max-h-[86vh] overflow-y-auto bg-background rounded-t-[10px] sm:rounded-[6px] outline-none rise-in">
 		<div class="sticky top-0 z-10 bg-background border-b border-[var(--color-border-custom)]">

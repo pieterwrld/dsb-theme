@@ -133,7 +133,7 @@ $dsb_sale_href = dsb_link_href(
 			<p class="mt-5 text-[15.5px] font-semibold">Je winkelwagen is leeg</p>
 			<p class="mt-2 max-w-[26ch] text-[12.5px] leading-relaxed text-[var(--color-muted)]">Alles wat je op de site ziet is op voorraad of op pre-order te bestellen.</p>
 			<?php if ( $dsb_all_href ) : ?>
-				<a href="<?php echo esc_url( $dsb_all_href ); ?>" data-cart-nav class="btn btn-dark mt-7">Shop de collectie</a>
+				<a href="<?php echo esc_url( $dsb_all_href ); ?>" data-cart-nav class="btn btn-dark btn--flat mt-7">Shop de collectie</a>
 			<?php endif; ?>
 			<?php if ( $dsb_sale_href ) : ?>
 				<a href="<?php echo esc_url( $dsb_sale_href ); ?>" data-cart-nav class="link-draw mt-4 text-[12.5px] font-semibold text-[var(--color-accent)]">Of bekijk de sale &rarr;</a>

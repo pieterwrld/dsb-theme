@@ -79,3 +79,25 @@ body.admin-bar {
 .prose-dsb strong {
   color: #0a0a0a;
 }
+
+/* Builder text pages (inc/area-pages.php): every heading and paragraph sits
+   in its own wrapper, so spacing goes on the elements, not between siblings. */
+.prose-dsb--builder :where(p, ul, ol, blockquote, table) {
+  margin: 0 0 1.1em;
+}
+.prose-dsb--builder :where(h2, h3, h4) {
+  margin: 1.8em 0 0.55em;
+}
+.prose-dsb--builder h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0a0a0a;
+}
+.prose-dsb--builder img {
+  max-width: 100%;
+  height: auto;
+}
+.prose-dsb--builder hr {
+  margin: 2em 0;
+  border-color: var(--color-border-custom, #e5e5e5);
+}

@@ -703,7 +703,7 @@
 
     const focusables = () =>
       Array.from(chart.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(
-        (n) => !n.disabled && !n.closest("[hidden]") && n.getClientRects().length > 0
+        (n) => n.tabIndex >= 0 && !n.disabled && !n.closest("[hidden]") && n.getClientRects().length > 0
       );
 
     const onKey = (e) => {

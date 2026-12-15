@@ -27,6 +27,12 @@ function dsb_is_own_template(): bool {
 	if ( '' !== dsb_routed_view() || is_front_page() || is_404() ) {
 		return true;
 	}
+	// About and contact on the theme's templates, and builder text pages shown
+	// as the theme's prose (inc/area-pages.php): the builder's files are not
+	// used there.
+	if ( function_exists( 'dsb_native_page' ) && ( '' !== dsb_native_page() || 'text' === dsb_page_kind() ) ) {
+		return true;
+	}
 	return function_exists( 'is_woocommerce' ) && ( is_product() || is_product_taxonomy() || is_shop() );
 }
 

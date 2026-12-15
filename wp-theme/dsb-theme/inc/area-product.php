@@ -701,8 +701,9 @@ function dsb_pdp_fill_lead_slot_html( string $template, string $lead ): string {
 }
 
 /**
- * <title>, description and Open Graph as generateMetadata() writes them —
- * only when no SEO plugin does it already (AIOSEO runs on the shop).
+ * Description, Open Graph and the Twitter card as generateMetadata() has
+ * Next.js write them — only when no SEO plugin does it already (AIOSEO runs
+ * on the shop). The <title> itself is dsb_set_title()'s.
  */
 function dsb_pdp_head_meta( array $product ): void {
 	if ( defined( 'AIOSEO_VERSION' ) || defined( 'WPSEO_VERSION' ) || defined( 'RANK_MATH_VERSION' ) ) {
@@ -715,11 +716,18 @@ function dsb_pdp_head_meta( array $product ): void {
 			$free  = dsb_c( 'commerce.free_shipping' ) ? dsb_copy( 'free_shipping' ) . ' en ' : '';
 			$desc  = $name . ' bij DripStoreBro. ' . dsb_copy( 'ship_today' ) . ' ' . $free . dsb_copy( 'returns' ) . '.';
 			$image = (string) ( $product['images'][0]['src'] ?? '' );
+			$title = $name . ' — DripStoreBro';
 			printf( '<meta name="description" content="%s">' . "\n", esc_attr( $desc ) );
-			printf( '<meta property="og:title" content="%s">' . "\n", esc_attr( $name . ' — DripStoreBro' ) );
+			printf( '<meta property="og:title" content="%s">' . "\n", esc_attr( $title ) );
 			printf( '<meta property="og:description" content="%s">' . "\n", esc_attr( $desc ) );
 			if ( '' !== $image ) {
 				printf( '<meta property="og:image" content="%s">' . "\n", esc_url( $image ) );
+			}
+			printf( '<meta name="twitter:card" content="%s">' . "\n", '' !== $image ? 'summary_large_image' : 'summary' );
+			printf( '<meta name="twitter:title" content="%s">' . "\n", esc_attr( $title ) );
+			printf( '<meta name="twitter:description" content="%s">' . "\n", esc_attr( $desc ) );
+			if ( '' !== $image ) {
+				printf( '<meta name="twitter:image" content="%s">' . "\n", esc_url( $image ) );
 			}
 		},
 		2
