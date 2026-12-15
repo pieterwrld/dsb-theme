@@ -596,6 +596,13 @@ function dsb_ext( array $product ): ?array {
  * 'lead_time'].
  */
 function dsb_size_options( array $product, array $variations, ?array $ladder = null ): array {
+	/* A simple product is sold as one item: there is no variation to carry a
+	   size into the cart, whatever attribute terms it lists. The demo built a
+	   ladder from such terms and showed an in-stock hat as sold out in every
+	   size; the shop says it is in stock, so it is sold as one item. */
+	if ( 'simple' === ( $product['type'] ?? '' ) ) {
+		return array();
+	}
 	$ext = dsb_ext( $product );
 	$out = array();
 	if ( $ext && $ext['variations'] ) {
