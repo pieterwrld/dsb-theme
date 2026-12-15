@@ -37,9 +37,9 @@ Shared files — **do not edit** (ask the lead in your report if something is mi
 | home | `inc/area-home.php` (`dsb_home_*`, plus the shared sections below) | `views/home.php`, `parts/home/*`, `parts/sections/*` | `assets/js/home.js`, `assets/js/sections.js` (shared sections; loads on home and product pages) | `wp-theme/src/home.css` |
 | collection | `inc/area-collection.php` (`dsb_col_*`) | `views/collection.php`, `views/brands.php`, `parts/collection/*` | `assets/js/collection.js` | `wp-theme/src/collection.css` |
 | product | `inc/area-product.php` (`dsb_pdp_*`) | `views/product.php`, `parts/product/*` | `assets/js/product.js` | `wp-theme/src/product.css` |
-| cart | `inc/area-cart.php` (`dsb_cart_*`) | `parts/cart-drawer.php`, `parts/whatsapp-widget.php`, `woocommerce/*` overrides | `assets/js/cart.js`, `assets/js/whatsapp.js` | `wp-theme/src/cart.css`, `wp-theme/src/checkout.css` |
+| cart | `inc/area-cart.php` (`dsb_cart_*`) | `parts/cart-drawer.php`, `parts/whatsapp-widget.php`; WooCommerce's own templates (no overrides), shown by `page.php` | `assets/js/cart.js`, `assets/js/whatsapp.js` | `wp-theme/src/cart.css`, `wp-theme/src/checkout.css` |
 
-`inc/area-*.php` load automatically. `assets/js/<area>.js` is enqueued (deferred) only where the area renders — see `dsb_page_areas()` in `inc/setup.php`: core, header, cart, whatsapp everywhere; home on the front page; sections on the front page and product pages; collection on collection/brand/brands pages; product on product pages.
+`inc/area-*.php` load automatically. `assets/js/<area>.js` is enqueued (deferred) only where the area renders — see `dsb_page_areas()` in `inc/setup.php`: core, header, cart, whatsapp everywhere; home on the front page; sections on the front page, product pages and the native about/contact pages (`inc/area-pages.php`); collection on collection/brand/brands pages; product on product pages.
 
 ### Shared sections (built by the home area, used by product and collection)
 
