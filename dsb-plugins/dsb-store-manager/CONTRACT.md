@@ -1,0 +1,155 @@
+# DSB Store Manager — contract between the plugin and the storefront
+
+The storefront (Next.js, `src/`) and this plugin read the same defaults:
+`config/defaults.json`. The plugin stores the owner's edits per top-level key
+("area") in `wp_options` as `dsb_sm_<area>` and serves the merged result.
+The storefront fetches it and falls back to the very same file when the plugin
+is not installed. Never type a commercial fact (cutoff, days, prices, phone
+number) into a component or a PHP view: read it from settings.
+
+## Shared value shapes
+
+**Image** — every image field, everywhere:
+
+```json
+{ "id": 123, "url": "https://…/img.jpg", "width": 2400, "height": 1350,
+  "alt": "…", "focal_x": 50, "focal_y": 40, "srcset": "… 768w, … 1600w" }
+```
+
+`id` is a Media Library attachment ID. `id: 0` means "no attachment": the
+storefront then uses `url` as-is (a path such as `/media/hero/x.webp` is a file
+in the storefront's `public/`), or treats an empty `url` as "use the automatic
+fallback" (usually a product photo). `focal_x`/`focal_y` are percentages
+(0–100) and become `object-position`. `srcset` is only present when resolved
+from an attachment.
+
+**Link**:
+
+```json
+{ "type": "category" | "brand" | "collection" | "page" | "url" | "brands" | "none",
+  "value": "slug, page ID or URL", "url": "resolved absolute URL (page/url only)" }
+```
+
+Storefront routes: `category` → `/collectie/<slug>` (WooCommerce
+`product_cat`), `collection` → `/collectie/<slug>` (a collection defined in the
+plugin; wins over a category with the same slug), `brand` → `/merk/<slug>`
+(WooCommerce `product_brand`), `brands` → the brands menu, `page`/`url` → `url`.
+A `url` must be `https://…`, `http://…` or a root-relative `/…` path; anything
+else is rejected on save.
+
+**Templates**: commercial sentences may contain placeholders, filled by both
+sides with the same rules: `{cutoff}` "17:30", `{delivery_min}` 1,
+`{delivery_max}` 2, `{delivery_range}` "1–2" (or "1" when equal),
+`{return_days}` 14, `{customers}` "6.500+", `{email}`, `{payment_methods}`
+"iDEAL en Wero", `{lead_time}` "7–10 werkdagen" (pre-order only). Markdown-style
+links `[label](page:returns)` / `[label](https://…)` are allowed in FAQ answers;
+`page:<key>` resolves against `pages`.
+
+## Public REST API (read-only, no auth)
+
+Namespace `dsb/v1`. Every route is `GET`, has `permission_callback =>
+'__return_true'`, and returns only public data. There are no public write
+routes. Never return cost prices, margins, minimum prices, customer data,
+secrets, the revalidation URL/secret, or the log.
+
+- `GET /wp-json/dsb/v1/storefront` — the full public settings object: the shape
+  of `defaults.json` with every image resolved (`url`, `width`, `height`,
+  `srcset`, `alt`) and every link of type `page`/`url` carrying `url`. Plus
+  `"updated_at": <unix>` and `"plugin_version"`. Cached in a transient that is
+  flushed on every save. `Cache-Control: public, max-age=60`.
+- `GET /wp-json/dsb/v1/reviews?type=store|product|all&product=<id>&limit=<n>` —
+  published reviews with publication consent only:
+  `{ id, type, name, rating|null, text, date (Y-m-d)|null, verified (bool),
+  photo: Image|null, product: { id, name, slug }|null }`.
+
+## Store API extension (WooCommerce Store API, namespace `dsb`)
+
+Registered with `woocommerce_store_api_register_endpoint_data` on the product
+schema, so it appears on `/wc/store/v1/products` and `/products/<id>` as
+`extensions.dsb`:
+
+```json
+{
+  "preorders": true,
+  "lead_time": { "min": 7, "max": 10 } | null,
+  "variations": [
+    { "id": 15257, "size": "39", "status": "in_stock" | "preorder" | "sold_out",
+      "stock": 1 | null, "lead_time": { "min": 7, "max": 10 } | null,
+      "blocked": "sale" | "no_lead_time" | "disabled" | null }
+  ],
+  "reference_price": 24995 | null,
+  "campaign": { "id": 3, "name": "…", "ends_at": "2026-12-31T23:59:00+01:00" } | null
+}
+```
+
+- `variations` lists **every** published variation, sold-out ones included, so
+  the storefront can show exactly the sizes that exist. Attribute terms without
+  a variation are not sizes.
+- `stock` is only given when stock is managed and at or below 5; otherwise null.
+- `reference_price` (minor units) is the lowest price of the last 30 days
+  before the current reduction (EU price indication rule). The storefront shows
+  it as the struck-through price when present.
+- Without the plugin the storefront assumes: in-stock variations are orderable,
+  nothing is a pre-order.
+
+## Pre-order eligibility (one function, enforced server-side)
+
+A variation may be bought as a pre-order only when **all** hold:
+
+1. the product has "Pre-orders toestaan voor dit product" on;
+2. the variation has "Pre-order toestaan voor deze maat" on;
+3. the variation is out of stock;
+4. no sale price is active on that variation (scheduled sale prices and active
+   campaigns count) — the setting itself is kept and works again afterwards;
+5. the variation is published and purchasable;
+6. a lead time is set (variation → product → shop default).
+
+Checked at add-to-cart (classic and Store API), cart updates, checkout and
+order creation. WooCommerce's own backorder setting can never open a sold-out
+variation on its own while this plugin is active.
+
+## Revalidation webhook (plugin → storefront)
+
+On every change that the storefront shows (settings, reviews, campaigns
+starting or ending, pre-order flags) the plugin sends, non-blocking:
+
+```
+POST <storefront_url>/api/revalidate
+x-dsb-secret: <secret>
+{"tags": ["dsb-config"] | ["dsb-reviews"] | ["products"]}
+```
+
+URL and secret live in the option `dsb_sm_revalidate` (admin-only, not
+autoloaded, never in a REST response). The storefront compares the header with
+the server-side environment variable `DSB_REVALIDATE_SECRET` and answers 503
+when that is not configured.
+
+## Plugin layout
+
+```
+dsb-store-manager.php        bootstrap, loads core then every includes/modules/*.php
+config/defaults.json         shared defaults (also read by the storefront)
+includes/core/               settings, log, installer, admin shell, UI kit, helpers
+includes/modules/            one file per module; each registers itself on load
+assets/admin.css, admin.js   the admin UI kit (no build step, no jQuery needed)
+tests/                       local WordPress + WooCommerce sandbox and checks
+uninstall.php                keeps all data unless the owner opted in
+```
+
+Modules register through the core API (call these at file load):
+
+- `DSB_SM_Admin::register_page( $slug, $callable )` — page renderer for one of
+  the fixed menu slugs: `dsb-sm` (Dashboard), `dsb-sm-homepage`,
+  `dsb-sm-navigation`, `dsb-sm-collections`, `dsb-sm-preorders`,
+  `dsb-sm-sales`, `dsb-sm-reviews`, `dsb-sm-media`, `dsb-sm-settings`.
+- `DSB_SM_Admin::register_saver( $form, $callable )` — sanitises a posted
+  settings form; returns `[ area => value, … ]` or a `WP_Error`.
+- `DSB_SM_Installer::register_schema( $key, $version, $callable )` — returns
+  `CREATE TABLE` SQL for dbDelta; `($prefix, $charset_collate)`.
+- `DSB_SM_Log::add( $type, $message, $context = [], $object_id = 0 )`.
+- Actions: `dsb_sm_loaded`, `dsb_sm_settings_saved( $area, $new, $old )`,
+  `dsb_sm_storefront_changed( array $tags )`.
+
+Capabilities: every admin page and mutation requires `manage_woocommerce`.
+Price changes that go below a protected floor additionally require
+`manage_options` and an explicit confirmation.
