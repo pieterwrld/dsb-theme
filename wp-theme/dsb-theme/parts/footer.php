@@ -7,15 +7,18 @@
  * Payment marks show only the methods configured under Winkelinstellingen;
  * they must match what the checkout actually offers.
  *
- * The newsletter form is the storefront's as it stands: no list behind it and
- * no handler — submitting it reloads the page, as on the storefront. Wire it
- * to a mailing service before promising anyone a mail.
+ * The newsletter strip posts to the shop's Mailchimp for WP form, the one the
+ * old footer used, with MC4WP's own anti-spam fields; MC4WP handles the
+ * sign-up and its messages show under the field. Without MC4WP or a published
+ * form the strip is left out: no form with nothing behind it.
  */
 
 defined( 'ABSPATH' ) || exit;
 
 $dsb_email   = (string) dsb_c( 'contact.email', '' );
 $dsb_carrier = (string) dsb_c( 'commerce.carrier', '' );
+$dsb_nl_form = dsb_newsletter_form_id();
+$dsb_nl_done = dsb_newsletter_result( $dsb_nl_form );
 $dsb_social  = 'grid h-9 w-9 place-items-center rounded-full border border-white/15 text-white/70 transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-white';
 ?>
 <footer class="noise relative overflow-hidden bg-[#0a0a0a] pt-20">
@@ -53,19 +56,34 @@ $dsb_social  = 'grid h-9 w-9 place-items-center rounded-full border border-white
 			<?php endforeach; ?>
 		</div>
 
-		<div class="mt-14 flex flex-col gap-5 rounded-[18px] border border-white/10 bg-white/[0.03] px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
-			<div>
-				<p class="text-[14px] font-bold uppercase tracking-[0.04em] text-white">Mis geen enkele drop</p>
-				<p class="mt-1 text-[12.5px] text-white/45">
-					Ontvang als eerste onze nieuwste releases, restocks en exclusieve
-					aanbiedingen.
-				</p>
+		<?php if ( $dsb_nl_form ) : ?>
+			<div id="dsb-newsletter" class="mt-14 flex scroll-mt-28 flex-col gap-5 rounded-[18px] border border-white/10 bg-white/[0.03] px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
+				<div>
+					<p class="text-[14px] font-bold uppercase tracking-[0.04em] text-white">Mis geen enkele drop</p>
+					<p class="mt-1 text-[12.5px] text-white/45">
+						Ontvang als eerste onze nieuwste releases, restocks en exclusieve
+						aanbiedingen.
+					</p>
+				</div>
+				<div class="w-full md:w-auto">
+					<?php if ( ! $dsb_nl_done || ! $dsb_nl_done['ok'] ) : ?>
+						<form method="post" action="#dsb-newsletter" class="flex w-full gap-2 md:w-auto">
+							<input type="hidden" name="_mc4wp_form_id" value="<?php echo (int) $dsb_nl_form; ?>">
+							<input type="hidden" name="_mc4wp_form_element_id" value="dsb-newsletter">
+							<input type="hidden" name="_mc4wp_timestamp" value="<?php echo (int) time(); ?>">
+							<label hidden>Laat dit veld leeg <input type="text" name="_mc4wp_honeypot" value="" tabindex="-1" autocomplete="off"></label>
+							<input type="email" name="EMAIL" required autocomplete="email" placeholder="jouw@email.nl" aria-label="E-mailadres" class="min-w-0 flex-1 rounded-full border border-white/15 bg-white/[0.06] px-4 py-3 text-[13px] text-white placeholder:text-white/35 focus:border-[var(--color-accent)] focus:outline-none md:w-64">
+							<button type="submit" class="accent-fill shrink-0 rounded-full px-5 py-3 text-[11.5px] font-bold uppercase tracking-[0.1em] transition-colors hover:bg-[var(--color-accent-deep)]">Aanmelden</button>
+						</form>
+					<?php endif; ?>
+					<?php if ( $dsb_nl_done ) : ?>
+						<div class="<?php echo $dsb_nl_done['ok'] ? '' : 'mt-3 '; ?>text-[12.5px] leading-snug text-white/80 md:max-w-[22rem] [&_a]:underline [&_p]:m-0 [&_.mc4wp-alert]:flex [&_.mc4wp-alert]:items-start [&_.mc4wp-alert]:gap-2 [&_.mc4wp-alert]:before:mt-[5px] [&_.mc4wp-alert]:before:h-2 [&_.mc4wp-alert]:before:w-2 [&_.mc4wp-alert]:before:shrink-0 [&_.mc4wp-alert]:before:rounded-full [&_.mc4wp-alert]:before:bg-[#f87171] [&_.mc4wp-success]:before:bg-[#4ade80]">
+							<?php echo wp_kses_post( $dsb_nl_done['html'] ); ?>
+						</div>
+					<?php endif; ?>
+				</div>
 			</div>
-			<form class="flex w-full gap-2 md:w-auto">
-				<input type="email" required placeholder="jouw@email.nl" aria-label="E-mailadres" class="min-w-0 flex-1 rounded-full border border-white/15 bg-white/[0.06] px-4 py-3 text-[13px] text-white placeholder:text-white/35 focus:border-[var(--color-accent)] focus:outline-none md:w-64">
-				<button type="submit" class="accent-fill shrink-0 rounded-full px-5 py-3 text-[11.5px] font-bold uppercase tracking-[0.1em] transition-colors hover:bg-[var(--color-accent-deep)]">Aanmelden</button>
-			</form>
-		</div>
+		<?php endif; ?>
 
 		<?php /* Payment and carrier: the real marks, and only the ones this shop actually uses. White chips so full-colour logos read on ink. */ ?>
 		<div class="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 border-t border-white/[0.07] pt-8">

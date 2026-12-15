@@ -398,6 +398,63 @@ function dsb_nav_footer_columns(): array {
 	);
 }
 
+/**
+ * The Mailchimp for WP form the footer's newsletter strip posts to, or 0 when
+ * there is none: then the strip is left out instead of showing a form with no
+ * list behind it. The shop's old footer posted to MC4WP as well, so sign-ups
+ * keep reaching the same list after the theme switch. By default the oldest
+ * published form; the dsb_newsletter_form_id filter picks another.
+ */
+function dsb_newsletter_form_id(): int {
+	static $id = null;
+	if ( null !== $id ) {
+		return $id;
+	}
+	$id = 0;
+	if ( ! function_exists( 'mc4wp_get_form' ) || ! function_exists( 'mc4wp_get_forms' ) ) {
+		return $id;
+	}
+	$wanted = (int) apply_filters( 'dsb_newsletter_form_id', 0 );
+	try {
+		if ( $wanted <= 0 ) {
+			$forms  = mc4wp_get_forms(
+				array(
+					'posts_per_page' => 1,
+					'orderby'        => 'ID',
+					'order'          => 'ASC',
+				)
+			);
+			$wanted = $forms ? (int) $forms[0]->ID : 0;
+		}
+		if ( $wanted > 0 ) {
+			$form = mc4wp_get_form( $wanted );
+			$id   = 'publish' === $form->status ? (int) $form->ID : 0;
+		}
+	} catch ( Exception $e ) {
+		$id = 0;
+	}
+	return $id;
+}
+
+/**
+ * What MC4WP answered to this request's submission of the footer form: null
+ * when the form was not submitted, else success or not and the notice HTML
+ * (the messages the owner set in MC4WP, which may hold links).
+ */
+function dsb_newsletter_result( int $form_id ): ?array {
+	if ( $form_id <= 0 || ! function_exists( 'mc4wp_get_submitted_form' ) ) {
+		return null;
+	}
+	$form = mc4wp_get_submitted_form();
+	if ( ! $form || (int) $form->ID !== $form_id ) {
+		return null;
+	}
+	return array(
+		'ok'   => ! $form->has_errors(),
+		'html' => (string) $form->get_response_html(),
+	);
+}
+
 /* ------------------------------------------------------------------------
  * Small pieces of markup
  * --------------------------------------------------------------------- */
