@@ -154,7 +154,7 @@ function dsb_set_title( string $title ): void {
 add_filter(
 	'pre_get_document_title',
 	static function ( $title ) {
-		return ! empty( $GLOBALS['dsb_doc_title'] ) ? $GLOBALS['dsb_doc_title'] . ' — DripStoreBro' : $title;
+		return ! empty( $GLOBALS['dsb_doc_title'] ) ? $GLOBALS['dsb_doc_title'] . ' | DripStoreBro' : $title;
 	},
 	20
 );

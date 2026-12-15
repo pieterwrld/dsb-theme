@@ -128,7 +128,7 @@ add_filter(
 add_filter(
 	'aioseo_title',
 	static function ( $title ) {
-		return ( dsb_routed_view() && ! empty( $GLOBALS['dsb_doc_title'] ) ) ? $GLOBALS['dsb_doc_title'] . ' — DripStoreBro' : $title;
+		return ( dsb_routed_view() && ! empty( $GLOBALS['dsb_doc_title'] ) ) ? $GLOBALS['dsb_doc_title'] . ' | DripStoreBro' : $title;
 	}
 );
 
