@@ -5,7 +5,8 @@
  * cannot drift. The first answer is open; sections.js keeps one open at a
  * time and opens /#faq-<id> on arrival (the footer links there).
  *
- * Called through dsb_faq(): $args = items (id, q, a), title, text.
+ * Called through dsb_faq(): $args = items (id, q, a), title, text, contact
+ * (false leaves out the "Neem contact op" button, as on the contact page).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -22,7 +23,9 @@ $dsb_first = array_shift( $dsb_words );
 				<?php if ( '' !== $args['text'] ) : ?>
 					<p class="mt-5 max-w-xs text-[14.5px] leading-relaxed text-[var(--color-muted)]"><?php echo esc_html( $args['text'] ); ?></p>
 				<?php endif; ?>
-				<a href="<?php echo esc_url( (string) dsb_c( 'pages.contact', '' ) ); ?>" class="btn btn--flat btn-outline-dark mt-8">Neem contact op</a>
+				<?php if ( ! empty( $args['contact'] ) ) : ?>
+					<a href="<?php echo esc_url( (string) dsb_c( 'pages.contact', '' ) ); ?>" class="btn btn--flat btn-outline-dark mt-8">Neem contact op</a>
+				<?php endif; ?>
 			</div>
 
 			<div class="reveal-quiet space-y-2.5" style="--reveal-delay:120ms" data-faq>

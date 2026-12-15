@@ -58,35 +58,48 @@ function dsb_native_page(): string {
 	return $kind;
 }
 
+/** The decoded page builder layout of a page, or null when it was not built with it. */
+function dsb_builder_data( int $post_id ): ?array {
+	static $cache = array();
+	if ( array_key_exists( $post_id, $cache ) ) {
+		return $cache[ $post_id ];
+	}
+	$data = null;
+	if ( $post_id > 0 && 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+		$raw  = get_post_meta( $post_id, '_elementor_data', true );
+		$data = is_array( $raw ) ? $raw : json_decode( (string) $raw, true );
+		if ( ! is_array( $data ) ) {
+			$data = json_decode( wp_unslash( (string) $raw ), true );
+		}
+	}
+	$cache[ $post_id ] = is_array( $data ) ? $data : null;
+	return $cache[ $post_id ];
+}
+
+/** Every widget in a builder layout, in reading order. */
+function dsb_builder_walk( array $elements ): array {
+	$widgets = array();
+	foreach ( $elements as $el ) {
+		if ( ! is_array( $el ) ) {
+			continue;
+		}
+		if ( 'widget' === ( $el['elType'] ?? '' ) ) {
+			$widgets[] = $el;
+		}
+		if ( ! empty( $el['elements'] ) && is_array( $el['elements'] ) ) {
+			array_push( $widgets, ...dsb_builder_walk( $el['elements'] ) );
+		}
+	}
+	return $widgets;
+}
+
 /** The widget types of a page built with the page builder, or null when it was not. */
 function dsb_builder_widgets( int $post_id ): ?array {
-	if ( $post_id <= 0 || 'builder' !== get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+	$data = dsb_builder_data( $post_id );
+	if ( null === $data ) {
 		return null;
 	}
-	$raw  = get_post_meta( $post_id, '_elementor_data', true );
-	$data = is_array( $raw ) ? $raw : json_decode( (string) $raw, true );
-	if ( ! is_array( $data ) ) {
-		$data = json_decode( wp_unslash( (string) $raw ), true );
-	}
-	if ( ! is_array( $data ) ) {
-		return null;
-	}
-	$types = array();
-	$walk  = static function ( array $elements ) use ( &$walk, &$types ): void {
-		foreach ( $elements as $el ) {
-			if ( ! is_array( $el ) ) {
-				continue;
-			}
-			if ( 'widget' === ( $el['elType'] ?? '' ) ) {
-				$types[] = (string) ( $el['widgetType'] ?? '' );
-			}
-			if ( ! empty( $el['elements'] ) && is_array( $el['elements'] ) ) {
-				$walk( $el['elements'] );
-			}
-		}
-	};
-	$walk( $data );
-	return array_values( array_unique( $types ) );
+	return array_values( array_unique( array_map( static fn( array $w ): string => (string) ( $w['widgetType'] ?? '' ), dsb_builder_walk( $data ) ) ) );
 }
 
 /**
@@ -127,24 +140,53 @@ function dsb_wc_page_html(): string {
 	return '' === $code ? '' : do_shortcode( $code );
 }
 
-/** A builder text page's content, without a first heading that repeats the page title. */
+/**
+ * A builder text page's text, read from its layout: the headings and text
+ * blocks in the theme's prose, without the builder's markup, files or fonts,
+ * and without a first heading that repeats the page title.
+ */
 function dsb_text_page_html(): string {
-	ob_start();
-	the_content();
-	$html  = (string) ob_get_clean();
-	$title = trim( wp_strip_all_tags( get_the_title() ) );
-	if ( '' === $title ) {
-		return $html;
+	$data  = dsb_builder_data( (int) get_queried_object_id() );
+	$title = html_entity_decode( trim( wp_strip_all_tags( get_the_title() ) ), ENT_QUOTES );
+	$html  = '';
+	$first = true;
+	foreach ( dsb_builder_walk( (array) $data ) as $w ) {
+		$set  = (array) ( $w['settings'] ?? array() );
+		$type = (string) ( $w['widgetType'] ?? '' );
+		if ( 'heading' === $type ) {
+			$text  = (string) ( $set['title'] ?? '' );
+			$plain = trim( html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES ) );
+			if ( '' === $plain ) {
+				continue;
+			}
+			// The page's title is its h1 already: a first heading that repeats it goes.
+			$repeat = $first && 0 === strcasecmp( $plain, $title );
+			$first  = false;
+			if ( $repeat ) {
+				continue;
+			}
+			$tag   = preg_match( '/^h[2-6]$/', (string) ( $set['header_size'] ?? '' ) ) ? (string) $set['header_size'] : 'h2';
+			$inner = wp_kses_post( $text );
+			$url   = (string) ( $set['link']['url'] ?? '' );
+			if ( '' !== $url ) {
+				$inner = '<a href="' . esc_url( $url ) . '">' . $inner . '</a>';
+			}
+			$html .= '<' . $tag . '>' . $inner . '</' . $tag . ">\n";
+		} elseif ( 'text-editor' === $type ) {
+			$text = (string) ( $set['editor'] ?? '' );
+			if ( '' === trim( wp_strip_all_tags( $text ) ) ) {
+				continue;
+			}
+			if ( ! preg_match( '#<(p|ul|ol|h[1-6]|table|blockquote|div)\b#i', $text ) ) {
+				$text = wpautop( $text );
+			}
+			// As the builder's text widget prints it, without the builder's wrappers.
+			$html .= wptexturize( do_shortcode( shortcode_unautop( $text ) ) ) . "\n";
+		} elseif ( 'divider' === $type ) {
+			$html .= "<hr>\n";
+		}
 	}
-	return (string) preg_replace_callback(
-		'#<h([1-6])\b[^>]*>(.*?)</h\1>#is',
-		static function ( array $m ) use ( $title ): string {
-			$text = trim( html_entity_decode( wp_strip_all_tags( $m[2] ), ENT_QUOTES ) );
-			return 0 === strcasecmp( $text, html_entity_decode( $title, ENT_QUOTES ) ) ? '' : $m[0];
-		},
-		$html,
-		1
-	);
+	return $html;
 }
 
 // About and contact use the theme's own templates, whatever page template or

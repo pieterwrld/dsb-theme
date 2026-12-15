@@ -799,9 +799,10 @@ function dsb_faq( array $a = array() ): void {
 		'parts/sections/faq',
 		null,
 		array(
-			'items' => $items,
-			'title' => (string) ( $a['title'] ?? dsb_c( 'faq.title', '' ) ),
-			'text'  => (string) ( $a['text'] ?? dsb_c( 'faq.text', '' ) ),
+			'items'   => $items,
+			'title'   => (string) ( $a['title'] ?? dsb_c( 'faq.title', '' ) ),
+			'text'    => (string) ( $a['text'] ?? dsb_c( 'faq.text', '' ) ),
+			'contact' => (bool) ( $a['contact'] ?? true ),
 		)
 	);
 }

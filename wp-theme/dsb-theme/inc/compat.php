@@ -36,8 +36,8 @@ function dsb_is_own_template(): bool {
 	return function_exists( 'is_woocommerce' ) && ( is_product() || is_product_taxonomy() || is_shop() );
 }
 
-/** Plugin folders whose front-end files serve only their own markup. */
-const DSB_FOREIGN_UI_PLUGINS = array(
+/** The page builder and its add-ons: their front-end files serve builder markup only. */
+const DSB_BUILDER_PLUGINS = array(
 	'elementor',
 	'elementor-pro',
 	'elementskit-lite',
@@ -47,6 +47,10 @@ const DSB_FOREIGN_UI_PLUGINS = array(
 	'qi-addons-for-elementor',
 	'gutenkit-blocks-addon',
 	'ecomus-addons',
+);
+
+/** Other plugin folders whose front-end files serve only their own markup. */
+const DSB_FOREIGN_UI_PLUGINS = array(
 	'menu-image',
 	'astra-sites',
 	'contact-form-7',
@@ -85,20 +89,31 @@ const DSB_FOREIGN_WC_HANDLES = array(
 
 /** Dequeues every queued script and style a foreign UI plugin registered. */
 function dsb_compat_dequeue_foreign(): void {
-	$own   = dsb_is_own_template();
-	$regex = '#/wp-content/plugins/(' . implode( '|', array_map( 'preg_quote', DSB_FOREIGN_UI_PLUGINS ) ) . ')/#';
+	$own = dsb_is_own_template();
+	// A cart, checkout or account page made with the page builder shows only
+	// WooCommerce's own markup (inc/area-pages.php): the builder's files go,
+	// every other plugin's stay, payment and discount plugins included.
+	$builder_wc = ! $own && function_exists( 'dsb_page_kind' ) && 'wc' === dsb_page_kind();
+	$plugins    = $own ? array_merge( DSB_BUILDER_PLUGINS, DSB_FOREIGN_UI_PLUGINS ) : ( $builder_wc ? DSB_BUILDER_PLUGINS : array() );
+	// The builder's generated files (uploads/elementor) and its web fonts go with it.
+	$regex      = $plugins ? '#/wp-content/(plugins/(' . implode( '|', array_map( 'preg_quote', $plugins ) ) . ')|uploads/elementor)/#' : '';
 	foreach ( array( wp_scripts(), wp_styles() ) as $deps ) {
 		foreach ( (array) $deps->queue as $handle ) {
 			$src = isset( $deps->registered[ $handle ] ) ? (string) $deps->registered[ $handle ]->src : '';
 			// The chat plugin's button duplicates the theme's: gone on every page.
 			$chat = 0 === strpos( $handle, 'qlwapp' ) || false !== strpos( $src, '/plugins/wp-whatsapp-chat/' );
-			if ( $chat || ( $own && ( preg_match( $regex, $src ) || in_array( $handle, DSB_FOREIGN_WC_HANDLES, true ) ) ) ) {
+			$builder = '' !== $regex && ( preg_match( $regex, $src ) || 0 === strpos( $handle, 'elementor-gf-' ) );
+			if ( $chat || $builder || ( $own && in_array( $handle, DSB_FOREIGN_WC_HANDLES, true ) ) ) {
 				$deps->dequeue( $handle );
 			}
 		}
 	}
 }
 add_action( 'wp_enqueue_scripts', 'dsb_compat_dequeue_foreign', PHP_INT_MAX );
+// The builder adds its web fonts from wp_head (7), after the queue above:
+// once more just before the head prints its styles and scripts.
+add_action( 'wp_print_styles', 'dsb_compat_dequeue_foreign', PHP_INT_MAX );
+add_action( 'wp_print_scripts', 'dsb_compat_dequeue_foreign', PHP_INT_MAX );
 // Some plugins enqueue while the page renders; catch those before the footer
 // prints. The chat plugin enqueues again from its own wp_footer callback (10),
 // so run once more just before the footer scripts print (20).
