@@ -72,6 +72,10 @@ previous copy is kept under `~/dsb-deploy/releases/`.
 - `switch` activates `dsb-theme`, removes the preview, flushes the object
   cache and purges LiteSpeed. The old theme (Ecomus) stays installed;
   Elementor and the other plugins stay active (plain pages may use them).
+- `install` (while the old theme is still active) records WooCommerce's
+  current image sizes in the `dsb_wc_image_sizes` option, and `dsb-theme`
+  reports exactly those. Without that, WooCommerce would regenerate every
+  product image after the switch and resize on the fly until done.
 - The theme writes no rewrite rules and changes no product, order or page.
   Widgets of the old theme come back when it is reactivated.
 - `inc/compat.php` keeps the page builder's and the WhatsApp chat plugin's

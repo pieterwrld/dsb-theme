@@ -30,6 +30,25 @@ add_action(
 	}
 );
 
+/*
+ * WooCommerce regenerates every product image in the background when a theme
+ * switch changes its image sizes, and resizes on the fly until it is done:
+ * slow first pages after the switch. The deploy script records the previous
+ * theme's sizes in dsb_wc_image_sizes (deploy/server.sh); reporting exactly
+ * those keeps every existing thumbnail in use. Without the record, WooCommerce
+ * decides as usual.
+ */
+foreach ( array( 'thumbnail', 'single', 'gallery_thumbnail' ) as $dsb_wc_size ) {
+	add_filter(
+		'woocommerce_get_image_size_' . $dsb_wc_size,
+		static function ( $size ) use ( $dsb_wc_size ) {
+			$kept = get_option( 'dsb_wc_image_sizes' );
+			$one  = is_array( $kept ) ? ( $kept[ $dsb_wc_size ] ?? null ) : null;
+			return ( is_array( $one ) && ! empty( $one['width'] ) ) ? $one : $size;
+		}
+	);
+}
+
 /** The theme's own asset URL with a cache-busting version from the file. */
 function dsb_asset( string $path ): string {
 	return get_theme_file_uri( 'assets/' . ltrim( $path, '/' ) );

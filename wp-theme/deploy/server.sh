@@ -41,6 +41,20 @@ purge_caches() {
 	if wpc litespeed-purge all >/dev/null 2>&1; then say "LiteSpeed cache purged"; else say "LiteSpeed purge not available — purge it in wp-admin"; fi
 }
 
+# WooCommerce regenerates every product image when a theme switch changes its
+# image sizes. Record the current theme's sizes once, while it is still the
+# active one; dsb-theme reports the same sizes (inc/setup.php), so nothing is
+# regenerated and every existing thumbnail stays in use.
+capture_wc_sizes() {
+	if [ "$(wpc option get stylesheet)" = "dsb-theme" ]; then return; fi
+	if wpc option get dsb_wc_image_sizes >/dev/null 2>&1; then
+		echo "  image sizes recorded earlier: $(wpc option get dsb_wc_image_sizes --format=json)"
+		return
+	fi
+	wpc eval 'if ( ! function_exists( "wc_get_image_size" ) ) { echo "WooCommerce not loaded: sizes not recorded"; return; } $s = array(); foreach ( array( "thumbnail", "single", "gallery_thumbnail" ) as $k ) { $s[ $k ] = wc_get_image_size( $k ); } add_option( "dsb_wc_image_sizes", $s, "", false ); echo "  image sizes recorded: ", wp_json_encode( $s );'
+	echo
+}
+
 cmd_check() {
 	say "PHP";        php -r 'echo PHP_VERSION, PHP_EOL;'
 	say "WordPress";  wpc core version
@@ -54,6 +68,8 @@ cmd_check() {
 	done
 	say "Active plugins"; wpc plugin list --status=active --fields=name,version --format=csv
 	say "Must-use plugins"; ls -1 "$MU" 2>/dev/null || echo "  (none)"
+	say "WooCommerce image sizes"
+	wpc eval 'if ( function_exists( "wc_get_image_size" ) ) { foreach ( array( "thumbnail", "single", "gallery_thumbnail" ) as $k ) { echo "  $k: ", wp_json_encode( wc_get_image_size( $k ) ), PHP_EOL; } }' 2>/dev/null || true
 	say "Disk";       df -h "$HOME" | tail -1; du -sh "$WP_ROOT/wp-content/themes" "$WP_ROOT/wp-content/plugins" 2>/dev/null
 	say "Database";   wpc db size --human-readable 2>/dev/null || true
 }
@@ -110,6 +126,7 @@ cmd_install() {
 	place "$src/dsb-plugins/dsb-store-manager" "$PLUGINS/dsb-store-manager" "$work"
 	cp "$src/wp-theme/deploy/dsb-preview.php" "$STATE/dsb-preview.php"
 	echo "$ref" > "$STATE/installed-ref"
+	capture_wc_sizes
 	wpc theme list --fields=name,status,version
 	say "Installed $ref (nothing activated). Previous copies, if any: $work"
 }
@@ -141,6 +158,7 @@ cmd_switch() {
 	[ -d "$THEMES/dsb-theme" ] || die "dsb-theme not installed"
 	echo "$s" > "$STATE/previous-theme"
 	say "Previous theme: $s (template $t) — kept installed"
+	capture_wc_sizes
 	wpc theme activate dsb-theme
 	rm -f "$MU/dsb-preview.php"
 	purge_caches
