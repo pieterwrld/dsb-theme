@@ -95,6 +95,7 @@ final class DSB_SM_Rest {
 	public static function storefront(): WP_REST_Response {
 		$response = new WP_REST_Response( self::payload(), 200 );
 		$response->header( 'Cache-Control', 'public, max-age=60' );
+		self::short_server_cache();
 		return $response;
 	}
 
@@ -109,7 +110,13 @@ final class DSB_SM_Rest {
 
 		$response = new WP_REST_Response( $items, 200 );
 		$response->header( 'Cache-Control', 'public, max-age=60' );
+		self::short_server_cache();
 		return $response;
+	}
+
+	/** A page cache in front (LiteSpeed) keeps these a minute, not its REST default. */
+	private static function short_server_cache(): void {
+		do_action( 'litespeed_control_set_ttl', 60 );
 	}
 }
 

@@ -43,6 +43,7 @@ $dsb_sale_href = dsb_link_href(
 			</button>
 			<span class="cart-busy" data-cart-busy hidden></span>
 		</header>
+		<p class="sr-only" role="status" aria-live="polite" data-cart-status></p>
 
 		<?php
 		/* The promise, in green: what shipping costs and how long is left to

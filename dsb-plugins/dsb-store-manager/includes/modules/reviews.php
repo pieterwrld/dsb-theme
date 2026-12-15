@@ -99,6 +99,9 @@ final class DSB_SM_Reviews {
 	public static function public_reviews( string $type, int $product, int $limit ): array {
 		$type  = in_array( $type, array( 'store', 'product', 'all' ), true ) ? $type : 'all';
 		$limit = max( 1, min( 100, $limit ) );
+		if ( $product > 0 && 'product' !== get_post_type( $product ) ) {
+			return array();
+		}
 		$key   = 'dsb_sm_reviews_' . md5( wp_json_encode( array( (int) get_option( self::VERSION, 1 ), $type, $product, $limit ) ) );
 
 		$cached = get_transient( $key );

@@ -474,6 +474,22 @@ function dsb_col_build( array $products, ?array $index, array $groups ): array {
 	);
 }
 
+/**
+ * The order of the first render ("Aanbevolen", no filter): what cannot be
+ * ordered — sold out, or no price — sinks, the rest keeps the shop's order.
+ *
+ * @return int[] Indexes into $items.
+ */
+function dsb_col_default_order( array $items ): array {
+	$order = array_keys( $items );
+	$can   = static fn( $it ) => 'in_stock' === $it['status'] || 'preorder' === $it['status'];
+	usort(
+		$order,
+		static fn( $a, $b ) => ( (int) $can( $items[ $b ] ) - (int) $can( $items[ $a ] ) ) ?: ( $items[ $a ]['rank'] <=> $items[ $b ]['rank'] )
+	);
+	return $order;
+}
+
 /* ------------------------------------------------------------------------
  * The first render — the same markup collection.js renders, with no
  * filter set, so nothing moves when the script takes over.
@@ -733,7 +749,7 @@ function dsb_col_brand_thumb( string $slug ): ?string {
 		)
 	);
 	$im   = $list[0]['images'][0] ?? null;
-	$url  = is_array( $im ) ? (string) ( ( $im['thumbnail'] ?? '' ) ?: ( $im['src'] ?? '' ) ) : '';
+	$url  = is_array( $im ) ? (string) ( $im['thumbnail'] ?? ( $im['src'] ?? '' ) ) : '';
 	return '' !== $url ? $url : null;
 }
 

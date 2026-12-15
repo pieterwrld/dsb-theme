@@ -25,6 +25,8 @@ function dsb_cache_version(): int {
 
 function dsb_flush_cache(): void {
 	update_option( 'dsb_theme_cache_v', dsb_cache_version() + 1, true );
+	// Pages that list products carry this LiteSpeed tag (see inc/compat.php).
+	do_action( 'litespeed_purge', 'dsb_catalog' );
 }
 
 /**
@@ -63,7 +65,9 @@ function dsb_api( string $route, array $params = array(), int $ttl = 600 ): arra
 		}
 		$response = rest_do_request( $request );
 		$code     = (int) $response->get_status();
-		$body     = rest_get_server()->response_to_data( $response, false );
+		// The same plain arrays a remote JSON response gives: in-process, the
+		// Store API hands back objects for some fields (prices, extensions…).
+		$body = json_decode( (string) wp_json_encode( rest_get_server()->response_to_data( $response, false ) ), true );
 		$headers  = $response->get_headers();
 		$pages    = (int) ( $headers['X-WP-TotalPages'] ?? 1 );
 	}
@@ -699,6 +703,7 @@ foreach ( array(
 	'created_product_brand',
 	'delete_product_brand',
 	'dsb_sm_settings_saved',
+	'dsb_sm_storefront_changed',
 	'comment_post',
 ) as $dsb_hook ) {
 	add_action( $dsb_hook, 'dsb_flush_cache_once' );

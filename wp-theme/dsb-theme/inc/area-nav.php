@@ -34,10 +34,12 @@ function dsb_nav_model(): array {
 		return $memo;
 	}
 	// The hrefs depend on the configuration, the site URL and the catalogue
-	// mode as well as on the catalogue, so all of them are in the key.
+	// mode as well as on the catalogue, so all of them are in the key (with
+	// the model's own revision, so a theme update never serves an old shape).
 	$key = 'dsb_nav_' . dsb_cache_version() . '_' . md5(
 		(string) wp_json_encode(
 			array(
+				2,
 				dsb_c( 'navigation', array() ),
 				dsb_c( 'collections', array() ),
 				home_url( '/' ),

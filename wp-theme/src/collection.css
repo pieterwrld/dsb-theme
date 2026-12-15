@@ -1,0 +1,21 @@
+/* Collection pages (views/collection.php, views/brands.php,
+   parts/collection/*, assets/js/collection.js): only what the storefront's
+   classes cannot say on WordPress. */
+
+/* A logged-in editor's admin bar is fixed above 600px wide: the sticky
+   toolbar and the filter drawer stop under it, as the header does
+   (header.css). At 600px and below the bar scrolls away with the page. */
+@media (min-width: 601px) {
+  body.admin-bar .col-bar {
+    top: calc(4rem + var(--dsb-admin-bar));
+  }
+  body.admin-bar .col-drawer {
+    top: var(--dsb-admin-bar);
+    height: calc(100dvh - var(--dsb-admin-bar));
+  }
+}
+@media (min-width: 48rem) {
+  body.admin-bar .col-bar {
+    top: calc(5rem + var(--dsb-admin-bar));
+  }
+}

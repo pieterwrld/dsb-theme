@@ -38,8 +38,8 @@ $dsb_client = array(
 <div class="shell py-7 md:py-10">
 	<div data-col-empty hidden></div>
 	<div class="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5 md:gap-y-11 lg:grid-cols-4" data-col-grid><?php
-	foreach ( $dsb_products as $dsb_i => $dsb_product ) {
-		echo dsb_col_card_html( $dsb_product, $dsb_items[ $dsb_i ], $dsb_i ); // phpcs:ignore WordPress.Security.EscapeOutput
+	foreach ( dsb_col_default_order( $dsb_items ) as $dsb_pos => $dsb_i ) {
+		echo dsb_col_card_html( $dsb_products[ $dsb_i ], $dsb_items[ $dsb_i ], $dsb_pos ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	?></div>
 	<div data-col-more><?php echo dsb_col_more_html( min( DSB_COL_PAGE, $dsb_total ), $dsb_total ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>

@@ -80,6 +80,6 @@ final class DSB_SM_Installer {
 			}
 		}
 
-		update_option( 'dsb_sm_db_version', self::schema_version(), false );
+		update_option( 'dsb_sm_db_version', self::schema_version(), true );
 	}
 }

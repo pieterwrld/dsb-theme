@@ -517,7 +517,8 @@ function dsb_home_fetch_reviews( array $params ): ?array {
 		}
 		$response = rest_do_request( $request );
 		$code     = (int) $response->get_status();
-		$body     = rest_get_server()->response_to_data( $response, false );
+		// Through JSON, as a remote shop would send it: nested objects become arrays.
+		$body = json_decode( (string) wp_json_encode( rest_get_server()->response_to_data( $response, false ) ), true );
 		if ( $code >= 200 && $code < 300 && is_array( $body ) && array_is_list( $body ) ) {
 			$list = $body;
 		}

@@ -131,3 +131,35 @@ add_filter(
 		return ( dsb_routed_view() && ! empty( $GLOBALS['dsb_doc_title'] ) ) ? $GLOBALS['dsb_doc_title'] . ' — DripStoreBro' : $title;
 	}
 );
+
+/*
+ * LiteSpeed caches public REST GETs (seven days on the live site). The Store
+ * API's cart answers with a per-visitor cart and nonce: served from a shared
+ * cache, every new visitor would get the same, soon expired, nonce and adding
+ * to the cart would fail. Cart and checkout routes are never cached.
+ */
+add_filter(
+	'rest_pre_dispatch',
+	static function ( $result, $server, $request ) {
+		if ( preg_match( '#^/wc/store(?:/v\d+)?/(?:cart|checkout|batch)#', (string) $request->get_route() ) ) {
+			do_action( 'litespeed_control_set_nocache', 'dsb: store api cart' );
+			if ( ! headers_sent() ) {
+				header( 'X-LiteSpeed-Cache-Control: no-cache' );
+			}
+		}
+		return $result;
+	},
+	10,
+	3
+);
+
+// Every page of the theme's own shows products, prices and stock: tag it, so
+// a catalogue change purges exactly these from LiteSpeed (dsb_flush_cache()).
+add_action(
+	'template_redirect',
+	static function () {
+		if ( dsb_is_own_template() ) {
+			do_action( 'litespeed_tag_add', 'dsb_catalog' );
+		}
+	}
+);

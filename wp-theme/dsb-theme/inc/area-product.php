@@ -519,8 +519,14 @@ function dsb_pdp_context( array $product ): array {
 			break;
 		}
 	}
-	$set   = dsb_pdp_choose_size_set( $slugs, $names );
-	$sizes = dsb_size_options( $product, $variations, isset( $set['sizes'] ) ? array_map( 'strval', (array) $set['sizes'] ) : null );
+	$set = dsb_pdp_choose_size_set( $slugs, $names );
+	/* A simple product is sold as one item: there is no variation to carry a
+	   size into the cart, whatever attribute terms it lists. The demo built a
+	   ladder from such terms and showed an in-stock hat as sold out in every
+	   size; the shop says it is in stock, so it is sold as one item here. */
+	$sizes = 'simple' === ( $product['type'] ?? '' )
+		? array()
+		: dsb_size_options( $product, $variations, isset( $set['sizes'] ) ? array_map( 'strval', (array) $set['sizes'] ) : null );
 
 	$plan    = dsb_pdp_delivery_plan();
 	$windows = array();
