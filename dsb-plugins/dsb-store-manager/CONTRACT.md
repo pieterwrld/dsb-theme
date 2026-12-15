@@ -92,6 +92,35 @@ schema, so it appears on `/wc/store/v1/products` and `/products/<id>` as
 - Without the plugin the storefront assumes: in-stock variations are orderable,
   nothing is a pre-order.
 
+Additive fields (added with the commerce module; nothing above changed):
+
+- `extensions.dsb.status` on every product: `"in_stock" | "preorder" |
+  "sold_out"`. For a variable product it is the best status of its sizes
+  (any size in stock → `in_stock`, else any pre-order size → `preorder`);
+  a simple product has its own status and `variations: []`.
+- Cart items (`/wc/store/v1/cart`, each `items[].extensions.dsb`):
+  `{ "preorder": bool, "lead_time": { "min": 7, "max": 10 } | null,
+  "label": "Pre-order · verwachte levertijd 7–10 werkdagen" | null }`
+  (`label` is `copy.preorder_cart` filled in).
+- The cart (`extensions.dsb` on the cart response):
+  `{ "has_preorder": bool, "mixed": bool, "notice": string | null }` —
+  `mixed` is true when stock lines and pre-order lines are together;
+  `notice` is the `copy.mixed_cart_*` sentence for
+  `commerce.preorder_mixed_cart` (together | separate | unset).
+- A pre-order line never lowers stock. The order line carries the visible meta
+  "Pre-order: Ja" and "Verwachte levertijd: …" plus hidden `_dsb_preorder`,
+  `_dsb_preorder_min`, `_dsb_preorder_max`; the order carries
+  `_dsb_has_preorder`, `_dsb_mixed` and `_dsb_preorder_policy`.
+- Refusals from the Store API use the codes `dsb_preorder_unavailable` (a
+  sold-out size that may not be pre-ordered: HTTP 400 at add-item; on a
+  pre-order line already in the cart that stopped qualifying — a sale started,
+  the switch went off — it is the line's entry in the cart's `errors` and the
+  checkout's 409), `dsb_preorder_sold_out` (a stock line whose size sold out
+  meanwhile) and `dsb_preorder_quantity` (more than the per-size maximum at
+  add-item), each with a Dutch message. The per-size maximum is also the
+  line's `quantity_limits.maximum`, so a quantity stepper stops there; an
+  update-item above it gets WooCommerce's own `invalid_quantity`.
+
 ## Pre-order eligibility (one function, enforced server-side)
 
 A variation may be bought as a pre-order only when **all** hold:
