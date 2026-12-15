@@ -187,9 +187,38 @@
   /** Area scripts call this after inserting rails (e.g. a filtered rail). */
   window.DSBUtil.initCarousels = (scope = document) => scope.querySelectorAll("[data-carousel]").forEach(initCarousel);
 
+  /* ---------------------------------------------------------------------- */
+  /* Admin bar                                                               */
+  /* ---------------------------------------------------------------------- */
+
+  /* At 600px and below WordPress lets a logged-in editor's admin bar scroll
+     away with the page. Fixed drawers start under whatever part of it is on
+     screen (--dsb-admin-bar-now, wp-base.css), so their close buttons are
+     never hidden behind it. Guests have no admin bar: nothing runs. */
+  function initAdminBar() {
+    const bar = document.getElementById("wpadminbar");
+    if (!bar) return;
+    const root = document.documentElement;
+    let queued = false;
+    const set = () => {
+      queued = false;
+      root.style.setProperty("--dsb-admin-bar-now", `${Math.max(0, Math.round(bar.getBoundingClientRect().bottom))}px`);
+    };
+    const schedule = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(set);
+      }
+    };
+    set();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+  }
+
   const boot = () => {
     initReveal();
     window.DSBUtil.initCarousels();
+    initAdminBar();
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

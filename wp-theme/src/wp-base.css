@@ -16,6 +16,19 @@ body.admin-bar {
   }
 }
 
+/* At 600px and below the admin bar scrolls away with the page, so a fixed
+   offset would leave a gap once scrolled. Full-height drawers start under the
+   part of it still on screen, which core.js keeps in --dsb-admin-bar-now. */
+@media (max-width: 600px) {
+  body.admin-bar .cart-root,
+  body.admin-bar .col-drawer {
+    top: var(--dsb-admin-bar-now, 0px);
+  }
+  body.admin-bar .col-drawer {
+    height: calc(100dvh - var(--dsb-admin-bar-now, 0px));
+  }
+}
+
 /* Owner-written page content (policy pages, about, contact). */
 .prose-dsb {
   font-size: 15px;
