@@ -726,6 +726,12 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.clamp-6 {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
 .shell {
   width: 100%;
@@ -1383,4 +1389,221 @@
   .sk::after {
     animation: none;
   }
+}
+
+/* ============================================================
+   CAMPAIGN HERO
+   A photograph, a two-line headline, six glass brand tiles.
+   ============================================================ */
+
+.hero-campaign {
+  --hero-from: #54182c;
+  --hero-to: #a54b65;
+  --hero-glint: #d49aaa;
+  /* The photograph band on a phone: tall enough for a figure, short
+     enough that the brand tiles start on the first screen. */
+  --hero-band: clamp(25rem, 64svh, 36rem);
+}
+
+.hero-photo {
+  object-position: var(--pos-m, 50% 0%);
+  animation: heroSettle 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (min-width: 1024px) {
+  .hero-photo {
+    object-position: var(--pos-d, 50% 50%);
+  }
+}
+@keyframes heroSettle {
+  from {
+    transform: scale(1.07);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Line two: wine with a single soft glint that crosses it, rests, and
+   crosses again. Slow enough to notice once and then ignore — a finish on
+   the type, not a light show. On a phone the line sits on the photograph's
+   dark foot, so it runs in the light rose of the same family; on a desktop
+   it sits on the photograph itself and takes the tone the owner set. */
+.hero-shimmer {
+  --hs-from: #e8bcc8;
+  --hs-to: #f6dfe5;
+  --hs-glint: #ffffff;
+  background-image: linear-gradient(
+    100deg,
+    var(--hs-from) 0%,
+    var(--hs-to) 38%,
+    var(--hs-glint) 50%,
+    var(--hs-to) 62%,
+    var(--hs-from) 100%
+  );
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+@media (min-width: 1024px) {
+  .hero-campaign[data-tone="dark"] .hero-shimmer {
+    --hs-from: var(--hero-from);
+    --hs-to: var(--hero-to);
+    --hs-glint: var(--hero-glint);
+  }
+}
+.hero-shimmer--on {
+  animation: heroShimmer 9s cubic-bezier(0.45, 0, 0.25, 1) 1.4s infinite;
+}
+@keyframes heroShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  38%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+/* ---- Liquid glass tiles --------------------------------------------------
+   A thin bezel of frosted glass around a photograph, with a lit top edge and
+   a faint inner highlight. Blur stays small: on a phone six heavy blurs over
+   a moving photograph cost frames. Without backdrop-filter the glass turns
+   into a near-opaque frost, so the label never loses its contrast. */
+.glass-tile {
+  position: relative;
+  display: block;
+  border-radius: 18px;
+  padding: 5px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.24) 55%, rgba(255, 255, 255, 0.4));
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 14px 34px -18px rgba(28, 18, 12, 0.45);
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.glass-tile::after {
+  /* the reflection: a soft diagonal sheen across the upper third */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 38%);
+  mix-blend-mode: soft-light;
+}
+.glass-tile__media {
+  position: relative;
+  overflow: hidden;
+  border-radius: 13px;
+  aspect-ratio: 1 / 1;
+  background: #ece8e1;
+}
+.glass-tile__media img {
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.glass-tile__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.5rem 0.35rem 0.3rem 0.45rem;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  color: #0a0a0a;
+}
+.glass-tile__arrow {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.88);
+  color: #fff;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .glass-tile:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+      0 22px 44px -20px rgba(28, 18, 12, 0.55);
+  }
+  .glass-tile:hover .glass-tile__media img {
+    transform: scale(1.06);
+  }
+  .glass-tile:hover .glass-tile__arrow {
+    transform: translateX(2px);
+  }
+}
+.glass-tile:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 0.12s;
+}
+.glass-tile:focus-visible {
+  outline: 2px solid #0a0a0a;
+  outline-offset: 3px;
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .glass-tile {
+    background: rgba(250, 248, 245, 0.94);
+  }
+}
+@media (max-width: 379px) {
+  .glass-tile__arrow {
+    display: none;
+  }
+}
+@media (min-width: 640px) {
+  .glass-tile__label {
+    font-size: 12.5px;
+    padding: 0.6rem 0.45rem 0.4rem 0.55rem;
+  }
+}
+
+/* USP row under the buttons: small caps, small icons, one line where it fits. */
+.hero-usps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-photo,
+  .hero-shimmer--on {
+    animation: none !important;
+  }
+  .hero-shimmer {
+    background-position: 50% 0;
+  }
+  .glass-tile,
+  .glass-tile__media img,
+  .glass-tile__arrow {
+    transition: none !important;
+  }
+}
+
+/* ---- Lifestyle section ---------------------------------------------------
+   The former hero composite, further down the page. Its entrance waits for
+   the section to scroll into view instead of running at load, where it would
+   finish before anyone got there. */
+.js-reveal .lifestyle-stage .deal-in,
+.js-reveal .lifestyle-stage .rise-in {
+  animation-play-state: paused;
+}
+.js-reveal .lifestyle-stage.is-visible .deal-in,
+.js-reveal .lifestyle-stage.is-visible .rise-in {
+  animation-play-state: running;
 }

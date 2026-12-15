@@ -1,10 +1,13 @@
 import {
   buildSizeOptions,
   decodeEntities,
+  dsbExtension,
   fetchProduct,
   fetchProducts,
   fetchVariations,
   getBrand,
+  getBrandRef,
+  variationSize,
   type Product,
 } from "@/lib/woocommerce";
 import { ProductPageClient } from "./ProductPageClient";
@@ -14,13 +17,12 @@ import { PhotoReviews } from "@/components/PhotoReviews";
 import { Faq } from "@/components/Faq";
 import { AboutStrip } from "@/components/AboutStrip";
 import { BrandStrip } from "@/components/BrandStrip";
-import { resolveReviews } from "@/lib/reviews-view";
-import {
-  CUTOFF_LABEL,
-  RETURN_DAYS,
-  getDeliveryPlan,
-  getPreorderPlan,
-} from "@/lib/commerce";
+import { getProductReviews } from "@/lib/reviews-view";
+import { getRating } from "@/lib/ratings";
+import { getDeliveryPlan, getPreorderPlan } from "@/lib/commerce";
+import { fill, getStoreConfig, productInGender, type StoreConfig } from "@/lib/store-config";
+import { chooseSizeSet, productGenders } from "@/lib/sizes";
+import { formatMoney } from "@/lib/cart";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -30,52 +32,23 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-/** Category slugs that describe a department, not a brand. */
-const NON_BRAND_CAT = new Set([
-  "alle-producten",
-  "uncategorized",
-  "men-shoes",
-  "women-shoes",
-  "men-slippers-sandals",
-  "women-slippers-sandals",
-  "slippers-sandalen-2",
-  "accessoires",
-  "nieuw",
-  "sale",
-  "bestsellers",
-  "kids",
-  "tassen",
-  "dames-tassen",
-  "jassen",
-  "mutsen",
-  "cap",
-  "trainers",
-  "loafers",
-  "boots",
-]);
-
-/** Departments that are not footwear — the cross-sell for a pair of sneakers. */
-const NON_FOOTWEAR = [
-  "tassen",
-  "dames-tassen",
-  "jassen",
-  "mutsen",
-  "cap",
-  "accessoires",
-];
+/** Departments that are not footwear — the cross-sell for a pair of shoes. */
+const NON_FOOTWEAR = ["tassen", "dames-tassen", "jassen", "bodywarmers", "essentials-fog", "mutsen", "cap", "accessoires"];
+const FOOTWEAR = ["men-shoes", "women-shoes", "men-slippers-sandals", "women-slippers-sandals", "loafers"];
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await fetchProduct(slug);
+  const [product, cfg] = await Promise.all([fetchProduct(slug), getStoreConfig()]);
 
   if (!product) {
     return { title: "Product niet gevonden — DripStoreBro" };
   }
 
   const name = decodeEntities(product.name);
+  const free = cfg.commerce.free_shipping ? `${cfg.copy.free_shipping} en ` : "";
   return {
     title: `${name} — DripStoreBro`,
-    description: `${name} kopen bij DripStoreBro. Altijd gratis verzending, voor ${CUTOFF_LABEL} besteld op werkdagen morgen in huis, ${RETURN_DAYS} dagen bedenktijd.`,
+    description: `${name} bij DripStoreBro. ${fill(cfg.copy.ship_today, cfg)} ${free}${fill(cfg.copy.returns, cfg)}.`,
     openGraph: {
       title: `${name} — DripStoreBro`,
       images: product.images?.[0]?.src ? [product.images[0].src] : undefined,
@@ -84,38 +57,46 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 function isFootwear(product: Product): boolean {
-  return Boolean(
-    product.categories?.some(
-      (c) => c.slug.includes("shoes") || c.slug.includes("sandals")
-    )
-  );
+  return Boolean(product.categories?.some((c) => FOOTWEAR.includes(c.slug) || c.slug.includes("shoes")));
+}
+
+/**
+ * Keep a rail inside the visitor's department. A product filed only under
+ * heren keeps damesproducten out of its rails and the other way round; a
+ * unisex product, or one in no gendered category, shows both.
+ */
+function genderFilter(product: Product, cfg: StoreConfig): (p: Product) => boolean {
+  const genders = productGenders(product.categories.map((c) => c.slug), cfg);
+  if (genders.size !== 1) return () => true;
+  const [only] = [...genders];
+  return (p) => productInGender(p.categories.map((c) => c.slug), only, cfg);
 }
 
 /** Products from the same house, which is what someone browses next. */
-async function getSameBrand(product: Product): Promise<Product[]> {
-  const cat =
-    product.categories?.find((c) => !NON_BRAND_CAT.has(c.slug)) ??
-    product.categories?.[0];
-  if (!cat) return [];
+async function getSameBrand(product: Product, cfg: StoreConfig): Promise<Product[]> {
+  const brand = getBrandRef(product);
+  if (!brand) return [];
   try {
-    const siblings = await fetchProducts({ category: cat.slug, per_page: 20 });
-    return siblings.filter((p) => p.id !== product.id);
+    const keep = genderFilter(product, cfg);
+    const siblings = await fetchProducts({ brand: brand.slug, per_page: 30 });
+    return siblings.filter((p) => p.id !== product.id && keep(p)).slice(0, 16);
   } catch {
     return [];
   }
 }
 
 /**
- * Cross-sell across departments: a bag or a jacket next to a pair of sneakers,
- * sneakers next to a bag. Only ever the opposite department — when it has
- * nothing, the rail does not render at all rather than fill with arrivals that
- * have no relation to what is on screen.
+ * Cross-sell across departments: a bag or a jacket next to a pair of
+ * sneakers, sneakers next to a bag — in the visitor's own department. When it
+ * has nothing, the rail does not render at all rather than fill up with
+ * arrivals that have no relation to what is on screen.
  */
-async function getComplementary(product: Product): Promise<Product[]> {
+async function getComplementary(product: Product, cfg: StoreConfig): Promise<Product[]> {
   const wantFootwear = !isFootwear(product);
+  const keep = genderFilter(product, cfg);
   try {
     const pools = await Promise.all(
-      (wantFootwear ? ["men-shoes", "women-shoes"] : NON_FOOTWEAR).map((slug) =>
+      (wantFootwear ? FOOTWEAR.slice(0, 2) : NON_FOOTWEAR).map((slug) =>
         fetchProducts({ category: slug, per_page: 12 }).catch(() => [])
       )
     );
@@ -126,12 +107,11 @@ async function getComplementary(product: Product): Promise<Product[]> {
     for (let i = 0; i < 12; i++) {
       for (const pool of pools) {
         const p = pool[i];
-        if (!p || seen.has(p.id)) continue;
+        if (!p || seen.has(p.id) || !keep(p)) continue;
         seen.add(p.id);
         out.push(p);
       }
     }
-
     return out.slice(0, 16);
   } catch {
     return [];
@@ -140,7 +120,7 @@ async function getComplementary(product: Product): Promise<Product[]> {
 
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
-  const product = await fetchProduct(slug);
+  const [product, cfg] = await Promise.all([fetchProduct(slug), getStoreConfig()]);
 
   if (!product) {
     notFound();
@@ -148,33 +128,48 @@ export default async function ProductPage({ params }: PageProps) {
 
   // Variations carry the real per-size stock; the attribute terms only list
   // which sizes the product could have.
-  const [variations, sameBrand, complementary] = await Promise.all([
+  const [variations, sameBrand, complementary, reviews] = await Promise.all([
     fetchVariations(product),
-    getSameBrand(product),
-    getComplementary(product),
+    getSameBrand(product, cfg),
+    getComplementary(product, cfg),
+    getProductReviews(product),
   ]);
 
-  const sizes = buildSizeOptions(product, variations);
+  const categorySlugs = product.categories.map((c) => c.slug);
+  const sizeSet = chooseSizeSet(
+    categorySlugs,
+    [
+      ...variations.map(variationSize),
+      ...(product.attributes.find((a) => a.has_variations)?.terms.map((t) => t.name) ?? []),
+    ],
+    cfg
+  );
+  const sizes = buildSizeOptions(product, variations, sizeSet?.sizes ?? null);
 
   /* Computed here, on the server, so the dates cannot disagree with the
      browser's clock and trip a hydration mismatch. */
-  const plan = getDeliveryPlan();
+  const plan = getDeliveryPlan(cfg.commerce);
   const delivery = {
     beforeCutoff: plan.beforeCutoff,
+    shipsToday: plan.shipsToday,
     shipLabel: plan.shipLabel,
     deliveryLabel: plan.deliveryLabel,
-    nextDay: plan.nextDay,
   };
-  const pre = getPreorderPlan();
-  const preorder = { minLabel: pre.minLabel, maxLabel: pre.maxLabel };
-  const brand = getBrand(product);
-  const brandCat = product.categories?.find((c) => !NON_BRAND_CAT.has(c.slug));
+  const preorderWindows: Record<string, string> = {};
+  for (const s of sizes) {
+    if (s.status !== "preorder" || !s.leadTime) continue;
+    const key = `${s.leadTime.min}-${s.leadTime.max}`;
+    preorderWindows[key] ??= getPreorderPlan(cfg.commerce, s.leadTime).label;
+  }
 
-  const reviews = await resolveReviews([
-    product,
-    ...sameBrand,
-    ...complementary,
-  ]);
+  const ext = dsbExtension(product);
+  const referencePrice =
+    ext?.reference_price && product.on_sale
+      ? formatMoney(ext.reference_price, product.prices.currency_minor_unit)
+      : null;
+
+  const brand = getBrand(product);
+  const brandRef = getBrandRef(product);
 
   return (
     <>
@@ -182,24 +177,22 @@ export default async function ProductPage({ params }: PageProps) {
         product={product}
         sizes={sizes}
         brand={brand}
-        brandSlug={brandCat?.slug ?? null}
+        brandHref={brandRef ? `/merk/${brandRef.slug}` : null}
         delivery={delivery}
-        preorder={preorder}
+        preorderWindows={preorderWindows}
+        referencePrice={referencePrice}
+        rating={getRating(product)}
       />
 
       <ProductRail
         products={sameBrand}
         title={
           <>
-            Meer van <span className="tone-em">{brand}</span>
+            Meer van <span className="tone-em">{brandRef?.name ?? brand}</span>
           </>
         }
         intro="Ontdek andere modellen uit dezelfde collectie."
-        link={
-          brandCat
-            ? { label: "Bekijk de collectie", href: `/collectie/${brandCat.slug}` }
-            : undefined
-        }
+        link={brandRef ? { label: "Bekijk de collectie", href: `/merk/${brandRef.slug}` } : undefined}
         tone="off"
       />
 

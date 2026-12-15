@@ -1,41 +1,129 @@
-import { CUSTOMER_REVIEWS, type CustomerReview } from "@/content/reviews";
-import { fetchProduct, getBrand, getShortName, type Product } from "./woocommerce";
-import type { DisplayReview } from "@/components/PhotoReviews";
+import { CUSTOMER_LOOKS } from "@/content/customer-looks";
+import type { Product } from "./woocommerce";
+
+const REVIEWS_API = "https://dripstorebro.com/wp-json/dsb/v1/reviews";
 
 /**
- * Turns the stored reviews into what the carousel renders.
- *
- * A review that names a product borrows that product's own photograph. If the
- * page already holds that product it is used directly; otherwise it is fetched
- * once (revalidated for five minutes by `fetchProduct`, so this costs nothing
- * on a warm cache). A review that names no product is a review of the shop and
- * is shown as one — never pinned to whichever photograph happened to be near.
+ * What the review section renders. Every field is optional except the id and
+ * the type, because a real review is allowed to be incomplete: a photo
+ * without words, words without stars. Nothing missing is ever filled in.
  */
-export async function resolveReviews(known: Product[]): Promise<DisplayReview[]> {
-  const bySlug = new Map(known.map((p) => [p.slug, p]));
+export interface DisplayReview {
+  id: string;
+  /** "store": about the shop. "product": about the product it names. */
+  type: "store" | "product";
+  name: string | null;
+  text: string | null;
+  /** 1–5 when the customer gave a score, else null. */
+  rating: number | null;
+  /** Only true when the plugin matched the review to an order. */
+  verified: boolean;
+  /** "november 2026" */
+  date: string | null;
+  photo: { src: string; srcset?: string | null; alt: string } | null;
+  product: { name: string; slug: string } | null;
+}
 
-  const missing = [
-    ...new Set(
-      CUSTOMER_REVIEWS.flatMap((r) =>
-        r.productSlug && !bySlug.has(r.productSlug) ? [r.productSlug] : []
-      )
-    ),
-  ];
-
-  if (missing.length) {
-    const fetched = await Promise.all(
-      missing.map((slug) => fetchProduct(slug).catch(() => null))
-    );
-    for (const p of fetched) if (p) bySlug.set(p.slug, p);
-  }
-
-  return CUSTOMER_REVIEWS.map((r: CustomerReview) => {
-    const subject = r.productSlug ? bySlug.get(r.productSlug) : undefined;
-    return {
-      ...r,
-      photo: subject?.images?.[0]?.src ?? null,
-      photoSrcset: subject?.images?.[0]?.srcset ?? null,
-      productName: subject ? getShortName(subject, getBrand(subject)) : null,
-    };
+function monthYear(ymd: unknown): string | null {
+  if (typeof ymd !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const [y, m] = ymd.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("nl-NL", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
   });
+}
+
+function str(v: unknown): string | null {
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+}
+
+/** One review from the plugin, checked field by field. */
+function fromApi(raw: unknown): DisplayReview | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const photo = r.photo as Record<string, unknown> | null;
+  const product = r.product as Record<string, unknown> | null;
+  const rating = Number(r.rating);
+  const review: DisplayReview = {
+    id: `wp-${Number(r.id) || 0}`,
+    type: r.type === "product" ? "product" : "store",
+    name: str(r.name),
+    text: str(r.text),
+    rating: Number.isFinite(rating) && rating >= 1 && rating <= 5 ? rating : null,
+    verified: r.verified === true,
+    date: monthYear(r.date),
+    photo:
+      photo && typeof photo === "object" && str(photo.url)
+        ? { src: str(photo.url)!, srcset: str(photo.srcset), alt: str(photo.alt) ?? "Klantfoto" }
+        : null,
+    product:
+      product && typeof product === "object" && str(product.slug)
+        ? { name: str(product.name) ?? "", slug: str(product.slug)! }
+        : null,
+  };
+  // A review with neither words nor a photo has nothing to show.
+  return review.text || review.photo ? review : null;
+}
+
+/**
+ * Published reviews from the DSB Store Manager plugin. Null when the plugin
+ * is not on the shop (yet), so callers can tell "no plugin" from "no reviews".
+ */
+async function fetchReviews(params: Record<string, string>): Promise<DisplayReview[] | null> {
+  try {
+    const res = await fetch(`${REVIEWS_API}?${new URLSearchParams(params)}`, {
+      next: { revalidate: 300, tags: ["dsb-reviews"] },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as unknown;
+    if (!Array.isArray(body)) return null;
+    return body.map(fromApi).filter((r): r is DisplayReview => r !== null);
+  } catch {
+    return null;
+  }
+}
+
+/** The customer photos shipped with the site, as store looks. */
+function localLooks(): DisplayReview[] {
+  return CUSTOMER_LOOKS.map((l) => ({
+    id: l.id,
+    type: "store" as const,
+    name: null,
+    text: null,
+    rating: null,
+    verified: false,
+    date: null,
+    photo: { src: l.src, alt: l.alt },
+    product: null,
+  }));
+}
+
+/**
+ * The homepage section: everything published, product reviews and store
+ * reviews alike, each still labelled for what it is about. Until the plugin
+ * publishes its first review, the customer photos the owner supplied.
+ */
+export async function getHomeReviews(): Promise<DisplayReview[]> {
+  const live = await fetchReviews({ type: "all", limit: "24" });
+  return live && live.length > 0 ? live : localLooks();
+}
+
+/**
+ * A product page: reviews of THIS product first, then reviews of the shop.
+ * A review of another product is never shown here, so a sneaker's review
+ * cannot end up under a jacket.
+ */
+export async function getProductReviews(product: Product): Promise<DisplayReview[]> {
+  const [own, store] = await Promise.all([
+    fetchReviews({ type: "product", product: String(product.id), limit: "12" }),
+    fetchReviews({ type: "store", limit: "12" }),
+  ]);
+  if (own === null && store === null) return localLooks();
+  const list = [
+    ...(own ?? []).filter((r) => r.product?.slug === product.slug || r.type === "product"),
+    ...(store ?? []),
+  ];
+  return list.length > 0 ? list : localLooks();
 }

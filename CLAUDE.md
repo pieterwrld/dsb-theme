@@ -6,16 +6,23 @@ The design system below is the original brief. Where it and the shipped code
 disagree, **the shipped code wins** — the palette moved from gold to bordeaux
 and the `--radius-*` tokens were removed.
 
-The same goes for the commercial terms. The brief below still says 17:30,
-30 days and an express tier at €9,99; none of that is the shop's policy.
-**`src/lib/commerce.ts` is the single source of truth** for the cutoff, the
-return window, the delivery promise, the contact details and the policy-page
-URLs, and it holds the date engine behind the delivery timeline. Import from
-it rather than typing a time or a number of days into a component.
+The same goes for the commercial terms. The brief below still says 30 days,
+4–7 working days and an express tier at €9,99; none of that is the shop's
+policy. **`dsb-plugins/dsb-store-manager/config/defaults.json` is the single
+source of truth** for the cutoff, the delivery window, the return window, the
+contact details, the policy-page URLs and every sentence that states them. The
+DSB Store Manager plugin serves the owner's edits of that same file at
+`/wp-json/dsb/v1/storefront`; `src/lib/store-config.ts` loads it (defaults
+when the plugin is absent) and `src/lib/commerce.ts` holds the date engine
+behind the delivery timeline. Read from the config rather than typing a time
+or a number of days into a component.
 
 | Where | What |
 |---|---|
-| **`src/lib/commerce.ts`** | Every commercial fact the storefront states, in one place, plus `getDeliveryPlan()` — Amsterdam time, the 17:00 cutoff, weekends and Dutch public holidays. |
+| **`dsb-plugins/dsb-store-manager/config/defaults.json`** | Every commercial fact and storefront sentence, in one place. The plugin and the Next app read the same file. |
+| **`src/lib/store-config.ts` / `src/lib/config.ts`** | The loader (server) and the helpers (`fill`, `linkHref`, `whatsappUrl` …). Client components use `useStoreConfig()`. |
+| **`src/lib/commerce.ts`** | `getDeliveryPlan()` and `getPreorderPlan()`: Amsterdam time, the cutoff, shipping and delivery days, Dutch public holidays. |
+| **`dsb-plugins/dsb-store-manager/CONTRACT.md`** | The REST contract between the plugin and the storefront, including the `extensions.dsb` pre-order data. |
 | **`DESIGN.md`** | The live design contract: tokens, type scale, motion thesis, the bordeaux rule, the pre-ship checklist. Derived from `src/app/globals.css`. |
 | **`.claude/skills/dsb-sections/`** | How to build a section on this system — the catalogue of what exists, the conversion patterns and Dutch copy, and the WooCommerce Store API's traps. Loads itself when relevant. |
 | **`.claude/skills/impeccable/`** | The general frontend-design playbooks. |
@@ -23,12 +30,14 @@ it rather than typing a time or a number of days into a component.
 Three rules that override anything below: bordeaux owns one region and one
 role (sale, urgency, primary action) and nothing else; no number reaches the
 page that the API did not supply; and no claim reaches the page that cannot be
-checked — no invented reviews, no payment brands the checkout does not offer,
-no materials or authenticity the product data does not state.
+checked — no invented reviews or ratings, no payment brands the checkout does
+not offer, no materials or authenticity the product data does not state.
 
-**The current terms:** free shipping on everything with no minimum · ordered
-before 17:00 on a working day arrives the next working day · no express tier
-· 14 days to change your mind · service by WhatsApp.
+**The current terms:** free shipping · ordered before 17:30 on a working day
+ships the same day · expected delivery 1–2 working days · no express tier ·
+14 days to change your mind (exchange offered, statutory refund never excluded)
+· pre-orders only where the owner allows them per product and per size, never
+on a size that is on sale · service by WhatsApp.
 
 ## Project Overview
 

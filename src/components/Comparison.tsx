@@ -1,4 +1,4 @@
-import { CUSTOMERS_SERVED, CUTOFF_LABEL, WHATSAPP_URL } from "@/lib/commerce";
+import { fill, getStoreConfig, whatsappUrl, type StoreConfig } from "@/lib/store-config";
 
 /**
  * The comparison table, rebuilt.
@@ -17,7 +17,7 @@ import { CUSTOMERS_SERVED, CUTOFF_LABEL, WHATSAPP_URL } from "@/lib/commerce";
  *
  * If a row cannot be hedged honestly, it does not belong in the table.
  */
-const ROWS = [
+const rows = (cfg: StoreConfig) => [
   {
     label: "Prijs",
     us: "De populairste modellen, scherp geprijsd",
@@ -25,18 +25,18 @@ const ROWS = [
   },
   {
     label: "Levering",
-    us: `Voor ${CUTOFF_LABEL} besteld, morgen in huis`,
+    us: fill(cfg.copy.ship_today_short, cfg),
     them: "Meestal een paar werkdagen wachten",
   },
   {
     label: "Verzendkosten",
-    us: "Altijd gratis, geen minimum",
+    us: cfg.commerce.free_shipping ? "Gratis volgens de verzendvoorwaarden" : "Duidelijke verzendkosten",
     them: "Vaak pas gratis vanaf een bedrag",
   },
   {
     label: "Voorraad",
-    us: "Direct uit voorraad, geen wachttijd",
-    them: "Regelmatig pre-order of nabestellen",
+    us: "Per maat zie je of het op voorraad is",
+    them: "Pas na het bestellen duidelijkheid",
   },
   {
     label: "Collectie",
@@ -48,7 +48,7 @@ const ROWS = [
     us: "Persoonlijk, direct via WhatsApp",
     them: "Contactformulier en afwachten",
   },
-] as const;
+];
 
 function Check() {
   return (
@@ -70,8 +70,8 @@ function Dash() {
   );
 }
 
-/* Three columns of text do not fit a phone: ~115px each breaks "Voor 17:00
-   besteld, morgen in huis" mid-word. The fix is not to stack the pair — the
+/* Three columns of text do not fit a phone: ~115px each breaks "Voor 17:30
+   besteld, vandaag verzonden" mid-word. The fix is not to stack the pair — the
    whole point of the section is reading the two sides against each other —
    but to drop the LABEL out of the column run. Below md the label becomes a
    strip across the top of the row and the two claims take the full width,
@@ -81,7 +81,9 @@ function Dash() {
 const ROW_GRID =
   "md:grid md:grid-cols-[0.72fr_1.28fr_1fr] md:items-center md:gap-3";
 
-export function Comparison() {
+export async function Comparison() {
+  const cfg = await getStoreConfig();
+  const ROWS = rows(cfg);
   return (
     <section className="bg-white py-20 md:py-28">
       <div className="shell">
@@ -103,11 +105,11 @@ export function Comparison() {
                   <path d="M21 20v-1.6a3.2 3.2 0 0 0-2.4-3.1M15.4 4.4a3.2 3.2 0 0 1 0 6.2" />
                 </svg>
               </span>
-              {CUSTOMERS_SERVED}
+              {cfg.commerce.customers_served} tevreden klanten
             </p>
 
             <a
-              href={WHATSAPP_URL}
+              href={whatsappUrl(cfg.contact, cfg.contact.whatsapp_message)}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn--lg btn-dark mt-7"

@@ -8,23 +8,51 @@ export interface Facet {
   count: number;
 }
 
+export interface SizeGroup {
+  key: string;
+  label: string;
+  facets: Facet[];
+}
+
 interface FilterDrawerProps {
   open: boolean;
   onClose: () => void;
-  sizes: Facet[];
-  brands: Facet[];
-  prices: Facet[];
+
+  sizeGroups: SizeGroup[];
   selectedSizes: string[];
-  selectedBrands: string[];
-  selectedPrice: string | null;
-  inStockOnly: boolean;
   onToggleSize: (v: string) => void;
+
+  /** Null when there is nothing to choose: no stock data on the page. */
+  availability: Facet[] | null;
+  selectedAvailability: string | null;
+  onSetAvailability: (v: string | null) => void;
+
+  /** Null when every product shows under every department. */
+  genders: Facet[] | null;
+  selectedGender: string | null;
+  onSetGender: (v: string | null) => void;
+
+  groups: Facet[];
+  selectedGroups: string[];
+  onToggleGroup: (v: string) => void;
+
+  brands: Facet[];
+  selectedBrands: string[];
   onToggleBrand: (v: string) => void;
+
+  prices: Facet[];
+  selectedPrice: string | null;
   onSetPrice: (v: string | null) => void;
-  onToggleInStock: () => void;
+
+  /** Null on a page where a sale toggle would mean nothing. */
+  sale: { count: number } | null;
+  saleOnly: boolean;
+  onToggleSale: () => void;
+
   onClear: () => void;
   resultCount: number;
   activeCount: number;
+  askHref: string;
 }
 
 /**
@@ -32,29 +60,40 @@ interface FilterDrawerProps {
  *
  * It is a panel, not a modal that swallows the page: the grid behind it stays
  * visible and recounts live, so someone ticking a size watches the number on
- * the footer button move. Every count is cross-filtered — "DIOR 22" means 22
- * products that match everything you have chosen except brand — which is the
- * only way a count tells the truth about what a click will do.
+ * the footer button move. Every count is cross-filtered — "Dior 22" means 22
+ * products that match everything chosen except brand — which is the only way
+ * a count tells the truth about what a click will do.
  */
-export function FilterDrawer({
-  open,
-  onClose,
-  sizes,
-  brands,
-  prices,
-  selectedSizes,
-  selectedBrands,
-  selectedPrice,
-  inStockOnly,
-  onToggleSize,
-  onToggleBrand,
-  onSetPrice,
-  onToggleInStock,
-  onClear,
-  resultCount,
-  activeCount,
-}: FilterDrawerProps) {
-  const panel = useRef<HTMLDivElement>(null);
+export function FilterDrawer(props: FilterDrawerProps) {
+  const {
+    open,
+    onClose,
+    sizeGroups,
+    selectedSizes,
+    onToggleSize,
+    availability,
+    selectedAvailability,
+    onSetAvailability,
+    genders,
+    selectedGender,
+    onSetGender,
+    groups,
+    selectedGroups,
+    onToggleGroup,
+    brands,
+    selectedBrands,
+    onToggleBrand,
+    prices,
+    selectedPrice,
+    onSetPrice,
+    sale,
+    saleOnly,
+    onToggleSale,
+    onClear,
+    resultCount,
+    activeCount,
+    askHref,
+  } = props;
   const closeBtn = useRef<HTMLButtonElement>(null);
 
   // Escape closes, and the scroll position behind the panel is held so the
@@ -75,6 +114,8 @@ export function FilterDrawer({
     };
   }, [open, onClose]);
 
+  const showSizeLabels = sizeGroups.length > 1;
+
   return (
     <>
       <div
@@ -85,8 +126,7 @@ export function FilterDrawer({
       />
 
       <div
-        ref={panel}
-        className="drawer-panel fixed right-0 top-0 z-[61] flex h-[100dvh] w-full max-w-[380px] flex-col bg-background shadow-[-18px_0_60px_-24px_rgba(10,10,10,0.5)]"
+        className="drawer-panel fixed right-0 top-0 z-[61] flex h-[100dvh] w-full max-w-[400px] flex-col bg-background shadow-[-18px_0_60px_-24px_rgba(10,10,10,0.5)]"
         data-open={open}
         role="dialog"
         aria-modal="true"
@@ -98,7 +138,7 @@ export function FilterDrawer({
           <p className="eyebrow text-foreground">
             Filters
             {activeCount > 0 && (
-              <span className="num ml-2 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--color-accent)] px-1 text-[10px] font-semibold tracking-normal text-white">
+              <span className="num ml-2 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-semibold tracking-normal text-background">
                 {activeCount}
               </span>
             )}
@@ -108,51 +148,122 @@ export function FilterDrawer({
             type="button"
             onClick={onClose}
             aria-label="Filters sluiten"
-            className="-mr-1.5 grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-[var(--color-bg-off)] hover:text-foreground"
+            className="-mr-1.5 grid h-10 w-10 place-items-center rounded-full text-muted transition-colors hover:bg-[var(--color-bg-off)] hover:text-foreground"
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
-          {sizes.length > 0 && (
-            <Group title="Maat" hint="Alleen maten op voorraad">
-              <div className="grid grid-cols-5 gap-1.5">
-                {sizes.map((s) => {
-                  const on = selectedSizes.includes(s.value);
-                  const empty = s.count === 0 && !on;
+          {sizeGroups.length > 0 && (
+            <Group title="Maat" hint="Alleen maten die je kunt bestellen">
+              <div className="space-y-4">
+                {sizeGroups.map((g) => (
+                  <div key={g.key}>
+                    {showSizeLabels && (
+                      <p className="mb-2 text-[11px] font-medium text-muted">{g.label}</p>
+                    )}
+                    <div className={`grid gap-1.5 ${g.key === "clothing" ? "grid-cols-4" : "grid-cols-5"}`}>
+                      {g.facets.map((s) => {
+                        const on = selectedSizes.includes(s.value);
+                        const empty = s.count === 0 && !on;
+                        return (
+                          <button
+                            key={s.value}
+                            type="button"
+                            disabled={empty}
+                            aria-pressed={on}
+                            onClick={() => onToggleSize(s.value)}
+                            className={[
+                              "num relative h-11 rounded-[3px] border text-[13px] font-medium",
+                              "transition-[background-color,border-color,color] duration-150",
+                              on
+                                ? "border-foreground bg-foreground text-background"
+                                : empty
+                                  ? "cursor-not-allowed border-[var(--color-border-custom)] bg-[var(--color-bg-off)] text-[var(--color-muted-dark)] line-through decoration-[var(--color-muted-dark)]/60"
+                                  : "border-[var(--color-border-custom)] bg-background hover:border-foreground",
+                            ].join(" ")}
+                          >
+                            {s.label}
+                            <span className="sr-only">{empty ? " — geen modellen" : ` — ${s.count} modellen`}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Group>
+          )}
+
+          {availability && (
+            <Group title="Beschikbaarheid">
+              <ul className="-mx-1">
+                {availability.map((a) => (
+                  <li key={a.value}>
+                    <Row
+                      label={a.label}
+                      count={a.count}
+                      checked={selectedAvailability === a.value}
+                      onChange={() => onSetAvailability(selectedAvailability === a.value ? null : a.value)}
+                      radio
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Group>
+          )}
+
+          {genders && (
+            <Group title="Heren / Dames">
+              <div role="radiogroup" aria-label="Afdeling" className="grid grid-cols-3 gap-1.5">
+                {[{ value: "", label: "Alles", count: -1 }, ...genders].map((g) => {
+                  const on = (selectedGender ?? "") === g.value;
+                  const empty = g.count === 0 && !on;
                   return (
                     <button
-                      key={s.value}
+                      key={g.value || "all"}
                       type="button"
+                      role="radio"
+                      aria-checked={on}
                       disabled={empty}
-                      aria-pressed={on}
-                      onClick={() => onToggleSize(s.value)}
+                      onClick={() => onSetGender(g.value || null)}
                       className={[
-                        "num relative h-11 rounded-[3px] border text-[13px] font-medium",
-                        "transition-[background-color,border-color,color] duration-150",
+                        "h-11 rounded-[3px] border text-[12.5px] font-semibold transition-colors duration-150",
                         on
                           ? "border-foreground bg-foreground text-background"
                           : empty
-                            ? "cursor-not-allowed border-[var(--color-border-custom)] bg-[var(--color-bg-off)] text-[var(--color-muted-dark)]"
-                            : "border-[var(--color-border-custom)] bg-background hover:border-foreground",
+                            ? "cursor-not-allowed border-[var(--color-border-custom)] text-[var(--color-muted-dark)]"
+                            : "border-[var(--color-border-custom)] hover:border-foreground",
                       ].join(" ")}
                     >
-                      {s.label}
+                      {g.label}
+                      {g.count >= 0 && (
+                        <span className={`num ml-1.5 text-[11px] font-normal ${on ? "text-background/60" : "text-muted"}`}>{g.count}</span>
+                      )}
                     </button>
                   );
                 })}
               </div>
+            </Group>
+          )}
+
+          {groups.length > 1 && (
+            <Group title="Categorie">
+              <ul className="-mx-1">
+                {groups.map((c) => (
+                  <li key={c.value}>
+                    <Row
+                      label={c.label}
+                      count={c.count}
+                      checked={selectedGroups.includes(c.value)}
+                      onChange={() => onToggleGroup(c.value)}
+                    />
+                  </li>
+                ))}
+              </ul>
             </Group>
           )}
 
@@ -182,9 +293,7 @@ export function FilterDrawer({
                       label={p.label}
                       count={p.count}
                       checked={selectedPrice === p.value}
-                      onChange={() =>
-                        onSetPrice(selectedPrice === p.value ? null : p.value)
-                      }
+                      onChange={() => onSetPrice(selectedPrice === p.value ? null : p.value)}
                       radio
                     />
                   </li>
@@ -193,27 +302,20 @@ export function FilterDrawer({
             </Group>
           )}
 
-          <Group title="Beschikbaarheid">
-            <div className="-mx-1">
-              <Row
-                label="Alleen op voorraad"
-                checked={inStockOnly}
-                onChange={onToggleInStock}
-              />
-            </div>
-          </Group>
+          {sale && (
+            <Group title="Sale">
+              <div className="-mx-1">
+                <Row label="Alleen afgeprijsd" count={sale.count} checked={saleOnly} onChange={onToggleSale} />
+              </div>
+            </Group>
+          )}
 
           <p className="mt-6 rounded-[4px] bg-[var(--color-bg-off)] px-4 py-3.5 text-[12px] leading-relaxed text-muted">
-            Staat jouw maat er niet tussen? Stuur ons even een{" "}
-            <a
-              href="https://wa.me/31685609553"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="link-draw font-semibold text-foreground"
-            >
+            Staat jouw maat er niet tussen? Vraag het ons via{" "}
+            <a href={askHref} target="_blank" rel="noopener noreferrer" className="link-draw font-semibold text-foreground">
               WhatsApp
-            </a>{" "}
-            &mdash; vaak krijgen we hem alsnog binnen.
+            </a>
+            .
           </p>
         </div>
 
@@ -222,15 +324,11 @@ export function FilterDrawer({
             type="button"
             onClick={onClear}
             disabled={activeCount === 0}
-            className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted"
+            className="min-h-10 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted"
           >
             Wis filters
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn btn--md btn-dark ml-auto flex-1 justify-center"
-          >
+          <button type="button" onClick={onClose} className="btn btn--md btn-dark ml-auto flex-1 justify-center">
             {resultCount === 0
               ? "Geen resultaten"
               : `Toon ${resultCount} ${resultCount === 1 ? "model" : "modellen"}`}
@@ -241,15 +339,7 @@ export function FilterDrawer({
   );
 }
 
-function Group({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
+function Group({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="border-b border-[var(--color-border-custom)] py-5 last:border-b-0">
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -281,7 +371,7 @@ function Row({
       disabled={empty}
       onClick={onChange}
       aria-pressed={checked}
-      className={`group flex w-full items-center gap-3 rounded-[3px] px-1 py-2.5 text-left transition-colors ${
+      className={`group flex min-h-11 w-full items-center gap-3 rounded-[3px] px-1 py-2.5 text-left transition-colors ${
         empty ? "cursor-not-allowed opacity-40" : "hover:bg-[var(--color-bg-off)]"
       }`}
     >
@@ -299,26 +389,13 @@ function Row({
           (radio ? (
             <span className="h-[6px] w-[6px] rounded-full bg-background" />
           ) : (
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
           ))}
       </span>
-      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
-        {label}
-      </span>
-      {typeof count === "number" && (
-        <span className="num flex-shrink-0 text-[12px] text-muted">{count}</span>
-      )}
+      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{label}</span>
+      {typeof count === "number" && <span className="num flex-shrink-0 text-[12px] text-muted">{count}</span>}
     </button>
   );
 }

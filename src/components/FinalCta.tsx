@@ -1,6 +1,11 @@
 import Link from "next/link";
+import { getStoreConfig, linkHref } from "@/lib/store-config";
 
-export function FinalCta() {
+export async function FinalCta() {
+  const cfg = await getStoreConfig();
+  const f = cfg.homepage.final_cta;
+  const primary = linkHref(f.cta_primary.link);
+  const secondary = linkHref(f.cta_secondary.link);
   return (
     <section className="bg-white pb-20 md:pb-28">
       <div className="shell">
@@ -33,37 +38,40 @@ export function FinalCta() {
               </div>
 
               <h2 className="display display-lg max-w-2xl text-white">
-                Tijd voor jouw volgende{" "}
-                <span className="tone-em">upgrade.</span>
+                {f.headline_1}{" "}
+                <span className="tone-em">{f.headline_2}</span>
               </h2>
 
               {/* The USP list that used to sit here repeated the six reasons
                   two sections up, word for word. A closing CTA does not need
                   to re-argue the case. */}
-              <p className="mt-5 max-w-md text-[14.5px] leading-relaxed text-white/50">
-                Ontdek jouw volgende favoriete sneakers, kleding en accessoires
-                bij DripStoreBro.
-              </p>
+              {f.text && (
+                <p className="mt-5 max-w-md text-[14.5px] leading-relaxed text-white/50">{f.text}</p>
+              )}
             </div>
 
             <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
+              {primary && (
               <Link
-                href="/collectie/alle-producten"
+                href={primary}
                 className="btn btn--lg btn-light"
               >
-                Shop de collectie
+                {f.cta_primary.label}
                 <span className="btn__badge">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </span>
               </Link>
+              )}
+              {secondary && (
               <Link
-                href="/collectie/bestsellers"
+                href={secondary}
                 className="btn btn--flat btn-outline justify-center"
               >
-                Bekijk bestsellers
+                {f.cta_secondary.label}
               </Link>
+              )}
             </div>
           </div>
         </div>

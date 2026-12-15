@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/Header";
-import { NAV_THUMB_SLUGS } from "@/lib/nav";
 import { Footer } from "@/components/Footer";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import {
-  fetchNavThumbs,
   fetchProducts,
   getBrand,
   getFormattedPrice,
@@ -18,6 +16,9 @@ import {
 import { CartProvider, type CartSuggestion } from "@/lib/cart";
 import { CartDrawer } from "@/components/CartDrawer";
 import { WhatsAppWidget } from "@/components/WhatsAppWidget";
+import { clientConfig, fill, getStoreConfig } from "@/lib/store-config";
+import { StoreConfigProvider } from "@/lib/config-context";
+import { buildNav } from "@/lib/nav-data";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,18 +34,27 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "DripStoreBro — Designer sneakers & accessoires",
-  description:
-    "Dior, Hermès, Louis Vuitton, Travis Scott en meer. Altijd gratis verzending, voor 17:00 besteld op werkdagen morgen in huis, 14 dagen bedenktijd.",
-  openGraph: {
-    title: "DripStoreBro — Designer sneakers & accessoires",
-    description:
-      "Dior, Hermès, Louis Vuitton, Travis Scott en meer. Gratis verzending, 14 dagen bedenktijd.",
-    locale: "nl_NL",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cfg = await getStoreConfig();
+  const promise = [
+    fill(cfg.copy.ship_today, cfg).replace(/\.$/, ""),
+    cfg.commerce.free_shipping ? cfg.copy.free_shipping.toLowerCase() : null,
+    fill(cfg.copy.returns, cfg),
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const description = `De meest gewilde sneakers, kleding en accessoires van Loro Piana, Hermès, Dior, Louis Vuitton en meer. ${promise}.`;
+  return {
+    title: "DripStoreBro — Designer sneakers, kleding & accessoires",
+    description,
+    openGraph: {
+      title: "DripStoreBro — Designer sneakers, kleding & accessoires",
+      description,
+      locale: "nl_NL",
+      type: "website",
+    },
+  };
+}
 
 /* The drawer's rail is filled once, here, rather than on every page: the
    cart can open anywhere, and these are cached for as long as the rest of
@@ -70,8 +80,9 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [navThumbs, picks] = await Promise.all([
-    fetchNavThumbs(NAV_THUMB_SLUGS).catch(() => ({})),
+  const cfg = await getStoreConfig();
+  const [nav, picks] = await Promise.all([
+    buildNav(cfg),
     fetchProducts({ category: "bestsellers", per_page: 10 }).catch(
       () => [] as Product[]
     ),
@@ -86,15 +97,17 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
       <body className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
-        <CartProvider suggestions={suggestions}>
-          <ScrollReveal />
-          <AnnouncementBar />
-          <Header thumbs={navThumbs} />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <CartDrawer />
-          <WhatsAppWidget />
-        </CartProvider>
+        <StoreConfigProvider value={clientConfig(cfg)}>
+          <CartProvider suggestions={suggestions}>
+            <ScrollReveal />
+            <AnnouncementBar />
+            <Header nav={nav} />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <CartDrawer />
+            <WhatsAppWidget />
+          </CartProvider>
+        </StoreConfigProvider>
       </body>
     </html>
   );

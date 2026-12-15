@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 import { Carousel } from "./Carousel";
 import { ProductCard } from "./ProductCard";
-import { getBrand, type Product } from "@/lib/woocommerce";
+import { getBrand, type CardProduct } from "@/lib/woocommerce";
 
 interface FilteredRailProps {
-  products: Product[];
+  products: CardProduct[];
   /** Brands worth their own chip, in the order they should appear. */
   maxBrands?: number;
 }

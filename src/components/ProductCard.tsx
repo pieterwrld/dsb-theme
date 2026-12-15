@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Photo } from "./Photo";
 import Link from "next/link";
 import { Stars } from "./Stars";
@@ -8,19 +9,30 @@ import {
   getFormattedPrice,
   isPriceless,
   getShortName,
-  type Product,
+  normSize,
+  sizeRank,
+  type CardProduct,
 } from "@/lib/woocommerce";
 
 interface ProductCardProps {
-  product: Product;
+  product: CardProduct;
   priority?: boolean;
   className?: string;
+  /** Orderable sizes, for collection grids. Sold-out sizes never come in. */
+  sizes?: { inStock: string[]; preorder: string[] } | null;
+  /** Sizes the shopper filtered on: the strip keeps them in view, bold. */
+  highlight?: string[];
+  /** The per-size truth, when the caller knows better than is_in_stock. */
+  soldOut?: boolean;
 }
 
 export function ProductCard({
   product,
   priority = false,
   className = "",
+  sizes = null,
+  highlight = [],
+  soldOut: soldOutProp,
 }: ProductCardProps) {
   const { current, original, discount } = getFormattedPrice(product);
   // A variable product with no published variations reports "0". Showing that
@@ -32,7 +44,7 @@ export function ProductCard({
   const primary = product.images?.[0];
   const secondary = product.images?.[1];
   const href = `/product/${product.slug}`;
-  const soldOut = product.is_in_stock === false;
+  const soldOut = soldOutProp ?? product.is_in_stock === false;
 
   return (
     <article className={`group ${className}`}>
@@ -87,9 +99,13 @@ export function ProductCard({
 
         {/* Meta */}
         <div className="pt-3.5">
-          <Stars count={rating.count} size={13} />
+          {rating && (
+            <p className="mb-1.5">
+              <Stars rating={rating.rating} count={rating.count} size={13} />
+            </p>
+          )}
 
-          <p className="mt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[var(--color-muted)]">
             {brand}
           </p>
           <h3 className="clamp-2 mt-1 text-[13.5px] font-medium leading-snug text-[#0a0a0a] transition-colors duration-300 group-hover:text-[var(--color-muted)]">
@@ -115,8 +131,79 @@ export function ProductCard({
             )}
           </div>
 
+          {sizes && !soldOut && <SizeStrip {...sizes} highlight={highlight} />}
         </div>
       </Link>
     </article>
+  );
+}
+
+const ONE_SIZE = /^(ONE ?SIZE|OS|TU)$/i;
+const SHOWN = 4;
+
+/**
+ * "40 · 41 · 42 · 43 · +3": the sizes this card can actually be ordered in.
+ * Pre-order sizes are drawn in the pre-order amber with a dotted underline,
+ * so they never pass for stock. With a size filter on, the window slides so
+ * the shopper's size is always in it.
+ */
+function SizeStrip({
+  inStock,
+  preorder,
+  highlight,
+}: {
+  inStock: string[];
+  preorder: string[];
+  highlight: string[];
+}) {
+  const stock = new Set(inStock.map(normSize));
+  const all = [
+    ...inStock.map((s) => ({ s: normSize(s), pre: false })),
+    ...preorder.map((s) => ({ s: normSize(s), pre: true })).filter((x) => !stock.has(x.s)),
+  ].sort((a, b) => sizeRank(a.s) - sizeRank(b.s));
+  if (all.length === 0 || (all.length === 1 && ONE_SIZE.test(all[0].s))) return null;
+
+  const wanted = new Set(highlight.map(normSize));
+  // Never end on "+1": show the last size instead.
+  const room = all.length <= SHOWN + 1 ? all.length : SHOWN;
+  const first = all.findIndex((x) => wanted.has(x.s));
+  const start = first < 0 ? 0 : Math.max(0, Math.min(first - 1, all.length - room));
+  const shown = all.slice(start, start + room);
+  const rest = all.length - shown.length;
+
+  return (
+    <p className="num mt-1.5 flex flex-wrap items-baseline gap-x-1 text-[11px] leading-snug text-[var(--color-muted)]">
+      <span className="sr-only">Te bestellen in maat </span>
+      {shown.map((x, i) => (
+        <Fragment key={x.s}>
+          {i > 0 && (
+            <span aria-hidden="true" className="text-[var(--color-muted-dark)]">
+              ·
+            </span>
+          )}
+          <span
+            title={x.pre ? "Beschikbaar als pre-order" : undefined}
+            className={[
+              wanted.has(x.s) ? "font-bold text-[#0a0a0a]" : "",
+              x.pre ? "text-[var(--color-preorder)] underline decoration-dotted underline-offset-[3px]" : "",
+            ].join(" ")}
+          >
+            {x.s}
+            {x.pre && <span className="sr-only"> (pre-order)</span>}
+          </span>
+        </Fragment>
+      ))}
+      {rest > 0 && (
+        <>
+          <span aria-hidden="true" className="text-[var(--color-muted-dark)]">
+            ·
+          </span>
+          <span>
+            +{rest}
+            <span className="sr-only"> meer</span>
+          </span>
+        </>
+      )}
+    </p>
   );
 }

@@ -2,7 +2,7 @@ import { Carousel } from "./Carousel";
 import { FilteredRail } from "./FilteredRail";
 import { ProductCard } from "./ProductCard";
 import { SectionHead } from "./SectionHead";
-import type { Product } from "@/lib/woocommerce";
+import { toCard, type Product } from "@/lib/woocommerce";
 
 interface ProductRailProps {
   products: Product[];
@@ -41,7 +41,7 @@ export function ProductRail({
         />
 
         {filterByBrand ? (
-          <FilteredRail products={products} maxBrands={8} />
+          <FilteredRail products={products.map(toCard)} maxBrands={8} />
         ) : (
           <div className="mt-12">
             <Carousel>

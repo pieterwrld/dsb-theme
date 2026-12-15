@@ -2,7 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CUTOFF_LABEL, RETURN_DAYS, WHATSAPP_URL } from "@/lib/commerce";
+import { useStoreConfig } from "@/lib/config-context";
+import { whatsappUrl, type ClientConfig } from "@/lib/config";
 
 /**
  * The WhatsApp button, bottom right.
@@ -31,7 +32,8 @@ interface Topic {
   icon: "ruler" | "box" | "truck" | "chat";
 }
 
-const TOPICS: Topic[] = [
+function topics(cfg: ClientConfig): Topic[] {
+  return [
   {
     label: "Welke maat moet ik hebben?",
     icon: "ruler",
@@ -52,15 +54,16 @@ const TOPICS: Topic[] = [
     label: "Wanneer is het bezorgd?",
     icon: "truck",
     message: () =>
-      `Hoi! Wanneer kan ik mijn bestelling verwachten als ik vandaag voor ${CUTOFF_LABEL} bestel?`,
+      `Hoi! Wanneer kan ik mijn bestelling verwachten als ik vandaag voor ${cfg.commerce.cutoff} bestel?`,
   },
   {
     label: "Ruilen of retourneren",
     icon: "chat",
     message: () =>
-      `Hoi! Ik wil graag iets ruilen of retourneren binnen de ${RETURN_DAYS} dagen bedenktijd.`,
+      `Hoi! Ik wil graag iets ruilen of retourneren binnen de ${cfg.commerce.return_days} dagen bedenktijd.`,
   },
-];
+  ];
+}
 
 /** `loro-piana-weekend-walk-evo-grey` → `Loro Piana Weekend Walk Evo Grey`. */
 function nameFromSlug(slug: string): string {
@@ -72,6 +75,8 @@ function nameFromSlug(slug: string): string {
 }
 
 export function WhatsAppWidget() {
+  const cfg = useStoreConfig();
+  const TOPICS = topics(cfg);
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
@@ -115,8 +120,7 @@ export function WhatsAppWidget() {
     };
   }, [open]);
 
-  const href = (t: Topic) =>
-    `${WHATSAPP_URL}?text=${encodeURIComponent(t.message(product))}`;
+  const href = (t: Topic) => whatsappUrl(cfg.contact, t.message(product));
 
   return (
     <div className="wa-root">
@@ -182,7 +186,7 @@ export function WhatsAppWidget() {
           </ul>
 
           <a
-            href={WHATSAPP_URL}
+            href={whatsappUrl(cfg.contact, cfg.contact.whatsapp_message)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setOpen(false)}

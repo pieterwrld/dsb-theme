@@ -1,100 +1,20 @@
 /**
- * The shop's commercial terms, in one place.
+ * The delivery date engine. It holds no facts of its own: the cutoff, the
+ * shipping and delivery weekdays, the delivery window and the closed dates all
+ * come from the store configuration (see store-config.ts), which the owner
+ * edits in WordPress under DSB Store Manager → Winkelinstellingen.
  *
- * Before this file the cutoff time, the returns window and the delivery
- * promise were written out by hand in more than twenty components, and they
- * had already drifted apart: 17:30 in one place and 17:00 in another, "30
- * dagen" beside "14 dagen", an express tier that the shop does not sell.
- * Anything a customer could hold the shop to lives here now, so there is one
- * thing to change when the terms change.
+ * Everything is computed on the Amsterdam clock, on civil dates held at UTC
+ * midnight so a daylight-saving change can never move a date by one.
  */
+import type { Commerce } from "./store-config";
 
-export const TIME_ZONE = "Europe/Amsterdam";
-
-/** Orders placed before this time on a shipping day go out the same day. */
-export const CUTOFF_HOUR = 17;
-export const CUTOFF_MINUTE = 0;
-export const CUTOFF_LABEL = "17:00";
-
-export const RETURN_DAYS = 14;
-
-export const WHATSAPP_NUMBER = "+31 6 8560 9553";
-export const WHATSAPP_URL = "https://wa.me/31685609553";
-export const EMAIL = "info@dripstorebro.com";
-
-/**
- * The payment methods this shop actually takes, confirmed by the owner.
- * Named here once so the footer, the product page and the cart cannot drift.
- */
-export const PAYMENT_METHODS = ["iDEAL", "Wero"] as const;
-
-/** The owner's own figure. Shown as given, never dressed up. */
-export const CUSTOMERS_SERVED = "6.500+ tevreden klanten";
-
-/** The carrier. Its delivery calendar is already modelled below (Mon–Sat). */
-export const CARRIER = "PostNL";
-
-/**
- * Pages that exist on the live WordPress site, verified against
- * /wp-json/wp/v2/pages. Nothing here is invented: every slug below is a
- * published page. The demo runs on its own domain, so these are absolute;
- * in the WordPress theme they become relative permalinks.
- *
- * NOTE FOR THE OWNER: /verzendbeleid currently states shipping costs of
- * €9,99 / €14,99 / €15 and a 1–2 working day dispatch window, which
- * contradicts the free-shipping, order-before-17:00 promise on this site.
- * That page needs updating; it is not edited from here.
- */
-export const PAGES = {
-  shipping: "https://dripstorebro.com/verzendbeleid",
-  returns: "https://dripstorebro.com/retourbeleid",
-  terms: "https://dripstorebro.com/algemene-voorwaarden",
-  privacy: "https://dripstorebro.com/privacybeleid",
-  contact: "https://dripstorebro.com/contact",
-  about: "https://dripstorebro.com/over-ons",
-  account: "https://dripstorebro.com/mijn-account",
-  checkout: "https://dripstorebro.com/shop-checkout",
-} as const;
-
-/** Shared sentences. Section headings stay in their sections; these are the
- *  claims that must read the same wherever they appear. */
-export const DELIVERY_PROMISE =
-  "Op werkdagen vóór 17:00 besteld, de volgende werkdag in huis.";
-export const DELIVERY_PROMISE_SHORT = "Voor 17:00 besteld, morgen in huis";
-export const DELIVERY_CONDITIONS =
-  "Geldt voor direct leverbare producten en toepasselijke bestemmingen.";
-export const SHIPPING_LINE =
-  "Verzending is altijd gratis, ongeacht het bedrag van je bestelling.";
-/**
- * Pre-order: a size the shop has sold out of can still be ordered, and the
- * owner's window for getting it in is 10 to 15 working days. Stated as the
- * owner states it; the dates below are computed from it, never written down.
- */
-export const PREORDER_MIN_DAYS = 10;
-export const PREORDER_MAX_DAYS = 15;
-export const PREORDER_LINE =
-  "Dit item is op pre-order. Deze heb je binnen 10 tot 15 werkdagen in huis.";
-export const PREORDER_SHORT = "Pre-order \u00b7 10 tot 15 werkdagen";
-
-export const RETURNS_LINE =
-  "Je hebt na ontvangst 14 dagen bedenktijd. Neem contact op met onze klantenservice wanneer je een product wilt ruilen of retourneren.";
-
-/* ────────────────────────────────────────────────────────────────────────
-   Delivery dates
-
-   Computed, never written down. Two separate calendars: a parcel leaves on a
-   working day (Mon–Fri), and PostNL delivers Mon–Sat, so an order that ships
-   on Friday arrives on Saturday rather than waiting for Monday. Dutch public
-   holidays close both.
-   ──────────────────────────────────────────────────────────────────────── */
-
-const MONTHS_NL = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const DAYS_NL = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+const MONTHS_NL = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 
-/** Y/M/D/H/M as they read in Amsterdam, whatever zone the server runs in. */
-function amsterdamNow(now: Date) {
+function amsterdamNow(now: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TIME_ZONE,
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -102,10 +22,7 @@ function amsterdamNow(now: Date) {
     minute: "2-digit",
     hour12: false,
   }).formatToParts(now);
-
-  const get = (type: string) =>
-    Number(parts.find((p) => p.type === type)?.value ?? "0");
-
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? "0");
   return {
     year: get("year"),
     month: get("month"),
@@ -116,10 +33,6 @@ function amsterdamNow(now: Date) {
   };
 }
 
-/**
- * A calendar day held at UTC midnight. Day arithmetic on a civil date must not
- * carry a time of day with it, or a DST change moves the date by one.
- */
 function civil(year: number, month: number, day: number): Date {
   return new Date(Date.UTC(year, month - 1, day));
 }
@@ -132,6 +45,11 @@ function addDays(date: Date, days: number): Date {
 
 function key(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+/** ISO weekday: 1 = Monday … 7 = Sunday. */
+function isoDay(date: Date): number {
+  return ((date.getUTCDay() + 6) % 7) + 1;
 }
 
 /** Anonymous Gregorian computus. Returns Easter Sunday for the year. */
@@ -155,74 +73,52 @@ function easterSunday(year: number): Date {
 
 const holidayCache = new Map<number, Set<string>>();
 
-/** The Dutch public holidays on which neither PostNL nor the shop works. */
-function holidays(year: number): Set<string> {
+/** Dutch public holidays: no parcels leave and none are delivered. */
+function dutchHolidays(year: number): Set<string> {
   const cached = holidayCache.get(year);
   if (cached) return cached;
-
   const easter = easterSunday(year);
   const kingsDay = civil(year, 4, 27);
   // Koningsdag moves to the Saturday when the 27th falls on a Sunday.
   const kings = kingsDay.getUTCDay() === 0 ? civil(year, 4, 26) : kingsDay;
-
   const set = new Set(
     [
-      civil(year, 1, 1), // Nieuwjaarsdag
-      addDays(easter, 1), // Tweede paasdag
+      civil(year, 1, 1),
+      addDays(easter, 1),
       kings,
-      addDays(easter, 39), // Hemelvaartsdag
-      addDays(easter, 50), // Tweede pinksterdag
+      addDays(easter, 39),
+      addDays(easter, 50),
       civil(year, 12, 25),
       civil(year, 12, 26),
     ].map(key)
   );
-
   holidayCache.set(year, set);
   return set;
 }
 
-function isHoliday(date: Date): boolean {
-  return holidays(date.getUTCFullYear()).has(key(date));
+interface Calendar {
+  isShippingDay(d: Date): boolean;
+  isDeliveryDay(d: Date): boolean;
 }
 
-/** A day the shop hands parcels over: Monday to Friday, no public holiday. */
-export function isShippingDay(date: Date): boolean {
-  const dow = date.getUTCDay();
-  return dow >= 1 && dow <= 5 && !isHoliday(date);
+function calendar(c: Commerce): Calendar {
+  const closed = new Set(c.closed_dates.filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s)));
+  const holiday = (d: Date) => c.dutch_holidays && dutchHolidays(d.getUTCFullYear()).has(key(d));
+  const shipDays = new Set(c.shipping_days.length ? c.shipping_days : [1, 2, 3, 4, 5]);
+  const deliveryDays = new Set(c.delivery_days.length ? c.delivery_days : [1, 2, 3, 4, 5, 6]);
+  return {
+    isShippingDay: (d) => shipDays.has(isoDay(d)) && !holiday(d) && !closed.has(key(d)),
+    isDeliveryDay: (d) => deliveryDays.has(isoDay(d)) && !holiday(d),
+  };
 }
 
-/** A day the carrier delivers: Monday to Saturday, no public holiday. */
-function isDeliveryDay(date: Date): boolean {
-  const dow = date.getUTCDay();
-  return dow >= 1 && dow <= 6 && !isHoliday(date);
-}
-
-function nextShippingDay(from: Date): Date {
+function next(from: Date, ok: (d: Date) => boolean): Date {
   let d = addDays(from, 1);
-  while (!isShippingDay(d)) d = addDays(d, 1);
+  for (let i = 0; i < 60 && !ok(d); i++) d = addDays(d, 1);
   return d;
 }
 
-function nextDeliveryDay(from: Date): Date {
-  let d = addDays(from, 1);
-  while (!isDeliveryDay(d)) d = addDays(d, 1);
-  return d;
-}
-
-export interface DeliveryPlan {
-  /** Today is a shipping day and the clock has not passed the cutoff. */
-  beforeCutoff: boolean;
-  /** Minutes left before today's cutoff, or null once it has passed. */
-  minutesLeft: number | null;
-  shipDate: Date;
-  deliveryDate: Date;
-  /** "Vandaag" / "Morgen" / "di 16 dec" */
-  shipLabel: string;
-  deliveryLabel: string;
-  /** Deliverable tomorrow — the claim the announcement bar makes. */
-  nextDay: boolean;
-}
-
+/** "Vandaag" / "Morgen" / "di 16 dec". */
 export function formatDateNL(date: Date, today: Date): string {
   const diff = Math.round((+date - +today) / 86_400_000);
   if (diff === 0) return "Vandaag";
@@ -230,68 +126,102 @@ export function formatDateNL(date: Date, today: Date): string {
   return `${DAYS_NL[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS_NL[date.getUTCMonth()]}`;
 }
 
+/** "wo 17 dec" or "wo 17 – do 18 dec" or "Morgen – do 18 dec". */
+function formatRange(from: Date, to: Date, today: Date): string {
+  if (+from === +to) return formatDateNL(from, today);
+  const a = formatDateNL(from, today);
+  const b = formatDateNL(to, today);
+  // "wo 17 dec – do 18 dec" reads heavy: drop the first month when shared.
+  if (/^\w\w \d+ \w+$/.test(a) && /^\w\w \d+ \w+$/.test(b) && from.getUTCMonth() === to.getUTCMonth()) {
+    return `${a.replace(/ \w+$/, "")} – ${b}`;
+  }
+  return `${a} – ${b}`;
+}
+
+function parseCutoff(cutoff: string): number {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(cutoff.trim());
+  if (!m) return 17 * 60 + 30;
+  return Math.min(23, Number(m[1])) * 60 + Math.min(59, Number(m[2]));
+}
+
+export interface DeliveryPlan {
+  /** Today is a shipping day and the clock has not passed the cutoff. */
+  beforeCutoff: boolean;
+  /** Minutes left before today's cutoff, or null once it has passed. */
+  minutesLeft: number | null;
+  /** The parcel leaves today. */
+  shipsToday: boolean;
+  /** "Vandaag" / "Morgen" / "ma 21 dec" */
+  shipLabel: string;
+  /** "wo 17 – do 18 dec": the expected delivery window, never a promise. */
+  deliveryLabel: string;
+  /** ISO dates, for structured data and tests. */
+  shipDate: string;
+  deliveryFrom: string;
+  deliveryTo: string;
+}
+
 /**
- * When a parcel ordered right now leaves and when it lands.
- *
- * Nothing here is written down in advance: the dates follow from the clock in
- * Amsterdam, the 17:00 cutoff, the weekend and the public-holiday calendar.
+ * When an in-stock order placed now leaves and when it is expected.
+ * Ship: today when it is a shipping day before the cutoff, else the next
+ * shipping day. Delivery: the configured window of delivery days after that.
  */
-export function getDeliveryPlan(now: Date = new Date()): DeliveryPlan {
-  const { year, month, day, hour, minute } = amsterdamNow(now);
+export function getDeliveryPlan(c: Commerce, now: Date = new Date()): DeliveryPlan {
+  const cal = calendar(c);
+  const { year, month, day, hour, minute } = amsterdamNow(now, c.timezone || "Europe/Amsterdam");
   const today = civil(year, month, day);
 
   const minutesNow = hour * 60 + minute;
-  const cutoff = CUTOFF_HOUR * 60 + CUTOFF_MINUTE;
-  const beforeCutoff = isShippingDay(today) && minutesNow < cutoff;
+  const cutoff = parseCutoff(c.cutoff);
+  const beforeCutoff = cal.isShippingDay(today) && minutesNow < cutoff;
+  const ship = beforeCutoff ? today : next(today, cal.isShippingDay);
 
-  const shipDate = beforeCutoff ? today : nextShippingDay(today);
-  const deliveryDate = nextDeliveryDay(shipDate);
+  const minDays = Math.max(1, c.delivery_min_days);
+  const maxDays = Math.max(minDays, c.delivery_max_days);
+  let d = ship;
+  let from = ship;
+  for (let i = 1; i <= maxDays; i++) {
+    d = next(d, cal.isDeliveryDay);
+    if (i === minDays) from = d;
+  }
+  const to = d;
 
   return {
     beforeCutoff,
     minutesLeft: beforeCutoff ? cutoff - minutesNow : null,
-    shipDate,
-    deliveryDate,
-    shipLabel: formatDateNL(shipDate, today),
-    deliveryLabel: formatDateNL(deliveryDate, today),
-    nextDay: Math.round((+deliveryDate - +today) / 86_400_000) === 1,
+    shipsToday: +ship === +today,
+    shipLabel: formatDateNL(ship, today),
+    deliveryLabel: formatRange(from, to, today),
+    shipDate: key(ship),
+    deliveryFrom: key(from),
+    deliveryTo: key(to),
   };
 }
 
 export interface PreorderPlan {
-  minDate: Date;
-  maxDate: Date;
-  /** "ma 5 jan" — the near end of the window. */
-  minLabel: string;
-  maxLabel: string;
+  /** "di 5 – vr 8 jan" */
+  label: string;
+  from: string;
+  to: string;
 }
 
 /**
- * The two ends of the pre-order window, counted in working days from today
- * and landing on days the carrier actually delivers. Same calendar as
- * getDeliveryPlan, so the two can never disagree about a holiday.
+ * The expected window for a pre-order: the configured lead time in working
+ * (shipping) days from today, landing on a day the carrier delivers.
  */
-export function getPreorderPlan(now: Date = new Date()): PreorderPlan {
-  const { year, month, day } = amsterdamNow(now);
+export function getPreorderPlan(c: Commerce, lead: { min: number; max: number }, now: Date = new Date()): PreorderPlan {
+  const cal = calendar(c);
+  const { year, month, day } = amsterdamNow(now, c.timezone || "Europe/Amsterdam");
   const today = civil(year, month, day);
-
   const advance = (workingDays: number): Date => {
     let d = today;
-    for (let i = 0; i < workingDays; i++) d = nextShippingDay(d);
-    /* Land on a day the carrier delivers — a Saturday counts, a Sunday does not. */
-    while (!isDeliveryDay(d)) d = addDays(d, 1);
+    for (let i = 0; i < workingDays; i++) d = next(d, cal.isShippingDay);
+    while (!cal.isDeliveryDay(d)) d = addDays(d, 1);
     return d;
   };
-
-  const minDate = advance(PREORDER_MIN_DAYS);
-  const maxDate = advance(PREORDER_MAX_DAYS);
-
-  return {
-    minDate,
-    maxDate,
-    minLabel: formatDateNL(minDate, today),
-    maxLabel: formatDateNL(maxDate, today),
-  };
+  const from = advance(Math.max(1, lead.min));
+  const to = advance(Math.max(lead.min, lead.max, 1));
+  return { label: formatRange(from, to, today), from: key(from), to: key(to) };
 }
 
 /** "3 u 12 m" / "48 m" — the time left before today's cutoff. */

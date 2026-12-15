@@ -1,111 +1,45 @@
-import { CUTOFF_LABEL, RETURN_DAYS } from "@/lib/commerce";
+"use client";
 
-const USPS = [
-  {
-    icon: "clock",
-    title: "Snelle levering",
-    text: `Voor ${CUTOFF_LABEL} besteld, morgen in huis.`,
-  },
-  {
-    icon: "truck",
-    title: "Gratis verzending",
-    text: "Zonder minimaal bestelbedrag.",
-  },
-  {
-    icon: "return",
-    title: `${RETURN_DAYS} dagen bedenktijd`,
-    text: "Eenvoudig contact voor ruilen of retourneren.",
-  },
-  {
-    icon: "shield",
-    title: "Veilig betalen",
-    /* Not "iDEAL, Klarna of creditcard": the shop's active gateways are not
-       readable from here, and naming three was a guess. */
-    text: "Met jouw vertrouwde betaalmethode.",
-  },
-] as const;
+import { fill } from "@/lib/config";
+import { useStoreConfig } from "@/lib/config-context";
+import { UspIcon } from "./UspIcon";
 
 /**
- * "Jouw voordelen bij DSB" — the anxiety block. It sits directly under the
- * price because that is the moment doubt arrives. Ink and a hairline grid, no
- * colour wash: bordeaux stays reserved for sale and the primary action, so the
- * eye still lands on the button below rather than on reassurance.
+ * "Jouw voordelen bij DSB" — under the button, where the owner wants it: the
+ * decision is made above, this answers the last doubt before checkout. Four
+ * claims from the store settings, each one the shop can keep. A pre-order
+ * swaps the same-day pair for its own lead time, so the block never promises
+ * a speed the chosen size cannot have.
  *
- * Four claims, each one the shop can actually keep. Nothing here is aspiration,
- * and no express tier is offered because none exists.
+ * Ink and a hairline grid, no colour wash: bordeaux stays with sale and the
+ * primary action.
  */
-export function TrustBlock() {
+export function TrustBlock({ preorderLead = null }: { preorderLead?: string | null }) {
+  const cfg = useStoreConfig();
+  const items = preorderLead ? cfg.product.benefits_preorder : cfg.product.benefits_stock;
+  const extra = preorderLead ? { lead_time: preorderLead } : undefined;
+
   return (
-    <div className="border border-[var(--color-border-custom)] rounded-[4px] overflow-hidden">
-      <div className="px-4 py-3 border-b border-[var(--color-border-custom)] bg-[var(--color-bg-off)]">
-        <p className="eyebrow text-foreground">Jouw voordelen bij DSB</p>
+    <div className="overflow-hidden rounded-[4px] border border-[var(--color-border-custom)]">
+      <div className="border-b border-[var(--color-border-custom)] bg-[var(--color-bg-off)] px-4 py-3">
+        <p className="eyebrow text-foreground">{cfg.product.benefits_title}</p>
       </div>
-      <div className="grid grid-cols-2">
-        {USPS.map((u, i) => (
-          <div
-            key={u.title}
+      <ul className="grid grid-cols-2">
+        {items.slice(0, 4).map((u, i) => (
+          <li
+            key={`${u.icon}-${i}`}
             className={`flex items-start gap-2.5 px-4 py-3.5 ${
               i % 2 === 0 ? "border-r border-[var(--color-border-custom)]" : ""
             } ${i < 2 ? "border-b border-[var(--color-border-custom)]" : ""}`}
           >
-            <Icon name={u.icon} />
+            <UspIcon name={u.icon} size={15} className="mt-[2px] flex-shrink-0 text-[var(--color-success)]" />
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold leading-tight">
-                {u.title}
-              </p>
-              <p className="text-[12px] text-muted leading-tight mt-0.5">
-                {u.text}
-              </p>
+              <p className="text-[13px] font-semibold leading-tight">{fill(u.title, cfg, extra)}</p>
+              <p className="mt-0.5 text-[12px] leading-tight text-muted">{fill(u.text, cfg, extra)}</p>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
-  );
-}
-
-function Icon({ name }: { name: (typeof USPS)[number]["icon"] }) {
-  const common = {
-    width: 15,
-    height: 15,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    className: "flex-shrink-0 mt-[2px] text-[var(--color-success)]",
-  };
-
-  if (name === "shield")
-    return (
-      <svg {...common}>
-        <path d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z" />
-        <path d="M9 12l2 2 4-4" />
-      </svg>
-    );
-  if (name === "truck")
-    return (
-      <svg {...common}>
-        <path d="M3 7h10v9H3z" />
-        <path d="M13 10h4l3 3v3h-7" />
-        <circle cx="7" cy="18" r="1.6" />
-        <circle cx="17" cy="18" r="1.6" />
-      </svg>
-    );
-  if (name === "clock")
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5V12l3 1.8" />
-      </svg>
-    );
-  return (
-    <svg {...common}>
-      <path d="M3 10a7 7 0 0 1 12-4.9L19 9" />
-      <path d="M19 4v5h-5" />
-      <path d="M21 14a7 7 0 0 1-12 4.9L5 15" />
-      <path d="M5 20v-5h5" />
-    </svg>
   );
 }

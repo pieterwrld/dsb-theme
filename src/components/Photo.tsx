@@ -25,6 +25,7 @@ export function Photo({
   sizes,
   className = "",
   priority = false,
+  style,
 }: {
   src: string;
   srcset?: string | null;
@@ -32,6 +33,7 @@ export function Photo({
   sizes: string;
   className?: string;
   priority?: boolean;
+  style?: React.CSSProperties;
 }) {
   return (
     /* eslint-disable-next-line @next/next/no-img-element */
@@ -44,6 +46,7 @@ export function Photo({
       decoding={priority ? "sync" : "async"}
       fetchPriority={priority ? "high" : "auto"}
       className={`absolute inset-0 h-full w-full ${className}`}
+      style={style}
     />
   );
 }

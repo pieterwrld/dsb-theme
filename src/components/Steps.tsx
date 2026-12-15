@@ -1,6 +1,6 @@
-import { DELIVERY_PROMISE } from "@/lib/commerce";
+import { fill, getStoreConfig, type StoreConfig } from "@/lib/store-config";
 
-const STEPS = [
+const steps = (cfg: StoreConfig) => [
   {
     icon: "shoe",
     title: "Kies jouw favoriet",
@@ -13,8 +13,8 @@ const STEPS = [
   },
   {
     icon: "truck",
-    title: "Snel en gratis bezorgd",
-    text: DELIVERY_PROMISE,
+    title: cfg.commerce.free_shipping ? "Snel en gratis bezorgd" : "Snel bezorgd",
+    text: `${fill(cfg.copy.ship_today, cfg)} ${fill(cfg.copy.delivery_window, cfg)}`,
   },
   {
     icon: "chat",
@@ -71,7 +71,9 @@ function StepIcon({ name }: { name: string }) {
   );
 }
 
-export function Steps() {
+export async function Steps() {
+  const cfg = await getStoreConfig();
+  const STEPS = steps(cfg);
   return (
     <section className="bg-[var(--color-surface)] py-20 md:py-24">
       <div className="shell">

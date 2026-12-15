@@ -12,6 +12,9 @@ interface StickyCartBarProps {
   selectedSize: string | null;
   /** The chosen size has to be ordered in. */
   preorder?: boolean;
+  /** "In winkelwagen" / "Pre-order plaatsen" / "Niet beschikbaar". */
+  label: string;
+  disabled?: boolean;
   onAdd: () => void;
 }
 
@@ -28,6 +31,8 @@ export function StickyCartBar({
   imageUrl,
   selectedSize,
   preorder = false,
+  label,
+  disabled = false,
   onAdd,
 }: StickyCartBarProps) {
   const [visible, setVisible] = useState(false);
@@ -121,9 +126,11 @@ export function StickyCartBar({
         <button
           type="button"
           onClick={onAdd}
-          className="flex h-11 flex-shrink-0 items-center gap-2.5 rounded-[4px] bg-foreground px-4 text-[12px] font-bold uppercase tracking-[0.09em] text-background transition-[background-color,transform] duration-200 hover:bg-[var(--color-accent)] active:scale-[0.985]"
+          disabled={disabled}
+          tabIndex={visible ? 0 : -1}
+          className="flex h-11 flex-shrink-0 items-center gap-2.5 rounded-[4px] bg-foreground px-4 text-[12px] font-bold uppercase tracking-[0.09em] text-background transition-[background-color,transform] duration-200 hover:bg-[var(--color-accent)] active:scale-[0.985] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-2)] disabled:text-[var(--color-muted)] disabled:hover:bg-[var(--color-surface-2)]"
         >
-          <span>In winkelwagen</span>
+          <span>{label}</span>
           {selectedSize && (
             <span
               aria-hidden="true"

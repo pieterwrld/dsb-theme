@@ -19,13 +19,16 @@ bekijken dit nu", countdown timers that reset on reload, strikethrough prices
 against a "was" that never was.
 
 Things that are true and worth repeating: free shipping on everything with no
-minimum, ordered before 17:00 on a working day arrives the next working day,
-14 days to change your mind, WhatsApp answered by a person, every item in
-stock and ready now.
+minimum, ordered before 17:30 on a working day ships the same day, expected
+delivery in 1–2 working days, 14 days to change your mind, WhatsApp answered
+by a person. Pre-orders are separate: they carry their own lead time and
+never the same-day promise.
 
-**Never retype these facts.** They live in `src/lib/commerce.ts` — the cutoff,
-the return window, the promise sentence, the WhatsApp number, the policy page
-URLs, and the date engine behind `DeliveryTimeline`. Import them. The previous
+**Never retype these facts.** They live in
+`dsb-plugins/dsb-store-manager/config/defaults.json` (served and edited by the
+plugin) — the cutoff, the delivery window, the return window, every promise
+sentence, the WhatsApp number, the policy page URLs. `src/lib/commerce.ts`
+holds the date engine behind `DeliveryTimeline`. Read them from the config. The previous
 copy carried "17:30", "30 dagen" and a €9,99 express tier across twenty files,
 none of which the shop offers, and fixing it meant twenty edits.
 
@@ -51,7 +54,7 @@ Dutch, informal `je`, short sentences, no exclamation marks, no hype. Confident
 rather than loud — the photography carries the glamour.
 
 - `€ 199,95` — comma decimals, space after the symbol, `.num` class
-- `maat 42`, `morgen in huis`, `voor 17:00 besteld`
+- `maat 42`, `vandaag verzonden`, `voor 17:30 besteld`
 - en dash in ranges: `18–23 dec`, `1–2 werkdagen`
 - lowercase after a bullet, no full stop on a label
 
@@ -74,12 +77,13 @@ prijs.* · *Maak je outfit af.* · *Vragen? Snel geregeld.*
 **Sizes:** "Selecteer je maat" · "Uitverkochte maten zijn niet selecteerbaar."
 · "Kies eerst een maat."
 
-**Trust block** ("Jouw voordelen bij DSB"): Snelle levering / Voor 17:00
-besteld, morgen in huis — Gratis verzending / Zonder minimaal bestelbedrag —
-14 dagen bedenktijd / Eenvoudig contact voor ruilen of retourneren — Veilig
-betalen / Met jouw vertrouwde betaalmethode.
+**Trust block** ("Jouw voordelen bij DSB", under the buy button): Vandaag
+verzonden / Op werkdagen vóór 17:30 besteld — Binnen 1–2 werkdagen in huis —
+Gratis verzending — 14 dagen bedenktijd. A pre-order size swaps the block for
+its own lead time.
 
-**Delivery:** "Bestel vóór 17:00 en ontvang je bestelling morgen." and under
+**Delivery:** "Voor 17:30 besteld, vandaag verzonden." then "Binnen 1–2
+werkdagen in huis." and under
 the timeline "Je bestelling wordt gratis verzonden. Zodra je pakket onderweg
 is, ontvang je een track & trace per e-mail."
 

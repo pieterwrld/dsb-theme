@@ -38,8 +38,10 @@ export interface CartLine {
   qty: number;
   /** What the API says is on the shelf for this size. */
   maxQty: number;
-  /** Ordered in rather than held in stock: 10–15 working days. */
+  /** Ordered in for this customer rather than held in stock. */
   preorder?: boolean;
+  /** The pre-order window in working days, as the shop set it. */
+  leadTime?: { min: number; max: number } | null;
 }
 
 export interface CartSuggestion {
@@ -68,7 +70,10 @@ interface CartValue {
 }
 
 const Ctx = createContext<CartValue | null>(null);
-const STORAGE = "dsb-cart-v1";
+/* v2: pre-order lines now carry the shop's own lead time. Baskets saved by
+   the previous version priced every sold-out size as a pre-order, which the
+   shop no longer allows, so they are not carried over. */
+const STORAGE = "dsb-cart-v2";
 
 export function formatMoney(minor: number, minorUnit: number): string {
   return (minor / Math.pow(10, minorUnit)).toLocaleString("nl-NL", {

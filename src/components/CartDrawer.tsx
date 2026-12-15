@@ -8,14 +8,9 @@ import {
   type CartLine,
   type CartSuggestion,
 } from "@/lib/cart";
-import {
-  CARRIER,
-  CUSTOMERS_SERVED,
-  PAGES,
-  RETURN_DAYS,
-  formatCountdown,
-  getDeliveryPlan,
-} from "@/lib/commerce";
+import { formatCountdown, getDeliveryPlan } from "@/lib/commerce";
+import { fill, formatLeadTime } from "@/lib/config";
+import { useStoreConfig } from "@/lib/config-context";
 import { CarrierMark, PaymentMarks } from "./Marks";
 import { Photo } from "./Photo";
 
@@ -27,7 +22,7 @@ import { Photo } from "./Photo";
  * layer you can dismiss, not a page you have navigated to — and it keeps the
  * way back one tap wide anywhere on the screen.
  *
- * Nothing here is theatre. The countdown is the shop's real 17:00 cutoff, so
+ * Nothing here is theatre. The countdown is the shop's real cutoff, so
  * it stops being shown the moment the cutoff passes rather than resetting;
  * the saving is the difference between the regular and sale prices the API
  * gave; the quantity ceiling is what WooCommerce says is on the shelf. There
@@ -57,7 +52,18 @@ export function CartDrawer() {
   const inCart = new Set(lines.map((l) => l.slug));
   const picks = suggestions.filter((s) => !inCart.has(s.slug)).slice(0, 8);
 
+  const cfg = useStoreConfig();
   const hasPreorder = lines.some((l) => l.preorder);
+  const hasStock = lines.some((l) => !l.preorder);
+  /* Mixed baskets say how they ship only once the owner has chosen; until
+     then the copy promises nothing about combining or splitting. */
+  const preorderCopy = !hasPreorder
+    ? null
+    : hasStock && cfg.commerce.preorder_mixed_cart === "together"
+      ? cfg.copy.mixed_cart_together
+      : hasStock && cfg.commerce.preorder_mixed_cart === "separate"
+        ? cfg.copy.mixed_cart_separate
+        : cfg.copy.mixed_cart_unset;
 
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -71,11 +77,11 @@ export function CartDrawer() {
   );
   useEffect(() => {
     if (!isOpen) return;
-    const tick = () => setPlan(getDeliveryPlan());
+    const tick = () => setPlan(getDeliveryPlan(cfg.commerce));
     tick();
     const id = window.setInterval(tick, 30_000);
     return () => window.clearInterval(id);
-  }, [isOpen]);
+  }, [isOpen, cfg.commerce]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -168,16 +174,16 @@ export function CartDrawer() {
             text clears AA on it (5.4:1); #12a150 manages only 3.4. */}
         {count > 0 && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-[var(--color-success-deep)] px-5 py-2.5 text-[12px] text-white">
-            <span className="flex items-center gap-1.5 font-semibold">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-shrink-0">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              Gratis verzending
-            </span>
-            {hasPreorder ? (
-              <span className="text-white/90">
-                Pre-order in je mandje &mdash; we versturen zodra alles binnen is
+            {cfg.commerce.free_shipping && (
+              <span className="flex items-center gap-1.5 font-semibold">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-shrink-0">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                {cfg.copy.free_shipping}
               </span>
+            )}
+            {preorderCopy ? (
+              <span className="text-white/90">{preorderCopy}</span>
             ) : plan?.beforeCutoff && plan.minutesLeft !== null ? (
               <span className="flex items-center gap-1.5 text-white/90">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-shrink-0">
@@ -192,7 +198,7 @@ export function CartDrawer() {
               </span>
             ) : plan ? (
               <span className="text-white/90">
-                Bezorgd op{" "}
+                Verwachte bezorging:{" "}
                 <span className="text-white">{plan.deliveryLabel.toLowerCase()}</span>
               </span>
             ) : null}
@@ -253,9 +259,11 @@ export function CartDrawer() {
               )}
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="text-[var(--color-muted)]">Verzending</dt>
-                <dd className="text-[12.5px] font-semibold text-[var(--color-success)]">
-                  Gratis
-                </dd>
+                {cfg.commerce.free_shipping ? (
+                  <dd className="text-[12.5px] font-semibold text-[var(--color-success)]">Gratis</dd>
+                ) : (
+                  <dd className="text-[12.5px] text-[var(--color-muted)]">Bij afrekenen</dd>
+                )}
               </div>
               <div className="flex items-baseline justify-between gap-3 border-t border-[var(--color-border-custom)] pt-2.5">
                 <dt className="text-[13.5px] font-bold">Totaal</dt>
@@ -270,7 +278,7 @@ export function CartDrawer() {
             </p>
 
             <a
-              href={PAGES.checkout}
+              href={cfg.pages.checkout}
               className="mt-3 flex h-[56px] items-center justify-center gap-3 rounded-[4px] bg-[var(--color-accent)] px-4 text-[13px] font-bold uppercase tracking-[0.1em] text-white transition-[background-color,transform] duration-200 hover:bg-[var(--color-accent-deep)] active:scale-[0.99]"
             >
               <span>Afrekenen</span>
@@ -285,11 +293,15 @@ export function CartDrawer() {
                 what happens if it is wrong. Centred under the button, because
                 a row of marks pushed to one edge reads as leftovers. */}
             <div className="mt-3.5 flex items-center justify-center gap-1.5">
-              <PaymentMarks />
-              <span className="flex h-[30px] items-center rounded-[4px] border border-[var(--color-border-custom)] bg-white px-2">
-                <CarrierMark height={19} />
-              </span>
-              <span className="sr-only">Verzonden met {CARRIER}</span>
+              <PaymentMarks methods={cfg.commerce.payment_methods} />
+              {cfg.commerce.carrier && (
+                <>
+                  <span className="flex h-[30px] items-center rounded-[4px] border border-[var(--color-border-custom)] bg-white px-2">
+                    <CarrierMark carrier={cfg.commerce.carrier} height={19} />
+                  </span>
+                  <span className="sr-only">Verzonden met {cfg.commerce.carrier}</span>
+                </>
+              )}
             </div>
 
             <p className="mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 border-t border-[var(--color-border-custom)] pt-3 text-[11.5px] text-[var(--color-muted)]">
@@ -299,10 +311,10 @@ export function CartDrawer() {
                   <circle cx="9.5" cy="7.6" r="3.4" />
                   <path d="M21 20v-1.6a3.4 3.4 0 0 0-2.6-3.3M15.4 4.3a3.4 3.4 0 0 1 0 6.6" />
                 </svg>
-                {CUSTOMERS_SERVED}
+                {cfg.commerce.customers_served} tevreden klanten
               </span>
               <span aria-hidden className="h-3 w-px bg-[var(--color-border-custom)]" />
-              <span>{RETURN_DAYS} dagen bedenktijd</span>
+              <span>{fill(cfg.copy.returns, cfg)}</span>
             </p>
           </footer>
         )}
@@ -324,7 +336,9 @@ function Row({
   onRemove: () => void;
   onNavigate: () => void;
 }) {
-  const capped = !line.preorder && line.qty >= line.maxQty;
+  const cfg = useStoreConfig();
+  const capped = line.qty >= line.maxQty;
+  const lead = formatLeadTime(line.leadTime);
 
   return (
     <li className="flex gap-3.5 py-4">
@@ -374,7 +388,7 @@ function Row({
           )}
           {line.preorder && (
             <span className="rounded-[3px] border border-[var(--color-preorder-line)] bg-[var(--color-preorder-bg)] px-1.5 py-[3px] text-[10.5px] font-semibold text-[var(--color-preorder)]">
-              Pre-order &middot; 10&ndash;15 werkdagen
+              {lead ? fill(cfg.copy.preorder_cart, cfg, { lead_time: lead }) : cfg.copy.stock_preorder}
             </span>
           )}
         </div>

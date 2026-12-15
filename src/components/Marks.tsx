@@ -1,5 +1,3 @@
-import { CARRIER, PAYMENT_METHODS } from "@/lib/commerce";
-
 /**
  * Brand marks: the payment methods this shop takes and the carrier it ships
  * with.
@@ -16,17 +14,15 @@ import { CARRIER, PAYMENT_METHODS } from "@/lib/commerce";
 /* Heights are tuned for optical weight, not set equal: iDEAL is a tall
    compact glyph, Wero a wide wordmark, so matching their heights would make
    Wero tower over it. Widths follow each file's own aspect ratio. */
-const FILES: Partial<
-  Record<(typeof PAYMENT_METHODS)[number], { src: string; w: number; h: number }>
-> = {
+const FILES: Record<string, { src: string; w: number; h: number }> = {
   iDEAL: { src: "/brand/ideal.svg", w: 22, h: 19 },
   Wero: { src: "/brand/wero.svg", w: 52, h: 12 },
 };
 
-export function PaymentMarks({ className = "" }: { className?: string }) {
+export function PaymentMarks({ methods, className = "" }: { methods: string[]; className?: string }) {
   return (
     <ul className={`flex flex-wrap items-center gap-1.5 ${className}`}>
-      {PAYMENT_METHODS.map((m) => {
+      {methods.map((m) => {
         const file = FILES[m];
         return (
           <li
@@ -57,17 +53,21 @@ export function PaymentMarks({ className = "" }: { className?: string }) {
 }
 
 export function CarrierMark({
+  carrier,
   className = "",
   height = 18,
 }: {
+  carrier: string;
   className?: string;
   height?: number;
 }) {
+  // Only PostNL has a file; another carrier is named in text by the caller.
+  if (carrier.toLowerCase() !== "postnl") return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/brand/postnl.svg"
-      alt={CARRIER}
+      alt={carrier}
       width={height}
       height={height}
       loading="lazy"

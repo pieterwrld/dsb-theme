@@ -1,33 +1,28 @@
 import Link from "next/link";
-import { Stars } from "./Stars";
-import {
-  CUSTOMERS_SERVED,
-  CUTOFF_LABEL,
-  PAGES,
-  RETURN_DAYS,
-  WHATSAPP_URL,
-} from "@/lib/commerce";
+import { fill, getStoreConfig, whatsappUrl, type StoreConfig } from "@/lib/store-config";
 
-const FACTS = [
-  {
-    icon: "box",
-    title: "Alleen echte voorraad",
-    text: "Wat je op de site ziet, ligt hier. Geen backorders, geen wachtlijst.",
-  },
-  {
-    icon: "clock",
-    title: `Voor ${CUTOFF_LABEL} verzonden`,
-    text: "Besteld op een werkdag en het gaat dezelfde dag de deur uit.",
-  },
-  {
-    icon: "chat",
-    title: "Een mens aan de lijn",
-    /* "meestal binnen een paar minuten" was a response time nobody measured. */
-    text: "App ons over pasvorm, voorraad of je bestelling. Je krijgt antwoord van een mens.",
-  },
-] as const;
+function facts(cfg: StoreConfig) {
+  return [
+    {
+      icon: "box",
+      title: "Eerlijk per maat",
+      text: "Op voorraad, pre-order of uitverkocht: je ziet het bij elke maat, voordat je bestelt.",
+    },
+    {
+      icon: "clock",
+      title: fill(cfg.copy.ship_today_short, cfg),
+      text: `Op werkdagen, voor artikelen op voorraad. ${fill(cfg.copy.delivery_window, cfg)}`,
+    },
+    {
+      icon: "chat",
+      title: "Een mens aan de lijn",
+      /* "meestal binnen een paar minuten" was a response time nobody measured. */
+      text: "App ons over pasvorm, voorraad of je bestelling. Je krijgt antwoord van een mens.",
+    },
+  ] as const;
+}
 
-function Icon({ name }: { name: (typeof FACTS)[number]["icon"] }) {
+function Icon({ name }: { name: "box" | "clock" | "chat" }) {
   const p = {
     width: 17,
     height: 17,
@@ -74,7 +69,9 @@ function Icon({ name }: { name: (typeof FACTS)[number]["icon"] }) {
  * selectie") and started describing the shop, which is what the heading
  * above it promises.
  */
-export function AboutStrip() {
+export async function AboutStrip() {
+  const cfg = await getStoreConfig();
+  const FACTS = facts(cfg);
   return (
     <section className="relative overflow-hidden bg-[#0a0a0a] text-white">
       <div aria-hidden className="about-blob about-blob--a" />
@@ -91,9 +88,12 @@ export function AboutStrip() {
 
             {/* The shop's own figure, shown as the owner gives it. */}
             <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <Stars size={14} showCount={false} tone="light" />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-white/80">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M8.2 12.3l2.5 2.5 5.1-5.3" />
+              </svg>
               <span className="text-[12.5px] font-semibold text-white/85">
-                {CUSTOMERS_SERVED}
+                {cfg.commerce.customers_served} tevreden klanten
               </span>
             </p>
           </div>
@@ -129,7 +129,7 @@ export function AboutStrip() {
 
             <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
               <a
-                href={WHATSAPP_URL}
+                href={whatsappUrl(cfg.contact, cfg.contact.whatsapp_message)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn--md btn-light"
@@ -148,12 +148,12 @@ export function AboutStrip() {
                 Bekijk de hele collectie
               </Link>
               <a
-                href={PAGES.returns}
+                href={cfg.pages.returns}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[12px] text-white/35 underline-offset-4 hover:text-white/70 hover:underline"
               >
-                {RETURN_DAYS} dagen bedenktijd
+                {fill(cfg.copy.returns, cfg)}
               </a>
             </div>
           </div>

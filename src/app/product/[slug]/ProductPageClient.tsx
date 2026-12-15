@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useCart } from "@/lib/cart";
 import Link from "next/link";
+import { useCart } from "@/lib/cart";
 import {
   cleanName,
   getFormattedPrice,
@@ -10,45 +10,59 @@ import {
   type Product,
   type SizeOption,
 } from "@/lib/woocommerce";
+import { formatLeadTime, whatsappUrl } from "@/lib/config";
+import { useStoreConfig } from "@/lib/config-context";
+import type { ProductRating } from "@/lib/ratings";
 import { ProductGallery } from "@/components/ProductGallery";
 import { TrustBlock } from "@/components/TrustBlock";
 import { SizeSelector } from "@/components/SizeSelector";
-import { StockUrgency } from "@/components/StockUrgency";
-import {
-  DeliveryTimeline,
-  type DeliveryView,
-  type PreorderView,
-} from "@/components/DeliveryTimeline";
+import { BuyStatus, type DeliveryView } from "@/components/BuyStatus";
+import { DeliveryTimeline } from "@/components/DeliveryTimeline";
 import { SizeChartModal } from "@/components/SizeChartModal";
 import { StickyCartBar } from "@/components/StickyCartBar";
 import { ProductAccordion } from "@/components/ProductAccordion";
+import { RichText } from "@/components/RichText";
 import { describeProduct } from "@/lib/describe";
 import { Stars } from "@/components/Stars";
-import { getRating } from "@/lib/ratings";
-import { CUTOFF_LABEL, PAGES, RETURN_DAYS, WHATSAPP_URL } from "@/lib/commerce";
 import { PaymentMarks } from "@/components/Marks";
 
 /**
- * The buy experience: gallery, price, size, stock, action. Everything below it
- * on the page is server-rendered, so the interactive bundle stays confined to
- * the part that actually reacts to a click.
+ * The buy experience, in the order the owner set:
+ *
+ *   brand and title · price · size · stock or pre-order status · expected
+ *   shipping · the button · payment methods · "Jouw voordelen bij DSB"
+ *
+ * then the delivery timeline and the product information. Everything below
+ * this block is server-rendered, so the interactive bundle stays confined to
+ * the part that reacts to a click.
  */
 export function ProductPageClient({
   product,
   sizes,
   brand,
-  brandSlug,
+  brandHref,
   delivery,
-  preorder,
+  preorderWindows,
+  referencePrice,
+  rating,
 }: {
   product: Product;
   sizes: SizeOption[];
   brand: string;
-  brandSlug: string | null;
+  brandHref: string | null;
   delivery: DeliveryView;
-  preorder: PreorderView;
+  /** Expected delivery window per lead time, keyed "min-max". */
+  preorderWindows: Record<string, string>;
+  /** Lowest price of the 30 days before a running campaign, formatted. */
+  referencePrice: string | null;
+  rating: ProductRating | null;
 }) {
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const cfg = useStoreConfig();
+  const orderable = sizes.filter((s) => s.status !== "sold_out");
+  const [selectedSize, setSelectedSize] = useState<string | null>(
+    /* One orderable size and nothing else: choosing it is not a decision. */
+    sizes.length === 1 && orderable.length === 1 ? sizes[0].name : null
+  );
   const [quantity, setQuantity] = useState(1);
   const [sizeError, setSizeError] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
@@ -59,42 +73,61 @@ export function ProductPageClient({
   const noPrice = isPriceless(product);
   const name = cleanName(product.name);
   const description = describeProduct(product);
-  const rating = getRating(product);
-  const availableSizes = sizes.filter((s) => s.available);
+
+  const needsSize = sizes.length > 0;
   const selected = sizes.find((s) => s.name === selectedSize) ?? null;
-  const soldOut = availableSizes.length === 0;
-  /* A sold-out size is still orderable — the shop brings it in. So nothing on
-     this page is unbuyable; "uitverkocht" only ever describes stock. */
-  const isPreorder = selected !== null && !selected.available;
-  // Most sizes in this catalogue carry one or two pairs. An uncapped stepper
-  // offers stock that does not exist, so it stops at what WooCommerce reports.
-  // A pre-order has no count to read, so it gets a sober ceiling instead.
-  const maxQty = isPreorder ? 5 : Math.max(1, Math.min(9, selected?.stock ?? 9));
+  const isPreorder = selected?.status === "preorder";
+  const unavailable =
+    (selected?.status === "sold_out") || (needsSize && orderable.length === 0);
+  const leadText = isPreorder ? formatLeadTime(selected?.leadTime) : null;
+  const preorderWindow =
+    isPreorder && selected?.leadTime
+      ? preorderWindows[`${selected.leadTime.min}-${selected.leadTime.max}`] ?? null
+      : null;
+
+  /* The stepper stops at what the shop reports for the size. A pre-order has
+     no shelf count, so it gets a sober ceiling; the shop checks it again at
+     checkout either way. */
+  const maxQty = isPreorder ? 2 : Math.max(1, Math.min(9, selected?.stock ?? 9));
+  const buttonLabel = isPreorder
+    ? cfg.copy.button_preorder
+    : unavailable
+      ? cfg.copy.button_unavailable
+      : cfg.copy.button_add;
+
+  const askHref = whatsappUrl(
+    cfg.contact,
+    selected
+      ? `Hoi! Komt de ${name} in maat ${selected.name} nog terug?`
+      : `Hoi! Komt de ${name} nog terug?`
+  );
 
   function addToCart() {
-    if (!selectedSize) {
+    if (needsSize && !selected) {
       setSizeError(true);
       document
         .getElementById("size-selector")
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (unavailable) return;
     add({
       productId: product.id,
       slug: product.slug,
       name,
       brand,
       image: product.images[0]?.thumbnail ?? product.images[0]?.src ?? null,
-      size: selectedSize,
+      size: selected?.name ?? null,
       priceMinor: parseInt(product.prices.price, 10) || 0,
       originalMinor: original
         ? parseInt(product.prices.regular_price, 10) || null
         : null,
       minorUnit: product.prices.currency_minor_unit,
-      currencySymbol: product.prices.currency_symbol || "\u20ac",
+      currencySymbol: product.prices.currency_symbol || "€",
       maxQty,
-      qty: quantity,
+      qty: Math.min(quantity, maxQty),
       preorder: isPreorder,
+      leadTime: isPreorder ? (selected?.leadTime ?? null) : null,
     });
     setAdded(true);
     window.setTimeout(() => setAdded(false), 2200);
@@ -110,33 +143,24 @@ export function ProductPageClient({
     <>
       <div className="shell pt-5 pb-14 md:pb-20">
         {/* grid-cols-1 at the base matters: an implicit auto track is floored
-            at min-content, and the gallery's four slides pushed that 6px past
-            the shell on a phone — a sideways scroll on every product page. */}
+            at min-content, and the gallery pushed that past the shell on a
+            phone — a sideways scroll on every product page. */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
           <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-            <ProductGallery
-              images={product.images}
-              discount={discount}
-              brand={brand}
-            />
+            <ProductGallery images={product.images} discount={discount} brand={brand} />
           </div>
 
-          <div className="flex flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-5">
             <header>
-              {/* Rating above the brand: the first thing on the page after the
-                  photograph, because it is what decides whether the rest gets
-                  read. */}
-              <p className="mb-3">
-                <Stars count={rating.count} size={17} label />
-              </p>
-
+              {rating && (
+                <p className="mb-3">
+                  <Stars rating={rating.rating} count={rating.count} size={17} label />
+                </p>
+              )}
               {brand && (
-                <p className="eyebrow text-muted mb-2.5">
-                  {brandSlug ? (
-                    <Link
-                      href={`/collectie/${brandSlug}`}
-                      className="link-draw hover:text-foreground"
-                    >
+                <p className="eyebrow mb-2.5 text-muted">
+                  {brandHref ? (
+                    <Link href={brandHref} className="link-draw hover:text-foreground">
                       {brand}
                     </Link>
                   ) : (
@@ -160,48 +184,58 @@ export function ProductPageClient({
                   {noPrice ? "Prijs op aanvraag" : <>&euro;&nbsp;{current}</>}
                 </span>
                 {!noPrice && original && (
-                  <span className="num text-[15px] text-muted line-through leading-none">
+                  <span className="num text-[15px] leading-none text-muted line-through">
                     &euro;&nbsp;{original}
                   </span>
                 )}
                 {!noPrice && discount !== null && (
-                  <span className="accent-fill label-mono text-[11px] px-1.5 py-1 rounded-[2px] leading-none">
+                  <span className="accent-fill label-mono rounded-[2px] px-1.5 py-1 text-[11px] leading-none">
                     &minus;{discount}%
                   </span>
                 )}
               </div>
               {!noPrice && (
                 <p className="mt-2 text-[12px] text-muted">
-                  Incl. btw &middot; Gratis verzending
+                  Incl. btw{cfg.commerce.free_shipping ? <> &middot; {cfg.copy.free_shipping}</> : null}
+                </p>
+              )}
+              {/* The price-reduction rule: next to a struck-through price,
+                  the lowest price of the 30 days before the reduction. The
+                  shop's plugin records it; without it nothing is claimed. */}
+              {!noPrice && original && referencePrice && (
+                <p className="mt-1 text-[11.5px] text-muted">
+                  Laagste prijs van de afgelopen 30 dagen:{" "}
+                  <span className="num">&euro;&nbsp;{referencePrice}</span>
                 </p>
               )}
             </div>
 
-            <TrustBlock />
+            {needsSize && (
+              <div id="size-selector">
+                <SizeSelector
+                  sizes={sizes}
+                  selectedSize={selectedSize}
+                  onSelect={chooseSize}
+                  onOpenChart={() => setChartOpen(true)}
+                  error={sizeError}
+                />
+              </div>
+            )}
 
-            <div id="size-selector">
-              <SizeSelector
+            {!noPrice && (
+              <BuyStatus
                 sizes={sizes}
-                selectedSize={selectedSize}
-                onSelect={chooseSize}
-                onOpenChart={() => setChartOpen(true)}
-                error={sizeError}
+                selected={selected}
+                delivery={delivery}
+                leadTime={leadText}
+                askHref={askHref}
               />
-            </div>
-
-            <StockUrgency
-              stock={selected?.stock ?? null}
-              selectedSize={selectedSize}
-              availableSizes={availableSizes.length}
-              preorder={isPreorder}
-            />
+            )}
 
             {noPrice ? (
               <a
                 id="add-to-cart-section"
-                href={`${WHATSAPP_URL}?text=${encodeURIComponent(
-                  `Hoi! Is de ${name} nog beschikbaar, en in welke maten?`
-                )}`}
+                href={whatsappUrl(cfg.contact, `Hoi! Is de ${name} nog beschikbaar, en in welke maten?`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex h-[58px] items-center justify-center gap-3 rounded-[4px] bg-foreground px-4 text-[13px] font-bold uppercase tracking-[0.1em] text-background transition-[background-color,transform] duration-200 hover:bg-[var(--color-accent)] active:scale-[0.985]"
@@ -209,99 +243,86 @@ export function ProductPageClient({
                 Vraag beschikbaarheid
               </a>
             ) : (
-            <div id="add-to-cart-section" className="flex items-stretch gap-2.5">
-              <div className="flex flex-shrink-0 items-center rounded-[4px] border border-[var(--color-border-custom)]">
+              <div id="add-to-cart-section" className="flex items-stretch gap-2.5">
+                {!unavailable && (
+                  <div className="flex flex-shrink-0 items-center rounded-[4px] border border-[var(--color-border-custom)]">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      disabled={quantity <= 1}
+                      className="flex h-[58px] w-9 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted sm:w-11"
+                      aria-label="Aantal verlagen"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <span className="num w-7 text-center text-[14px] font-semibold" aria-live="polite">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+                      disabled={quantity >= maxQty}
+                      className="flex h-[58px] w-9 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted sm:w-11"
+                      aria-label="Aantal verhogen"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
+
+                {/* The primary action: a rectangle carrying the label and the
+                    price — the one thing worth confirming at the moment of the
+                    click. Bordeaux on hover, the action it owns. A pre-order
+                    says so on the button itself. */}
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  disabled={quantity <= 1}
-                  className="flex h-[58px] w-9 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted sm:w-11"
-                  aria-label="Aantal verlagen"
+                  onClick={addToCart}
+                  disabled={unavailable}
+                  className={[
+                    "relative flex h-[58px] min-w-0 flex-1 items-center justify-center rounded-[4px]",
+                    "gap-2 px-3 sm:gap-3 sm:px-4",
+                    "text-[12px] tracking-[0.05em] sm:text-[13px] sm:tracking-[0.1em]",
+                    "font-bold uppercase",
+                    "transition-[background-color,transform] duration-200 enabled:active:scale-[0.985]",
+                    unavailable
+                      ? "cursor-not-allowed bg-[var(--color-surface-2)] text-[var(--color-muted)]"
+                      : added
+                        ? "bg-[var(--color-accent)] text-white"
+                        : isPreorder
+                          ? "bg-[var(--color-preorder)] text-white hover:bg-[var(--color-accent)]"
+                          : "bg-foreground text-background hover:bg-[var(--color-accent)]",
+                  ].join(" ")}
                 >
-                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M5 12h14" />
-                  </svg>
-                </button>
-                <span
-                  className="num w-7 text-center text-[14px] font-semibold"
-                  aria-live="polite"
-                >
-                  {quantity}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-                  disabled={quantity >= maxQty}
-                  className="flex h-[58px] w-9 items-center justify-center text-muted transition-colors hover:text-foreground disabled:opacity-35 disabled:hover:text-muted sm:w-11"
-                  aria-label="Aantal verhogen"
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
+                  {added ? (
+                    <>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      Toegevoegd
+                    </>
+                  ) : (
+                    <>
+                      <span className="truncate">{buttonLabel}</span>
+                      {!unavailable && (
+                        <>
+                          <span aria-hidden="true" className="h-3.5 w-px flex-shrink-0 bg-current opacity-25" />
+                          <span className="num flex-shrink-0 font-semibold tracking-normal">
+                            &euro;&nbsp;{current}
+                          </span>
+                        </>
+                      )}
+                    </>
+                  )}
                 </button>
               </div>
-
-              {/* The primary action. A rectangle carrying the label and the
-                  price, not a pill with a decorative arrow in a circle: the
-                  arrow said "send", which is not what this button does, and
-                  the price is the one thing worth confirming at the moment of
-                  the click. Bordeaux on hover — this is the action it owns. */}
-              <button
-                type="button"
-                onClick={addToCart}
-                disabled={false}
-                className={[
-                  "relative flex h-[58px] min-w-0 flex-1 items-center justify-center rounded-[4px]",
-                  "gap-2 px-3 sm:gap-3 sm:px-4",
-                  /* Tighter on a phone: at 13px with wide tracking the label
-                     ran out of room beside the price and came back as
-                     "In winkelw…", which is worse than either alone. */
-                  "text-[12px] tracking-[0.05em] sm:text-[13px] sm:tracking-[0.1em]",
-                  "font-bold uppercase",
-                  "transition-[background-color,transform] duration-200 active:scale-[0.985]",
-                  added
-                    ? "bg-[var(--color-accent)] text-white"
-                    : "bg-foreground text-background hover:bg-[var(--color-accent)]",
-                ].join(" ")}
-              >
-                {added ? (
-                  <>
-                    <svg
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                    Toegevoegd
-                  </>
-                ) : (
-                  <>
-                    <span className="truncate">In winkelwagen</span>
-                    <span
-                      aria-hidden="true"
-                      className="h-3.5 w-px flex-shrink-0 bg-current opacity-25"
-                    />
-                    <span className="num flex-shrink-0 font-semibold tracking-normal">
-                      &euro;&nbsp;{current}
-                    </span>
-                  </>
-                )}
-              </button>
-            </div>
             )}
 
-            {/* Six brands used to be listed here on nobody's authority
-                (Visa, Mastercard, Maestro, Klarna among them). These two are
-                the ones the owner confirmed, and they are the real marks. */}
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-              <PaymentMarks />
+              <PaymentMarks methods={cfg.commerce.payment_methods} />
               <span className="flex items-center gap-1.5 text-[12px] text-muted">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="flex-shrink-0">
                   <rect x="4.2" y="10.4" width="15.6" height="9.4" rx="2" />
@@ -311,33 +332,37 @@ export function ProductPageClient({
               </span>
             </div>
 
-            <DeliveryTimeline
-              delivery={delivery}
-              inStock={!soldOut}
-              preorder={isPreorder ? preorder : null}
-            />
+            <TrustBlock preorderLead={leadText} />
+
+            {!noPrice && !unavailable && (
+              <DeliveryTimeline
+                delivery={delivery}
+                preorder={
+                  isPreorder && leadText && preorderWindow
+                    ? { window: preorderWindow, leadTime: leadText }
+                    : null
+                }
+              />
+            )}
 
             <ProductAccordion
               items={[
                 {
                   title: "Productdetails",
-                  /* The shop's own short_description when it has one; failing
+                  /* The shop's own short description when it has one; failing
                      that, a line built from the product's own data. No
-                     materials, no origin, no authenticity claims — the old
-                     fallback promised all three. */
+                     materials, no origin, no authenticity claims. */
                   body: product.short_description ? (
                     <div
-                      className="[&_p]:mt-2 [&_p:first-child]:mt-0"
-                      dangerouslySetInnerHTML={{
-                        __html: product.short_description,
-                      }}
+                      className="[&_p:first-child]:mt-0 [&_p]:mt-2"
+                      dangerouslySetInnerHTML={{ __html: product.short_description }}
                     />
                   ) : description ? (
                     <p>{description}</p>
                   ) : (
                     <p>
-                      Meer weten over dit model? Stuur ons een WhatsApp, dan
-                      vertellen we je er graag meer over.
+                      Meer weten over dit model? Stuur ons een WhatsApp, dan vertellen we je er
+                      graag meer over.
                     </p>
                   ),
                 },
@@ -346,14 +371,12 @@ export function ProductPageClient({
                   body: (
                     <>
                       <p>
-                        Bekijk de maattabel om jouw maat te bepalen. Twijfel je
-                        over de juiste maat? Neem gerust contact met ons op via
-                        WhatsApp.
+                        <RichText text={cfg.copy.size_info} cfg={cfg} />
                       </p>
                       <button
                         type="button"
                         onClick={() => setChartOpen(true)}
-                        className="mt-3 link-draw text-[12px] font-semibold text-foreground"
+                        className="link-draw mt-3 text-[12px] font-semibold text-foreground"
                       >
                         Open de maattabel &rarr;
                       </button>
@@ -361,26 +384,19 @@ export function ProductPageClient({
                   ),
                 },
                 {
-                  title: "Verzending & retourneren",
+                  title: "Verzending",
                   body: (
-                    <>
-                      <p>
-                        Je bestelling wordt altijd gratis verzonden. Bestel je op
-                        werkdagen vóór {CUTOFF_LABEL}, dan ontvang je een direct
-                        leverbaar product de volgende werkdag.
-                      </p>
-                      <p className="mt-2">
-                        Je hebt na ontvangst {RETURN_DAYS} dagen bedenktijd. Wil
-                        je een product ruilen of retourneren? Neem contact op met
-                        onze klantenservice.
-                      </p>
-                      <a
-                        href={PAGES.returns}
-                        className="mt-3 inline-block link-draw text-[12px] font-semibold text-foreground"
-                      >
-                        Bekijk ons retourbeleid &rarr;
-                      </a>
-                    </>
+                    <p>
+                      <RichText text={cfg.copy.shipping_info} cfg={cfg} linkClassName="link-draw font-semibold text-foreground" />
+                    </p>
+                  ),
+                },
+                {
+                  title: "Ruilen & retourneren",
+                  body: (
+                    <p>
+                      <RichText text={cfg.copy.returns_info} cfg={cfg} linkClassName="link-draw font-semibold text-foreground" />
+                    </p>
                   ),
                 },
               ]}
@@ -389,31 +405,22 @@ export function ProductPageClient({
             {/* WhatsApp is this shop's real service desk, so it belongs where
                 the last doubt lives: right under the detail panels. */}
             <a
-              href={WHATSAPP_URL}
+              href={whatsappUrl(cfg.contact, `Hoi! Ik heb een vraag over de ${name}.`)}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-3 -mt-1 py-1 text-[13px]"
+              className="group -mt-1 flex items-center gap-3 py-1 text-[13px]"
             >
-              <span className="w-8 h-8 rounded-full bg-[var(--color-bg-off)] border border-[var(--color-border-custom)] flex items-center justify-center flex-shrink-0 transition-colors group-hover:border-foreground">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
+              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[var(--color-border-custom)] bg-[var(--color-bg-off)] transition-colors group-hover:border-foreground">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 14.9l-.4-.2-2.5.7.7-2.4-.3-.4A8 8 0 0 1 12 4zm-3.3 4c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.8 4.3 3.8 2.1.8 2.6.7 3 .6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.6-.3-1.5-.7c-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.5.3-.5v-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.4z" />
                 </svg>
               </span>
               <span className="min-w-0">
-                <span className="font-semibold block leading-tight">
-                  Hulp nodig bij je bestelling?
+                <span className="block font-semibold leading-tight">Hulp nodig bij je bestelling?</span>
+                <span className="block text-[12px] leading-tight text-muted">
+                  We helpen je graag met vragen over maten, producten en bestellingen.
                 </span>
-                <span className="text-muted text-[12px] block leading-tight">
-                  We helpen je graag met vragen over maten, producten en
-                  bestellingen.
-                </span>
-                <span className="mt-1 block text-[12px] font-semibold leading-tight link-draw text-foreground">
+                <span className="link-draw mt-1 block text-[12px] font-semibold leading-tight text-foreground">
                   Chat met ons via WhatsApp &rarr;
                 </span>
               </span>
@@ -425,16 +432,18 @@ export function ProductPageClient({
       <SizeChartModal open={chartOpen} onClose={() => setChartOpen(false)} />
 
       {!noPrice && (
-      <StickyCartBar
-        brand={brand}
-        productName={name}
-        price={current}
-        original={original}
-        imageUrl={product.images[0]?.thumbnail}
-        selectedSize={selectedSize}
-        preorder={isPreorder}
-        onAdd={addToCart}
-      />
+        <StickyCartBar
+          brand={brand}
+          productName={name}
+          price={current}
+          original={original}
+          imageUrl={product.images[0]?.thumbnail}
+          selectedSize={selectedSize}
+          preorder={isPreorder}
+          label={buttonLabel}
+          disabled={unavailable}
+          onAdd={addToCart}
+        />
       )}
     </>
   );

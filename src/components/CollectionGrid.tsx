@@ -4,9 +4,11 @@ import { SectionHead } from "./SectionHead";
 
 export interface CollectionTile {
   title: string;
-  slug: string;
+  href: string;
   image: string | null;
   srcset?: string | null;
+  /** object-position for an image the owner set, from its focal point. */
+  position?: string;
   tagline?: string;
 }
 
@@ -33,33 +35,28 @@ const HEIGHTS = [
 
 export function CollectionGrid({
   collections,
+  title,
+  intro,
+  link,
 }: {
   collections: CollectionTile[];
+  title: React.ReactNode;
+  intro?: string;
+  link?: { label: string; href: string };
 }) {
   const tiles = collections.slice(0, 6);
+  if (tiles.length === 0) return null;
 
   return (
     <section className="bg-white py-20 md:py-28">
       <div className="shell">
-        <SectionHead
-          eyebrow="Collecties"
-          title={
-            <>
-              Shop jouw favoriete <span className="tone-em">merk</span>
-            </>
-          }
-          intro="Ontdek onze collecties en vind de sneakers, kleding en accessoires die bij jouw stijl passen."
-          link={{
-            label: "Bekijk alle collecties",
-            href: "/collectie/alle-producten",
-          }}
-        />
+        <SectionHead eyebrow="Merken" title={title} intro={intro} link={link} />
 
         <div className="mt-12 grid auto-rows-min grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
           {tiles.map((c, i) => (
             <Link
-              key={c.slug}
-              href={`/collectie/${c.slug}`}
+              key={`${c.href}-${i}`}
+              href={c.href}
               className={`reveal media-zoom group relative overflow-hidden rounded-[18px] bg-[#0a0a0a] ${SPANS[i]} ${HEIGHTS[i]}`}
               style={{ "--reveal-delay": `${i * 90}ms` } as React.CSSProperties}
             >
@@ -74,6 +71,7 @@ export function CollectionGrid({
                       : "(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 28vw"
                   }
                   className="object-cover opacity-85 transition-opacity duration-700 group-hover:opacity-100"
+                  style={c.position ? { objectPosition: c.position } : undefined}
                 />
               )}
 
