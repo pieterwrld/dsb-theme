@@ -1,0 +1,30 @@
+/* Navigation (parts/header.php, parts/nav/*, assets/js/header.js): only what
+   the storefront's classes cannot say on WordPress. */
+
+/* The admin bar is fixed above 600px wide: the sticky header stops under it.
+   At 600px and below WordPress lets it scroll away with the page, so there
+   the header sticks to the very top again. */
+body.admin-bar .dsb-header {
+  top: var(--dsb-admin-bar);
+}
+@media (max-width: 600px) {
+  body.admin-bar .dsb-header {
+    top: 0;
+  }
+}
+
+/* A desktop menu panel opens on hover or focus. Escape folds it away until
+   the pointer or the focus leaves its item (header.js sets .is-dismissed). */
+[data-nav-menu].is-dismissed [data-nav-dropdown] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* The drawer's slide, its staggered items and its folding groups are motion
+   like any other: under reduced motion they snap, as the cart drawer does. */
+@media (prefers-reduced-motion: reduce) {
+  [data-nav-drawer] * {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
