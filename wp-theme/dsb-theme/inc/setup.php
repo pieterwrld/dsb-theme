@@ -33,8 +33,9 @@ add_action(
 /*
  * WooCommerce regenerates every product image in the background when a theme
  * switch changes its image sizes, and resizes on the fly until it is done:
- * slow first pages after the switch. The deploy script records the previous
- * theme's sizes in dsb_wc_image_sizes (deploy/server.sh); reporting exactly
+ * slow first pages after the switch. The previous theme's sizes are recorded
+ * in dsb_wc_image_sizes before the switch (deploy/server.sh over SSH, or the
+ * store manager plugin's theme-switch module after an upload); reporting exactly
  * those keeps every existing thumbnail in use. Without the record, WooCommerce
  * decides as usual.
  */

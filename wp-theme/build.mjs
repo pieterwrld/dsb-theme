@@ -7,7 +7,8 @@
  *   2. assets/brand, assets/media ← public/brand, public/media
  *   3. assets/css/app.css         ← src/app/globals.css (+ wp-theme/src/*.css),
  *      compiled by Tailwind v4 against the theme's PHP and JS instead of src/
- *   4. dist/dsb-theme.zip         (with --zip) — upload in WordPress → Thema's
+ *   4. dist/dsb-theme.zip and dist/dsb-store-manager.zip (with --zip) — for
+ *      upload in wp-admin (deploy/README.md, "Without SSH")
  *
  *   node wp-theme/build.mjs [--css-only] [--zip]
  *
@@ -118,5 +119,13 @@ if (process.argv.includes("--zip")) {
   rmSync(zip, { force: true });
   execFileSync("zip", ["-rq", zip, "dsb-theme", "-x", "*.DS_Store"], { cwd: here, stdio: "inherit" });
   console.log("zip:", zip);
+  // The store manager plugin, for Plugins → Upload, without its test tools.
+  const pluginZip = join(here, "dist/dsb-store-manager.zip");
+  rmSync(pluginZip, { force: true });
+  execFileSync("zip", ["-rq", pluginZip, "dsb-store-manager", "-x", "*.DS_Store", "dsb-store-manager/tests/*"], {
+    cwd: join(here, "../dsb-plugins"),
+    stdio: "inherit",
+  });
+  console.log("zip:", pluginZip);
 }
 console.log("theme assets built");

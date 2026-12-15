@@ -67,6 +67,26 @@ bash ~/dsb-deploy/server.sh rollback
 Later deploys are `install <commit>` only: the theme updates in place and the
 previous copy is kept under `~/dsb-deploy/releases/`.
 
+## Without SSH: upload in wp-admin
+
+When the server can't be reached over SSH, the same install works from
+wp-admin. It takes a few minutes and needs an administrator account.
+
+1. hPanel → Websites → Backups: make a backup first.
+2. Build both zips: `node wp-theme/build.mjs --zip` writes
+   `wp-theme/dist/dsb-theme.zip` and `wp-theme/dist/dsb-store-manager.zip`.
+3. Plugins → Add New → Upload Plugin → `dsb-store-manager.zip` → Activate.
+   The next admin page records WooCommerce's current image sizes
+   (`includes/modules/theme-switch.php`), like `install` does over SSH.
+4. Appearance → Themes → Add New → Upload Theme → `dsb-theme.zip`. Don't
+   activate yet: **Live Preview** shows the new theme to you alone.
+5. Appearance → Themes → DripStoreBro → Activate, then LiteSpeed Cache →
+   Purge All (admin bar).
+
+Rollback: Appearance → Themes → Ecomus → Activate, then Purge All again.
+A later version: upload the new `dsb-theme.zip` the same way and choose
+"Replace current with uploaded".
+
 ## What switching does and doesn't do
 
 - `switch` activates `dsb-theme`, removes the preview, flushes the object
