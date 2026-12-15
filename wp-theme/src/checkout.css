@@ -800,8 +800,19 @@ body.dsb-wc .select2-container--default .select2-results__option--highlighted[da
 .wc-wrap .woocommerce table.cart td.actions > .button {
   float: right;
 }
-@media (max-width: 767px) {
-  /* A line becomes the drawer's row: photo left, name and remove on top,
+@media (min-width: 769px) {
+  /* When a long (Dutch) label sends "update" to a second line, the 8px
+     above each float keeps it off the coupon row. */
+  .wc-wrap .woocommerce table.cart td.actions {
+    padding-top: 8px;
+  }
+  .wc-wrap .woocommerce table.cart td.actions > :is(.coupon, .button) {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 768px) {
+  /* Up to 768px, where WooCommerce's small-screen sheet folds the table too.
+     A line becomes the drawer's row: photo left, name and remove on top,
      quantity and price underneath. The table keeps to the screen's width
      (fixed layout) instead of growing to fit its widest row. */
   .wc-wrap .woocommerce table.shop_table.cart {
@@ -869,16 +880,25 @@ body.dsb-wc .select2-container--default .select2-results__option--highlighted[da
     display: none;
   }
   .wc-wrap .woocommerce table.cart td.actions .coupon {
+    flex-wrap: wrap;
     float: none;
     padding: 0;
   }
+  /* WooCommerce's small-screen clearfix: in this flex row each pseudo is an
+     item, and the gap beside it insets the field and the button. */
+  .wc-wrap .woocommerce table.cart td.actions .coupon::before,
+  .wc-wrap .woocommerce table.cart td.actions .coupon::after {
+    display: none;
+  }
+  /* Side by side while the field keeps 10rem; a longer (Dutch) button
+     label puts the button on its own line instead of squeezing the field. */
   .wc-wrap .woocommerce table.cart td.actions .coupon .input-text {
-    flex: 1 1 0%;
+    flex: 1 1 10rem;
     width: 0;
     min-width: 0;
   }
   .wc-wrap .woocommerce table.cart td.actions .coupon .button {
-    flex: 0 0 auto;
+    flex: 1 0 auto;
     width: auto;
   }
   .wc-wrap .woocommerce table.cart td.actions > .button {
@@ -1226,12 +1246,12 @@ body.dsb-wc .select2-container--default .select2-results__option--highlighted[da
   margin: 14px 0 0;
   font-size: 13px;
 }
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   .wc-wrap .woocommerce #customer_login :is(.u-column1, .u-column2) {
     width: 48%;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .wc-wrap .woocommerce #customer_login :is(.u-column1, .u-column2) {
     float: none;
     width: auto;
@@ -1387,73 +1407,76 @@ body.dsb-wc .select2-container--default .select2-results__option--highlighted[da
 
 /* ---- The cart and checkout blocks --------------------------------------------- */
 
-.wc-wrap :is(.wc-block-cart, .wc-block-checkout) {
+/* WordPress 6.7 prints the blocks' stylesheets in the body, after the theme's:
+   these rules win on specificity (body.dsb-wc, area-cart.php), not on order. */
+
+body.dsb-wc .wc-wrap :is(.wc-block-cart, .wc-block-checkout) {
   color: #0a0a0a;
 }
-.wc-wrap :is(.wc-block-components-checkout-step__title, .wc-block-components-title, .wc-block-cart__totals-title) {
+body.dsb-wc .wc-wrap :is(.wc-block-components-checkout-step__title, .wc-block-components-title, .wc-block-cart__totals-title) {
   font-size: 16px !important;
   font-weight: 700 !important;
   letter-spacing: -0.01em;
   text-transform: none !important;
 }
-.wc-wrap .wc-block-components-text-input :is(input, textarea),
-.wc-wrap .wc-block-components-form .wc-block-components-text-input :is(input, textarea),
-.wc-wrap .wc-blocks-components-select .wc-blocks-components-select__select,
-.wc-wrap .wc-block-components-textarea {
+body.dsb-wc .wc-wrap .wc-block-components-text-input :is(input, textarea),
+body.dsb-wc .wc-wrap .wc-block-components-form .wc-block-components-text-input :is(input, textarea),
+body.dsb-wc .wc-wrap .wc-blocks-components-select .wc-blocks-components-select__select,
+body.dsb-wc .wc-wrap .wc-block-components-textarea {
   border: 1px solid var(--wc-field-line);
   border-radius: 3px;
   background-color: #fff;
   color: #0a0a0a;
   box-shadow: none;
 }
-.wc-wrap .wc-block-components-text-input :is(input, textarea):focus,
-.wc-wrap .wc-block-components-form .wc-block-components-text-input :is(input, textarea):focus,
-.wc-wrap .wc-blocks-components-select .wc-blocks-components-select__select:focus,
-.wc-wrap .wc-block-components-textarea:focus {
+body.dsb-wc .wc-wrap .wc-block-components-text-input :is(input, textarea):focus,
+body.dsb-wc .wc-wrap .wc-block-components-form .wc-block-components-text-input :is(input, textarea):focus,
+body.dsb-wc .wc-wrap .wc-blocks-components-select .wc-blocks-components-select__select:focus,
+body.dsb-wc .wc-wrap .wc-block-components-textarea:focus {
   border-color: #0a0a0a;
   box-shadow: 0 0 0 1px #0a0a0a;
   outline: none;
 }
-.wc-wrap .wc-block-components-text-input.has-error :is(input, textarea),
-.wc-wrap .wc-block-components-validation-error {
+body.dsb-wc .wc-wrap .wc-block-components-text-input.has-error :is(input, textarea),
+body.dsb-wc .wc-wrap .wc-block-components-validation-error {
   border-color: var(--color-urgency);
   color: var(--color-urgency);
 }
-.wc-wrap .wc-block-components-text-input label,
-.wc-wrap .wc-blocks-components-select__label {
+body.dsb-wc .wc-wrap .wc-block-components-text-input label,
+body.dsb-wc .wc-wrap .wc-blocks-components-select__label {
   color: var(--color-muted);
 }
-.wc-wrap :is(.wc-block-components-checkbox .wc-block-components-checkbox__input[type="checkbox"], .wc-block-components-radio-control__input) {
+body.dsb-wc .wc-wrap :is(.wc-block-components-checkbox .wc-block-components-checkbox__input[type="checkbox"], .wc-block-components-radio-control__input) {
   border-color: var(--wc-field-line);
   accent-color: #0a0a0a;
 }
-.wc-wrap .wc-block-components-checkbox .wc-block-components-checkbox__input[type="checkbox"]:checked {
+body.dsb-wc .wc-wrap .wc-block-components-checkbox .wc-block-components-checkbox__input[type="checkbox"]:checked {
   border-color: #0a0a0a;
   background: #0a0a0a;
 }
-.wc-wrap .wc-block-components-checkbox .wc-block-components-checkbox__mark {
+body.dsb-wc .wc-wrap .wc-block-components-checkbox .wc-block-components-checkbox__mark {
   fill: #fff;
 }
-.wc-wrap .wc-block-components-radio-control__input:checked {
+body.dsb-wc .wc-wrap .wc-block-components-radio-control__input:checked {
   border-color: #0a0a0a;
 }
-.wc-wrap .wc-block-components-radio-control__input:checked::before {
+body.dsb-wc .wc-wrap .wc-block-components-radio-control__input:checked::before {
   background: #0a0a0a;
 }
-.wc-wrap :is(.wc-block-components-radio-control--highlight-checked, .wc-block-components-radio-control-accordion-option) {
+body.dsb-wc .wc-wrap :is(.wc-block-components-radio-control--highlight-checked, .wc-block-components-radio-control-accordion-option) {
   border-radius: 4px;
 }
-.wc-wrap .wc-block-components-radio-control--highlight-checked {
+body.dsb-wc .wc-wrap .wc-block-components-radio-control--highlight-checked {
   --wc-separator-color: var(--color-border-custom);
 }
 /* The chosen option: one ink ring, lifted over the light frame WooCommerce draws on top. */
-.wc-wrap .wc-block-components-radio-control--highlight-checked :is(.wc-block-components-radio-control-accordion-option--checked-option-highlighted, label.wc-block-components-radio-control__option--checked-option-highlighted) {
+body.dsb-wc .wc-wrap .wc-block-components-radio-control--highlight-checked :is(.wc-block-components-radio-control-accordion-option--checked-option-highlighted, label.wc-block-components-radio-control__option--checked-option-highlighted) {
   z-index: 1;
   box-shadow: inset 0 0 0 1px #0a0a0a;
 }
 
 /* The block buttons that buy: bordeaux, like "Afrekenen". */
-.wc-wrap .wc-block-components-button:not(.is-link):is(.wc-block-components-checkout-place-order-button, .wc-block-cart__submit-button) {
+body.dsb-wc .wc-wrap .wc-block-components-button:not(.is-link):is(.wc-block-components-checkout-place-order-button, .wc-block-cart__submit-button) {
   min-height: 56px;
   border: 0;
   border-radius: 4px;
@@ -1466,14 +1489,22 @@ body.dsb-wc .select2-container--default .select2-results__option--highlighted[da
   box-shadow: none;
   transition: background-color 0.2s ease;
 }
-.wc-wrap .wc-block-components-button:not(.is-link):is(.wc-block-components-checkout-place-order-button, .wc-block-cart__submit-button):hover {
+body.dsb-wc .wc-wrap .wc-block-components-button:not(.is-link):is(.wc-block-components-checkout-place-order-button, .wc-block-cart__submit-button):hover {
   background: var(--color-accent-deep);
   color: #fff;
 }
-.wc-wrap .wc-block-components-button:not(.is-link):is(.wc-block-components-checkout-place-order-button, .wc-block-cart__submit-button):disabled {
+body.dsb-wc .wc-wrap .wc-block-components-button:not(.is-link):is(.wc-block-components-checkout-place-order-button, .wc-block-cart__submit-button):disabled {
   opacity: 0.5;
 }
-.wc-wrap .wc-block-components-button:not(.is-link):not(.wc-block-components-checkout-place-order-button):not(.wc-block-cart__submit-button) {
+/* WooCommerce 10.3 stacks "Place order" over "Return to cart" in a narrow
+   checkout but leaves the button at half width (its own full-width rule
+   loses on specificity). Full width there, like "Afrekenen" in the drawer. */
+@container (max-width: 399px) {
+  body.dsb-wc .wc-wrap .wc-block-checkout__actions .wc-block-checkout__actions_row .wc-block-components-checkout-place-order-button {
+    width: 100%;
+  }
+}
+body.dsb-wc .wc-wrap .wc-block-components-button:not(.is-link):not(.wc-block-components-checkout-place-order-button):not(.wc-block-cart__submit-button) {
   border: 1px solid var(--color-border-custom);
   border-radius: 4px;
   background: #fff;
@@ -1484,55 +1515,55 @@ body.dsb-wc .select2-container--default .select2-results__option--highlighted[da
   text-transform: uppercase;
   box-shadow: none;
 }
-.wc-wrap .wc-block-components-button:not(.is-link):not(.wc-block-components-checkout-place-order-button):not(.wc-block-cart__submit-button):hover {
+body.dsb-wc .wc-wrap .wc-block-components-button:not(.is-link):not(.wc-block-components-checkout-place-order-button):not(.wc-block-cart__submit-button):hover {
   border-color: #0a0a0a;
   background: #0a0a0a;
   color: #fff;
 }
 
-.wc-wrap :is(.wp-block-woocommerce-checkout-order-summary-block, .wc-block-components-sidebar .wc-block-cart__totals-title + *) {
+body.dsb-wc .wc-wrap :is(.wp-block-woocommerce-checkout-order-summary-block, .wc-block-components-sidebar .wc-block-cart__totals-title + *) {
   border-color: var(--color-border-custom);
   border-radius: 4px;
 }
-.wc-wrap :is(.wc-block-components-totals-wrapper, .wc-block-components-panel, .wc-block-cart-items, .wc-block-cart-items td, .wc-block-cart-items th) {
+body.dsb-wc .wc-wrap :is(.wc-block-components-totals-wrapper, .wc-block-components-panel, .wc-block-cart-items, .wc-block-cart-items td, .wc-block-cart-items th) {
   border-color: var(--color-border-custom) !important;
 }
-.wc-wrap .wc-block-cart.is-large table.wc-block-cart-items .wc-block-cart-items__row .wc-block-cart-item__total {
+body.dsb-wc .wc-wrap .wc-block-cart.is-large table.wc-block-cart-items .wc-block-cart-items__row .wc-block-cart-item__total {
   display: table-cell;
 }
-.wc-wrap .wc-block-cart-items__header,
-.wc-wrap .wc-block-cart-items th {
+body.dsb-wc .wc-wrap .wc-block-cart-items__header,
+body.dsb-wc .wc-wrap .wc-block-cart-items th {
   color: var(--color-muted);
   font-size: 11px !important;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
-.wc-wrap .wc-block-components-totals-footer-item .wc-block-components-totals-item__value,
-.wc-wrap .wc-block-components-totals-footer-item .wc-block-components-totals-item__label {
+body.dsb-wc .wc-wrap .wc-block-components-totals-footer-item .wc-block-components-totals-item__value,
+body.dsb-wc .wc-wrap .wc-block-components-totals-footer-item .wc-block-components-totals-item__label {
   font-size: 18px;
   font-weight: 700;
 }
-.wc-wrap :is(.wc-block-components-order-summary-item__image, .wc-block-cart-item__image) img {
+body.dsb-wc .wc-wrap :is(.wc-block-components-order-summary-item__image, .wc-block-cart-item__image) img {
   border-radius: 3px;
   background: var(--color-surface);
 }
-.wc-wrap .wc-block-components-order-summary-item__quantity {
+body.dsb-wc .wc-wrap .wc-block-components-order-summary-item__quantity {
   border-color: #0a0a0a;
   background: #0a0a0a;
   color: #fff;
   box-shadow: 0 0 0 2px #fff;
 }
-.wc-wrap .wc-block-components-product-name {
+body.dsb-wc .wc-wrap .wc-block-components-product-name {
   color: #0a0a0a;
   font-weight: 600;
   text-decoration: none;
 }
-.wc-wrap .wc-block-components-product-metadata {
+body.dsb-wc .wc-wrap .wc-block-components-product-metadata {
   color: var(--color-muted);
   font-size: 12px;
 }
 /* A sale is bordeaux, as on every product card. */
-.wc-wrap .wc-block-components-sale-badge {
+body.dsb-wc .wc-wrap .wc-block-components-sale-badge {
   border-color: var(--color-accent);
   border-radius: 2px;
   background: var(--color-accent);
@@ -1541,55 +1572,55 @@ body.dsb-wc .select2-container--default .select2-results__option--highlighted[da
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-.wc-wrap .wc-block-components-product-price__regular {
+body.dsb-wc .wc-wrap .wc-block-components-product-price__regular {
   color: var(--color-muted-dark);
 }
-.wc-wrap .wc-block-components-quantity-selector {
+body.dsb-wc .wc-wrap .wc-block-components-quantity-selector {
   border-color: var(--color-border-custom);
   border-radius: 3px;
 }
-.wc-wrap .wc-block-components-quantity-selector::after {
+body.dsb-wc .wc-wrap .wc-block-components-quantity-selector::after {
   border-color: var(--color-border-custom);
   border-radius: 3px;
 }
-.wc-wrap .wc-block-components-quantity-selector input.wc-block-components-quantity-selector__input {
+body.dsb-wc .wc-wrap .wc-block-components-quantity-selector input.wc-block-components-quantity-selector__input {
   font-family: var(--font-mono);
 }
-.wc-wrap .wc-block-cart-item__remove-link {
+body.dsb-wc .wc-wrap .wc-block-cart-item__remove-link {
   color: var(--color-muted) !important;
   font-size: 12px !important;
 }
-.wc-wrap :is(.wc-block-components-notice-banner) {
+body.dsb-wc .wc-wrap :is(.wc-block-components-notice-banner) {
   border-radius: 3px;
   font-size: 13px;
 }
-.wc-wrap .wc-block-components-notice-banner.is-error {
+body.dsb-wc .wc-wrap .wc-block-components-notice-banner.is-error {
   border-color: var(--color-urgency);
 }
-.wc-wrap .wc-block-components-notice-banner.is-error > svg {
+body.dsb-wc .wc-wrap .wc-block-components-notice-banner.is-error > svg {
   background-color: var(--color-urgency);
 }
-.wc-wrap .wc-block-components-notice-banner.is-success {
+body.dsb-wc .wc-wrap .wc-block-components-notice-banner.is-success {
   border-color: var(--color-success);
 }
-.wc-wrap .wc-block-components-notice-banner.is-success > svg {
+body.dsb-wc .wc-wrap .wc-block-components-notice-banner.is-success > svg {
   background-color: var(--color-success-deep);
 }
-.wc-wrap .wc-block-components-notice-banner.is-info {
+body.dsb-wc .wc-wrap .wc-block-components-notice-banner.is-info {
   border-color: #0a0a0a;
 }
-.wc-wrap .wc-block-components-notice-banner.is-info > svg {
+body.dsb-wc .wc-wrap .wc-block-components-notice-banner.is-info > svg {
   background-color: #0a0a0a;
 }
-.wc-wrap .wc-block-checkout__terms,
-.wc-wrap .wc-block-checkout__guest-checkout-notice {
+body.dsb-wc .wc-wrap .wc-block-checkout__terms,
+body.dsb-wc .wc-wrap .wc-block-checkout__guest-checkout-notice {
   color: var(--color-muted);
   font-size: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wc-wrap .woocommerce :is(a.button, button.button, input.button, input, select, textarea, a.remove),
-  .wc-wrap .wc-block-components-button,
+  body.dsb-wc .wc-wrap .wc-block-components-button,
   .wc-wrap .woocommerce .woocommerce-MyAccount-navigation a {
     transition-duration: 1ms;
   }

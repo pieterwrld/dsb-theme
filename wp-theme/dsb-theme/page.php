@@ -14,7 +14,8 @@ while ( have_posts() ) :
 	?>
 	<article <?php post_class( $dsb_wc_page ? 'wc-page' : 'content-page' ); ?>>
 		<header class="shell pb-6 pt-10 md:pb-10 md:pt-16">
-			<h1 class="display display-lg"><?php the_title(); ?></h1>
+			<?php // Cart, checkout and account are tools, not pages to read: a calmer title. ?>
+			<h1 class="<?php echo esc_attr( $dsb_wc_page ? 'display display-md' : 'display display-lg' ); ?>"><?php the_title(); ?></h1>
 		</header>
 		<div class="<?php echo esc_attr( $dsb_wc_page ? 'shell pb-20' : 'shell pb-20 md:pb-28' ); ?>">
 			<div class="<?php echo esc_attr( $dsb_wc_page ? 'wc-wrap' : ( 'text' === $dsb_kind ? 'prose-dsb prose-dsb--builder max-w-[760px]' : 'prose-dsb max-w-[760px]' ) ); ?>">
