@@ -119,14 +119,14 @@ export function FilterDrawer(props: FilterDrawerProps) {
   return (
     <>
       <div
-        className="drawer-veil fixed inset-0 z-[60] bg-[rgba(10,10,10,0.42)] backdrop-blur-[2px]"
+        className="drawer-veil fixed inset-0 z-[110] bg-[rgba(10,10,10,0.42)] backdrop-blur-[2px]"
         data-open={open}
         onClick={onClose}
         aria-hidden="true"
       />
 
       <div
-        className="drawer-panel fixed right-0 top-0 z-[61] flex h-[100dvh] w-full max-w-[400px] flex-col bg-background shadow-[-18px_0_60px_-24px_rgba(10,10,10,0.5)]"
+        className="drawer-panel fixed right-0 top-0 z-[111] flex h-[100dvh] w-full max-w-[400px] flex-col bg-background shadow-[-18px_0_60px_-24px_rgba(10,10,10,0.5)]"
         data-open={open}
         role="dialog"
         aria-modal="true"

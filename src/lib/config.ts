@@ -22,7 +22,7 @@ export type StoreConfig = Omit<Raw, "commerce" | "navigation" | "homepage"> & {
   commerce: Omit<Raw["commerce"], "closed_dates"> & { closed_dates: string[] };
   navigation: Omit<Raw["navigation"], "menus" | "brands"> & {
     menus: Record<string, NavItem[]>;
-    brands: { featured: string[]; hidden: string[]; images: { slug: string; image: ConfigImage }[] };
+    brands: { featured: string[]; hidden: string[]; images: { brand: string; image: ConfigImage }[] };
   };
   homepage: Omit<Raw["homepage"], "bestsellers"> & {
     bestsellers: Omit<Raw["homepage"]["bestsellers"], "product_ids"> & { product_ids: number[] };

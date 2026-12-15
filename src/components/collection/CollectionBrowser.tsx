@@ -78,7 +78,7 @@ const ONE_SIZE = /^(ONE ?SIZE|OS|TU)$/;
 /** Shoe sizes and clothing sizes are offered apart, never in one grid. */
 function shapeOf(size: string): "shoe" | "clothing" | "other" | null {
   if (ONE_SIZE.test(size)) return null;
-  if (/^\d+(\.\d+)?$/.test(size)) return "shoe";
+  if (/^\d+(\.\d+)?( \d\/\d)?$/.test(size)) return "shoe";
   if (LETTERS.test(size)) return "clothing";
   return "other";
 }
@@ -461,18 +461,18 @@ export function CollectionBrowser({
           after forty products of scrolling. */}
       <div className="sticky top-16 z-40 border-b border-[var(--color-border-custom)] bg-background/92 backdrop-blur-md md:top-20">
         <div className="shell flex items-center gap-3 py-3">
-          <p className="min-w-0 flex-1 truncate text-[12.5px] text-muted" aria-live="polite">
+          <p className="flex-shrink-0 whitespace-nowrap text-[12.5px] text-muted" aria-live="polite">
             <span className="num font-semibold text-foreground">{sorted.length}</span>{" "}
             {sorted.length === 1 ? "model" : "modellen"}
             {sorted.length !== items.length && <span className="hidden sm:inline"> van {items.length}</span>}
           </p>
 
-          <label className="relative flex-shrink-0">
+          <label className="relative ml-auto min-w-0 max-w-[13rem] flex-1">
             <span className="sr-only">Sorteren</span>
             <select
               value={f.sort}
               onChange={(e) => update({ sort: e.target.value as SortKey })}
-              className="h-10 appearance-none rounded-[3px] border border-[var(--color-border-custom)] bg-background pl-3 pr-8 text-[12px] font-medium transition-colors hover:border-foreground focus-visible:border-foreground"
+              className="h-10 w-full appearance-none truncate rounded-[3px] border border-[var(--color-border-custom)] bg-background pl-3 pr-8 text-[12px] font-medium transition-colors hover:border-foreground focus-visible:border-foreground"
             >
               {SORTS.map((s) => (
                 <option key={s.value} value={s.value}>

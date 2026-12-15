@@ -309,14 +309,14 @@ export function Header({ nav }: { nav: NavModel }) {
           {/* Desktop nav row */}
           <nav
             aria-label="Hoofdmenu"
-            className={`hidden items-center justify-center gap-7 transition-all duration-500 lg:flex ${
+            className={`relative hidden items-center justify-center gap-7 transition-all duration-500 lg:flex ${
               scrolled ? "pointer-events-none h-0 overflow-hidden opacity-0" : "h-11 opacity-100"
             }`}
           >
             {items.map((item) => {
               const hasPanel = item.kind === "brands" ? nav.brands.length > 0 : item.children.length > 0;
               return (
-                <div key={`${item.label}-${item.href}`} className="group relative">
+                <div key={`${item.label}-${item.href}`} className={`group ${item.kind === "brands" ? "" : "relative"}`}>
                   <Link
                     href={item.href}
                     className={`flex items-center gap-1 py-2 text-[11.5px] font-semibold uppercase tracking-[0.13em] transition-colors ${

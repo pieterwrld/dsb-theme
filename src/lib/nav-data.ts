@@ -1,3 +1,4 @@
+import type { ConfigImage } from "./config";
 import { decodeEntities, type Product } from "./woocommerce";
 import { hasImage, linkHref, type ConfigLink, type StoreConfig } from "./store-config";
 
@@ -107,7 +108,12 @@ export async function buildNav(cfg: StoreConfig): Promise<NavModel> {
   const brandTerms = await fetchBrands();
   const hidden = new Set(nav.brands.hidden);
   const featured = nav.brands.featured.filter((s) => brandTerms.some((b) => b.slug === s) && !hidden.has(s));
-  const brandImages = new Map(nav.brands.images.filter((x) => hasImage(x.image)).map((x) => [x.slug, x.image.url]));
+  // The plugin stores {brand, image}; accept {slug, image} as well.
+  const brandImages = new Map(
+    (nav.brands.images as { slug?: string; brand?: string; image: ConfigImage }[])
+      .filter((x) => hasImage(x.image) && (x.brand ?? x.slug))
+      .map((x) => [(x.brand ?? x.slug) as string, x.image.url])
+  );
 
   const brands: BrandModel[] = await Promise.all(
     brandTerms
