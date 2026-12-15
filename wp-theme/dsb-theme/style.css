@@ -1,0 +1,14 @@
+/*
+Theme Name: DripStoreBro
+Theme URI: https://dripstorebro.com
+Author: DripStoreBro
+Description: Het eigen thema van DripStoreBro: de storefront van de demo, op de echte WooCommerce-winkel. Leest alle teksten, voorwaarden en homepage-inhoud uit DSB Store Manager.
+Version: 1.0.0
+Requires at least: 6.5
+Requires PHP: 8.1
+WC requires at least: 9.0
+Text Domain: dsb
+License: Proprietary
+*/
+/* The styles live in assets/css/app.css, compiled from the storefront's own
+   globals.css by wp-theme/build.mjs. */

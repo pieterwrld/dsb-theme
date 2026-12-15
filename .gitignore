@@ -42,3 +42,5 @@ next-env.d.ts
 
 # Agent worktrees
 .claude/worktrees/
+wp-theme/.build/
+wp-theme/dist/

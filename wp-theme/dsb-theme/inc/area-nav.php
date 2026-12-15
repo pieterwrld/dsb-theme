@@ -1,0 +1,443 @@
+<?php
+/**
+ * Navigation — the announcement bar, the site header with its mobile drawer,
+ * and the footer: the PHP side of src/components/{AnnouncementBar,Header,
+ * Footer}.tsx and src/lib/nav-data.ts.
+ *
+ * dsb_nav_model() is buildNav(): the configured menus resolved into plain data
+ * the templates in parts/ print — hrefs from the config helpers, thumbnails
+ * borrowed from the catalogue, brands from the brand taxonomy. Resolving it
+ * costs a catalogue read per distinct thumbnail, so the whole model is cached
+ * in a transient under dsb_cache_version(), which every product, stock, term
+ * and settings change bumps.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/* ------------------------------------------------------------------------
+ * The menu model (buildNav)
+ * --------------------------------------------------------------------- */
+
+/**
+ * The navigation, resolved:
+ *   switch   bool    the Heren | Dames switch is shown
+ *   default  string  the department shown first
+ *   genders  list of ['id', 'label']
+ *   menus    gender id => list of ['kind' ('link'|'brands'), 'label', 'href',
+ *            'highlight', 'children' => list of ['label', 'href', 'image']]
+ *   brands   list of ['name', 'slug', 'href', 'image', 'featured', 'count'],
+ *            the featured ones first, in the owner's order.
+ */
+function dsb_nav_model(): array {
+	static $memo = null;
+	if ( null !== $memo ) {
+		return $memo;
+	}
+	// The hrefs depend on the configuration, the site URL and the catalogue
+	// mode as well as on the catalogue, so all of them are in the key.
+	$key = 'dsb_nav_' . dsb_cache_version() . '_' . md5(
+		(string) wp_json_encode(
+			array(
+				dsb_c( 'navigation', array() ),
+				dsb_c( 'collections', array() ),
+				home_url( '/' ),
+				dsb_is_remote(),
+			)
+		)
+	);
+	$hit = get_transient( $key );
+	if ( is_array( $hit ) && isset( $hit['menus'], $hit['brands'] ) ) {
+		return $memo = $hit;
+	}
+	$model = dsb_nav_build( $complete );
+	// A model built while the catalogue could not be read is kept briefly, so
+	// the thumbnails and brands come back as soon as the shop answers again.
+	set_transient( $key, $model, $complete ? HOUR_IN_SECONDS : 5 * MINUTE_IN_SECONDS );
+	return $memo = $model;
+}
+
+/** @param bool|null $complete Set to false when part of the catalogue could not be read. */
+function dsb_nav_build( ?bool &$complete = null ): array {
+	$complete = true;
+	$nav      = (array) dsb_c( 'navigation', array() );
+
+	$genders = array();
+	foreach ( (array) ( $nav['genders'] ?? array() ) as $g ) {
+		$id = (string) ( $g['id'] ?? '' );
+		if ( '' !== $id ) {
+			$genders[] = array(
+				'id'    => $id,
+				'label' => (string) ( $g['label'] ?? $id ),
+			);
+		}
+	}
+	$default = (string) ( $nav['default_gender'] ?? '' );
+	$ids     = ! empty( $nav['gender_switch'] ) && count( $genders ) > 1 ? array_column( $genders, 'id' ) : array( $default );
+
+	// One catalogue read per distinct target, shared by every menu.
+	$thumbs = array();
+	$thumb  = static function ( $link ) use ( &$thumbs, &$complete ): ?string {
+		$link = is_array( $link ) ? $link : array();
+		$k    = ( $link['type'] ?? '' ) . ':' . ( $link['value'] ?? '' );
+		if ( ! array_key_exists( $k, $thumbs ) ) {
+			list( $url, $ok ) = dsb_nav_link_thumb( $link );
+			$thumbs[ $k ]     = $url;
+			$complete         = $complete && $ok;
+		}
+		return $thumbs[ $k ];
+	};
+
+	/* Brands: every brand term with products, minus the hidden ones. */
+	$terms = array();
+	foreach ( dsb_brand_terms() as $b ) {
+		if ( is_array( $b ) && is_string( $b['slug'] ?? null ) && '' !== $b['slug'] && (int) ( $b['count'] ?? 0 ) > 0 ) {
+			$terms[] = $b;
+		}
+	}
+	if ( ! $terms ) {
+		$complete = false;
+	}
+	$hidden   = array_flip( array_map( 'strval', (array) ( $nav['brands']['hidden'] ?? array() ) ) );
+	$slugs    = array_map( 'strval', array_column( $terms, 'slug' ) );
+	$featured = array_values(
+		array_filter(
+			array_map( 'strval', (array) ( $nav['brands']['featured'] ?? array() ) ),
+			static fn( $s ) => in_array( $s, $slugs, true ) && ! isset( $hidden[ $s ] )
+		)
+	);
+	// The plugin stores {brand, image}; {slug, image} is accepted as well.
+	$images = array();
+	foreach ( (array) ( $nav['brands']['images'] ?? array() ) as $x ) {
+		if ( ! is_array( $x ) ) {
+			continue;
+		}
+		$slug = (string) ( $x['brand'] ?? ( $x['slug'] ?? '' ) );
+		if ( '' !== $slug && dsb_has_image( $x['image'] ?? null ) ) {
+			$images[ $slug ] = dsb_asset_url( (string) $x['image']['url'] );
+		}
+	}
+
+	$brands = array();
+	foreach ( $terms as $b ) {
+		$slug = (string) $b['slug'];
+		if ( isset( $hidden[ $slug ] ) ) {
+			continue;
+		}
+		$is_featured = in_array( $slug, $featured, true );
+		$brands[]    = array(
+			'name'     => dsb_decode( (string) ( $b['name'] ?? $slug ) ),
+			'slug'     => $slug,
+			'href'     => dsb_brand_url( $slug ),
+			'featured' => $is_featured,
+			'count'    => (int) $b['count'],
+			'image'    => $images[ $slug ] ?? ( $is_featured ? $thumb(
+				array(
+					'type'  => 'brand',
+					'value' => $slug,
+				)
+			) : null ),
+		);
+	}
+	usort(
+		$brands,
+		static function ( $a, $b ) use ( $featured ) {
+			$fa = array_search( $a['slug'], $featured, true );
+			$fb = array_search( $b['slug'], $featured, true );
+			if ( false !== $fa || false !== $fb ) {
+				return ( false === $fa ? 99 : $fa ) <=> ( false === $fb ? 99 : $fb );
+			}
+			return dsb_nav_compare( $a['name'], $b['name'] );
+		}
+	);
+
+	/* Menus: per department, its own items followed by the common ones. */
+	$menus  = array();
+	$common = (array) ( $nav['menus']['common'] ?? array() );
+	foreach ( $ids as $id ) {
+		$out = array();
+		foreach ( array_merge( (array) ( $nav['menus'][ $id ] ?? array() ), $common ) as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$link = $item['link'] ?? null;
+			$href = dsb_link_href( $link, ! empty( $item['gender_filter'] ) ? $id : null );
+			if ( ! $href ) {
+				continue;
+			}
+			$children = array();
+			foreach ( (array) ( $item['children'] ?? array() ) as $c ) {
+				if ( ! is_array( $c ) ) {
+					continue;
+				}
+				$ch = dsb_link_href( $c['link'] ?? null, ! empty( $c['gender_filter'] ) ? $id : null );
+				if ( $ch ) {
+					$children[] = array(
+						'label' => (string) ( $c['label'] ?? '' ),
+						'href'  => $ch,
+						'image' => $thumb( $c['link'] ?? null ),
+					);
+				}
+			}
+			$out[] = array(
+				'kind'      => 'brands' === ( is_array( $link ) ? ( $link['type'] ?? '' ) : '' ) ? 'brands' : 'link',
+				'label'     => (string) ( $item['label'] ?? '' ),
+				'href'      => $href,
+				'highlight' => ! empty( $item['highlight'] ),
+				'children'  => $children,
+			);
+		}
+		$menus[ $id ] = $out;
+	}
+
+	return array(
+		'switch'  => count( $ids ) > 1,
+		'default' => in_array( $default, $ids, true ) ? $default : (string) $ids[0],
+		'genders' => array_values( array_filter( $genders, static fn( $g ) => in_array( $g['id'], $ids, true ) ) ),
+		'menus'   => $menus,
+		'brands'  => $brands,
+	);
+}
+
+/**
+ * A representative photo for a configured link: the term's own image when it
+ * has one, otherwise the first product in the category, collection or brand
+ * the link points at (on this shop no term carries an image, so the tile
+ * borrows its contents'). The thumbnail size: these are small menu tiles.
+ *
+ * @return array{0: ?string, 1: bool} The URL (or null) and whether the
+ *                                    catalogue could be read.
+ */
+function dsb_nav_link_thumb( array $link ): array {
+	$type  = (string) ( $link['type'] ?? '' );
+	$value = (string) ( $link['value'] ?? '' );
+	if ( '' === $value ) {
+		return array( null, true );
+	}
+	$query = null;
+	if ( 'category' === $type ) {
+		$own = dsb_nav_term_image( dsb_category_by_slug( $value ) );
+		if ( $own ) {
+			return array( $own, true );
+		}
+		$query = array( 'category' => $value );
+	} elseif ( 'brand' === $type ) {
+		foreach ( dsb_brand_terms() as $t ) {
+			if ( ( $t['slug'] ?? '' ) === $value ) {
+				$own = dsb_nav_term_image( $t );
+				if ( $own ) {
+					return array( $own, true );
+				}
+				break;
+			}
+		}
+		$query = array( 'brand' => $value );
+	} elseif ( 'collection' === $type ) {
+		foreach ( (array) dsb_c( 'collections', array() ) as $col ) {
+			if ( ( $col['slug'] ?? '' ) !== $value ) {
+				continue;
+			}
+			$cats = array_values( array_filter( array_map( 'strval', (array) ( $col['categories'] ?? array() ) ), 'strlen' ) );
+			$own  = array_values( array_filter( array_map( 'strval', (array) ( $col['brands'] ?? array() ) ), 'strlen' ) );
+			if ( $cats ) {
+				$query = array( 'category' => implode( ',', $cats ) );
+			} elseif ( $own ) {
+				$query = array( 'brand' => $own[0] );
+			}
+			break;
+		}
+	}
+	if ( ! $query ) {
+		return array( null, true );
+	}
+	$res = dsb_api( '/wc/store/v1/products', $query + array( 'per_page' => 1 ) );
+	$img = $res['ok'] ? ( $res['data'][0]['images'][0] ?? null ) : null;
+	$url = is_array( $img ) ? (string) ( ( $img['thumbnail'] ?? '' ) ?: ( $img['src'] ?? '' ) ) : '';
+	return array( '' !== $url ? $url : null, $res['ok'] );
+}
+
+/** A Store API term's own image (thumbnail size), or null. */
+function dsb_nav_term_image( $term ): ?string {
+	$img = is_array( $term ) ? ( $term['image'] ?? null ) : null;
+	if ( ! is_array( $img ) ) {
+		return null;
+	}
+	$url = (string) ( ( $img['thumbnail'] ?? '' ) ?: ( $img['src'] ?? '' ) );
+	return '' !== $url ? $url : null;
+}
+
+/** Names in Dutch order, accents ignored first (localeCompare(…, "nl")). */
+function dsb_nav_compare( string $a, string $b ): int {
+	static $collator = null;
+	if ( null === $collator ) {
+		$collator = class_exists( 'Collator' ) ? new Collator( 'nl_NL' ) : false;
+	}
+	if ( $collator ) {
+		$r = $collator->compare( $a, $b );
+		if ( false !== $r ) {
+			return $r;
+		}
+	}
+	return strcmp( strtolower( remove_accents( $a ) ), strtolower( remove_accents( $b ) ) ) ?: strcmp( $a, $b );
+}
+
+/** Every brand, A–Z (the "Alle merken" lists). */
+function dsb_nav_brands_az( array $nav ): array {
+	$list = $nav['brands'];
+	usort( $list, static fn( $a, $b ) => dsb_nav_compare( $a['name'], $b['name'] ) );
+	return $list;
+}
+
+/** The owner's featured brands, at most six, in their order. */
+function dsb_nav_featured_brands( array $nav ): array {
+	return array_slice( array_values( array_filter( $nav['brands'], static fn( $b ) => $b['featured'] ) ), 0, 6 );
+}
+
+/**
+ * The department the header opens on. A collection URL that carries ?g= wins
+ * (a shared link opens the department it was shared from); header.js then
+ * applies the visitor's remembered choice.
+ */
+function dsb_nav_initial_gender( array $nav ): string {
+	$g = $nav['switch'] ? dsb_current_gender() : null;
+	return $g && isset( $nav['menus'][ $g ] ) ? $g : (string) $nav['default'];
+}
+
+/* ------------------------------------------------------------------------
+ * Links the chrome needs
+ * --------------------------------------------------------------------- */
+
+/**
+ * The search icon opens the whole catalogue (/collectie/alle-producten on the
+ * storefront): that category where the shop has it, else WooCommerce's shop.
+ */
+function dsb_nav_search_href(): string {
+	$all = array(
+		'type'  => 'category',
+		'value' => 'alle-producten',
+	);
+	if ( ! dsb_category_by_slug( 'alle-producten' ) && function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'shop' ) > 0 ) {
+		return (string) get_permalink( wc_get_page_id( 'shop' ) );
+	}
+	return (string) dsb_link_href( $all );
+}
+
+/** WooCommerce's own account page; the configured URL without WooCommerce. */
+function dsb_nav_account_href(): string {
+	if ( function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'myaccount' ) > 0 ) {
+		return (string) get_permalink( wc_get_page_id( 'myaccount' ) );
+	}
+	return (string) dsb_c( 'pages.account', '' );
+}
+
+/**
+ * Items in the visitor's cart, for the header's first paint; cart.js keeps
+ * the count current from then on.
+ */
+function dsb_nav_cart_count(): int {
+	if ( function_exists( 'WC' ) && WC() && isset( WC()->cart ) && WC()->cart ) {
+		return max( 0, (int) WC()->cart->get_cart_contents_count() );
+	}
+	return 0;
+}
+
+/** "Winkelwagen openen, 2 artikelen". */
+function dsb_nav_cart_label( int $count ): string {
+	return $count > 0 ? sprintf( 'Winkelwagen openen, %d artikel%s', $count, 1 === $count ? '' : 'en' ) : 'Winkelwagen openen';
+}
+
+/** The footer's link columns (Footer.tsx's COLUMNS), every href from the config helpers. */
+function dsb_nav_footer_columns(): array {
+	$category   = static fn( string $slug ): string => (string) dsb_link_href(
+		array(
+			'type'  => 'category',
+			'value' => $slug,
+		)
+	);
+	$collection = static fn( string $slug ): string => (string) ( dsb_link_href(
+		array(
+			'type'  => 'collection',
+			'value' => $slug,
+		)
+	) ?? home_url( '/' ) );
+	$page       = static fn( string $key ): string => (string) dsb_c( 'pages.' . $key, '' );
+
+	return array(
+		array(
+			'title' => 'Shop',
+			'links' => array(
+				array( 'Nieuw binnen', $category( 'nieuw' ) ),
+				array( 'Bestsellers', $category( 'bestsellers' ) ),
+				array( 'Sneakers heren', $category( 'men-shoes' ) ),
+				array( 'Sneakers dames', $category( 'women-shoes' ) ),
+				array( 'Kleding', $collection( 'kleding' ) ),
+				array( 'Accessoires', $collection( 'accessoires' ) ),
+				array( 'Alle merken', dsb_brands_url() ),
+				array( 'Sale', $category( 'sale' ) ),
+			),
+		),
+		array(
+			'title' => 'Klantenservice',
+			'links' => array(
+				array( 'Verzending', $page( 'shipping' ) ),
+				array( 'Ruilen & retourneren', $page( 'returns' ) ),
+				array( 'Bestelling volgen', home_url( '/#faq-volgen' ) ),
+				array( 'Veelgestelde vragen', home_url( '/#faq' ) ),
+				array( 'Contact', $page( 'contact' ) ),
+			),
+		),
+		array(
+			'title' => 'Over ons',
+			'links' => array(
+				array( 'Ons verhaal', $page( 'about' ) ),
+				array( 'Algemene voorwaarden', $page( 'terms' ) ),
+				array( 'Privacybeleid', $page( 'privacy' ) ),
+			),
+		),
+	);
+}
+
+/* ------------------------------------------------------------------------
+ * Small pieces of markup
+ * --------------------------------------------------------------------- */
+
+/**
+ * The header's logo. Over the ink header it is the white script alone; once
+ * the header turns white the sticker's black body shows behind it (Logo's
+ * onDark / onLight). Both tones share the white script, so header.js only
+ * toggles the body path.
+ */
+function dsb_nav_logo_html( string $class ): string {
+	$html = dsb_logo_html( 'onLight', $class );
+	$html = (string) preg_replace( '/^<svg /', '<svg data-header-logo ', $html, 1 );
+	return (string) preg_replace( '/<path fill="#0a0a0a"/', '<path data-logo-body hidden fill="#0a0a0a"', $html, 1 );
+}
+
+/**
+ * A menu tile (Tile on the desktop panels, MobileTile in the drawer): a
+ * borrowed product photo, or the label's first two letters when there is none.
+ */
+function dsb_nav_tile_html( string $href, string $label, ?string $image, bool $dark ): string {
+	$h = '<a href="' . esc_url( $href ) . '" class="' . ( $dark
+		? 'group/t overflow-hidden rounded-[12px] bg-white/[0.05] ring-1 ring-white/10 transition-colors hover:bg-white/10'
+		: 'group/t block overflow-hidden rounded-[12px] bg-[var(--color-surface)] ring-1 ring-[var(--color-border-custom)] transition-shadow hover:shadow-[0_10px_30px_-14px_rgba(0,0,0,0.35)]' ) . '">';
+	$h .= '<div class="' . ( $dark ? 'relative aspect-[4/3] overflow-hidden bg-white/[0.04]' : 'relative aspect-[4/3] overflow-hidden bg-[var(--color-surface)]' ) . '">';
+	if ( $image ) {
+		$h .= dsb_photo_html(
+			array(
+				'src'   => $image,
+				'alt'   => '',
+				'sizes' => $dark ? '44vw' : '160px',
+				'class' => 'object-cover transition-transform duration-500 group-hover/t:scale-105',
+			)
+		);
+	} else {
+		$h .= '<span class="' . ( $dark
+			? 'absolute inset-0 grid place-items-center font-mono text-[10px] uppercase tracking-[0.18em] text-white/25'
+			: 'absolute inset-0 grid place-items-center font-mono text-[10px] uppercase tracking-[0.18em] text-black/25' ) . '">' . esc_html( mb_substr( $label, 0, 2 ) ) . '</span>';
+	}
+	$h .= '</div>';
+	$h .= '<span class="' . ( $dark
+		? 'block truncate px-2.5 py-2 text-[12px] font-semibold leading-tight text-white/80'
+		: 'block truncate px-2.5 py-2 text-[12px] font-semibold leading-tight text-[#0a0a0a]' ) . '">' . esc_html( $label ) . '</span>';
+	return $h . '</a>';
+}

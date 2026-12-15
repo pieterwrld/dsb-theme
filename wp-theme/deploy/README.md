@@ -1,0 +1,78 @@
+# Putting the theme on dripstorebro.com
+
+The live shop runs on Hostinger. Everything happens over SSH with
+`server.sh`, which runs **on the server** and installs straight from this
+(public) GitHub repository at a pinned commit. Nothing is built on the server:
+the compiled CSS, fonts and images are committed in `wp-theme/dsb-theme/`.
+
+## Once: SSH access
+
+hPanel → Advanced → SSH Access: enable SSH and add the public key of the
+computer that connects (`~/.ssh/id_ed25519.pub`). Note the host, port
+(usually 65002) and user (`u123456789`). Never put a password in a script.
+
+```bash
+ssh -p 65002 u123456789@<server-ip>
+```
+
+## Each deploy
+
+On the server (replace `<commit>` with the full commit id to deploy):
+
+```bash
+mkdir -p ~/dsb-deploy && curl -fsSL https://raw.githubusercontent.com/pieterwrld/dsb-theme/<commit>/wp-theme/deploy/server.sh -o ~/dsb-deploy/server.sh
+```
+
+```bash
+bash ~/dsb-deploy/server.sh check
+```
+
+```bash
+bash ~/dsb-deploy/server.sh backup
+```
+
+Copy the backup to your own computer (run this on your computer):
+
+```bash
+scp -P 65002 -r u123456789@<server-ip>:dsb-backups/<stamp> ~/dsb-backups/
+```
+
+```bash
+bash ~/dsb-deploy/server.sh install <commit>
+```
+
+First time only — let administrators see the new theme while customers keep the old one:
+
+```bash
+bash ~/dsb-deploy/server.sh preview on
+```
+
+Log in at `/wp-admin` and walk the shop: homepage, a collection, a product,
+add to cart, the cart drawer, checkout up to the payment step. Then:
+
+```bash
+bash ~/dsb-deploy/server.sh activate-plugin
+```
+
+```bash
+bash ~/dsb-deploy/server.sh switch
+```
+
+Something wrong? Back to the previous theme in one step (it stays installed):
+
+```bash
+bash ~/dsb-deploy/server.sh rollback
+```
+
+Later deploys are `install <commit>` only: the theme updates in place and the
+previous copy is kept under `~/dsb-deploy/releases/`.
+
+## What switching does and doesn't do
+
+- `switch` activates `dsb-theme`, removes the preview, flushes the object
+  cache and purges LiteSpeed. The old theme (Ecomus) stays installed;
+  Elementor and the other plugins stay active (plain pages may use them).
+- The theme writes no rewrite rules and changes no product, order or page.
+  Widgets of the old theme come back when it is reactivated.
+- `inc/compat.php` keeps the page builder's and the WhatsApp chat plugin's
+  front-end files off the theme's own templates.

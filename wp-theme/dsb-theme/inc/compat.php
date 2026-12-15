@@ -1,0 +1,133 @@
+<?php
+/**
+ * Getting along with the plugins of the live shop.
+ *
+ * dripstorebro.com still runs the page builder and add-ons of its previous
+ * theme (Elementor, ElementsKit, Qi, Premium and Essential Addons, Header &
+ * Footer Elementor, Ecomus Addons …), a WhatsApp chat plugin and a few
+ * WooCommerce UI plugins. They stay installed: the plain pages may be built
+ * with them, and switching back to the old theme must keep working. On the
+ * theme's own templates their front-end files have nothing to style or run,
+ * so they are left out there; the theme's own WhatsApp button replaces the
+ * chat plugin's everywhere.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Pages the theme renders entirely itself: the homepage, products,
+ * collections, categories, brands, the shop and the not-found page. Plain
+ * pages (page.php) and WooCommerce's cart, checkout and account are not:
+ * their content may come from the page builder or another plugin.
+ */
+function dsb_is_own_template(): bool {
+	if ( is_admin() ) {
+		return false;
+	}
+	if ( '' !== dsb_routed_view() || is_front_page() || is_404() ) {
+		return true;
+	}
+	return function_exists( 'is_woocommerce' ) && ( is_product() || is_product_taxonomy() || is_shop() );
+}
+
+/** Plugin folders whose front-end files serve only their own markup. */
+const DSB_FOREIGN_UI_PLUGINS = array(
+	'elementor',
+	'elementor-pro',
+	'elementskit-lite',
+	'essential-addons-for-elementor-lite',
+	'header-footer-elementor',
+	'premium-addons-for-elementor',
+	'qi-addons-for-elementor',
+	'gutenkit-blocks-addon',
+	'ecomus-addons',
+	'menu-image',
+	'astra-sites',
+	'contact-form-7',
+	'wcboost-variation-swatches',
+	'vwa-uitverkocht',
+	'woo-discount-rules',
+	'oneclick-whatsapp-order',
+	'wp-whatsapp-chat',
+);
+
+/** WooCommerce's own front-end files, which drive markup the theme does not use. */
+const DSB_FOREIGN_WC_HANDLES = array(
+	'wc-cart-fragments',
+	'woocommerce',
+	'wc-add-to-cart',
+	'wc-add-to-cart-variation',
+	'wc-single-product',
+	'wc-jquery-blockui',
+	'jquery-blockui',
+	'wc-js-cookie',
+	'js-cookie',
+	'select2',
+	'selectWoo',
+	'wc-select2',
+	'brands-styles',
+	'photoswipe',
+	'photoswipe-ui-default',
+	'photoswipe-default-skin',
+	'wc-photoswipe',
+	'wc-photoswipe-ui-default',
+	'zoom',
+	'wc-zoom',
+	'flexslider',
+	'wc-flexslider',
+);
+
+/** Dequeues every queued script and style a foreign UI plugin registered. */
+function dsb_compat_dequeue_foreign(): void {
+	$own   = dsb_is_own_template();
+	$regex = '#/wp-content/plugins/(' . implode( '|', array_map( 'preg_quote', DSB_FOREIGN_UI_PLUGINS ) ) . ')/#';
+	foreach ( array( wp_scripts(), wp_styles() ) as $deps ) {
+		foreach ( (array) $deps->queue as $handle ) {
+			$src = isset( $deps->registered[ $handle ] ) ? (string) $deps->registered[ $handle ]->src : '';
+			// The chat plugin's button duplicates the theme's: gone on every page.
+			$chat = 0 === strpos( $handle, 'qlwapp' ) || false !== strpos( $src, '/plugins/wp-whatsapp-chat/' );
+			if ( $chat || ( $own && ( preg_match( $regex, $src ) || in_array( $handle, DSB_FOREIGN_WC_HANDLES, true ) ) ) ) {
+				$deps->dequeue( $handle );
+			}
+		}
+	}
+}
+add_action( 'wp_enqueue_scripts', 'dsb_compat_dequeue_foreign', PHP_INT_MAX );
+// Some plugins enqueue while the page renders; catch those before the footer prints.
+add_action( 'wp_footer', 'dsb_compat_dequeue_foreign', 1 );
+
+// The page builder's global styles hang off body classes (elementor-kit-N):
+// on the theme's own templates they would restyle its headings and buttons.
+add_filter(
+	'body_class',
+	static function ( array $classes ): array {
+		if ( ! dsb_is_own_template() ) {
+			return $classes;
+		}
+		return array_values(
+			array_filter(
+				$classes,
+				static fn( $c ) => ! preg_match( '/^(elementor-|ehf-|qodef-|qi-addons-|gutenkit)/', (string) $c )
+			)
+		);
+	},
+	PHP_INT_MAX
+);
+
+/*
+ * All in One SEO describes the queried WordPress object. The theme's own
+ * routes (/collectie/<slug>/, /merken/) have none, so it would fall back to
+ * the homepage's canonical URL and title: give it the page's own.
+ */
+add_filter(
+	'aioseo_canonical_url',
+	static function ( $url ) {
+		return dsb_routed_view() ? home_url( '/' . dsb_request_path() ) : $url;
+	}
+);
+add_filter(
+	'aioseo_title',
+	static function ( $title ) {
+		return ( dsb_routed_view() && ! empty( $GLOBALS['dsb_doc_title'] ) ) ? $GLOBALS['dsb_doc_title'] . ' — DripStoreBro' : $title;
+	}
+);

@@ -1,0 +1,305 @@
+{
+  "schema": 1,
+  "commerce": {
+    "timezone": "Europe/Amsterdam",
+    "cutoff": "17:30",
+    "shipping_days": [1, 2, 3, 4, 5],
+    "delivery_days": [1, 2, 3, 4, 5, 6],
+    "delivery_min_days": 1,
+    "delivery_max_days": 2,
+    "dutch_holidays": true,
+    "closed_dates": [],
+    "free_shipping": true,
+    "free_shipping_note": "Volgens de geldende verzendvoorwaarden.",
+    "return_days": 14,
+    "carrier": "PostNL",
+    "payment_methods": ["iDEAL", "Wero"],
+    "customers_served": "6.500+",
+    "preorder_default_min_days": 0,
+    "preorder_default_max_days": 0,
+    "preorder_mixed_cart": ""
+  },
+  "contact": {
+    "whatsapp": "31685609553",
+    "whatsapp_display": "+31 6 8560 9553",
+    "whatsapp_message": "Hoi DripStoreBro, ik heb een vraag.",
+    "email": "info@dripstorebro.com",
+    "service_note": "Persoonlijke service via WhatsApp en e-mail."
+  },
+  "pages": {
+    "shipping": "https://dripstorebro.com/verzendbeleid",
+    "returns": "https://dripstorebro.com/retourbeleid",
+    "terms": "https://dripstorebro.com/algemene-voorwaarden",
+    "privacy": "https://dripstorebro.com/privacybeleid",
+    "contact": "https://dripstorebro.com/contact",
+    "about": "https://dripstorebro.com/over-ons",
+    "account": "https://dripstorebro.com/mijn-account",
+    "checkout": "https://dripstorebro.com/shop-checkout"
+  },
+  "copy": {
+    "ship_today": "Voor {cutoff} besteld, vandaag verzonden.",
+    "ship_today_short": "Voor {cutoff} besteld, vandaag verzonden",
+    "delivery_window": "Binnen {delivery_range} werkdagen in huis.",
+    "delivery_window_short": "Binnen {delivery_range} werkdagen in huis",
+    "ship_conditions": "Geldt voor artikelen op voorraad, besteld op een werkdag vóór {cutoff}. Pre-orders hebben een eigen levertijd.",
+    "free_shipping": "Gratis verzending",
+    "returns": "{return_days} dagen bedenktijd",
+    "returns_note": "Ruilen of retourneren volgens het geldende beleid.",
+    "secure_payment": "Veilig betalen",
+    "stock_in": "Op voorraad",
+    "stock_preorder": "Beschikbaar als pre-order",
+    "stock_soldout": "Uitverkocht",
+    "button_add": "In winkelwagen",
+    "button_preorder": "Pre-order plaatsen",
+    "button_unavailable": "Niet beschikbaar",
+    "preorder_note": "Dit artikel wordt speciaal voor je besteld. Verwachte levertijd: {lead_time}.",
+    "preorder_cart": "Pre-order · verwachte levertijd {lead_time}",
+    "mixed_cart_together": "Je bestelling bevat een pre-order. We versturen alles samen zodra de pre-order binnen is.",
+    "mixed_cart_separate": "Je bestelling bevat een pre-order. Artikelen op voorraad versturen we direct, de pre-order volgt apart.",
+    "mixed_cart_unset": "Je bestelling bevat een pre-order. Pre-orderartikelen hebben een eigen levertijd.",
+    "track_trace": "Zodra je pakket onderweg is, ontvang je een track & trace per e-mail.",
+    "ship_later": "Nu besteld, {ship_day} verzonden.",
+    "size_info": "Bekijk de maattabel om jouw maat te bepalen. Twijfel je tussen twee maten? Stuur ons een berichtje via WhatsApp, we helpen je graag.",
+    "shipping_info": "Bestel je op werkdagen vóór {cutoff}? Dan verzenden we een artikel dat op voorraad is dezelfde dag. De verwachte levertijd is {delivery_range} werkdagen en je ontvangt een track & trace per e-mail. Pre-orders hebben een eigen levertijd, die je ziet zodra je je maat kiest. Bekijk het [verzendbeleid](page:shipping) voor alle voorwaarden.",
+    "returns_info": "Je hebt na ontvangst {return_days} dagen bedenktijd. Liever een andere maat of een ander artikel? Neem binnen die termijn contact met ons op, dan regelen we de ruil. Bekijk het [retourbeleid](page:returns) voor alle voorwaarden en je wettelijke rechten.",
+    "soldout_note": "Deze maat is uitverkocht.",
+    "soldout_product": "Dit model is momenteel uitverkocht.",
+    "soldout_ask": "Vraag naar beschikbaarheid",
+    "low_stock": "Nog {stock} op voorraad in maat {size}",
+    "choose_size": "Kies eerst een maat.",
+    "choose_size_hint": "Selecteer hierboven je maat om verder te gaan.",
+    "preorder_choose": "Kies je maat om de verwachte levertijd te zien."
+  },
+  "announcement": {
+    "enabled": true,
+    "speed": 20,
+    "messages": [
+      { "text": "Voor {cutoff} besteld, vandaag verzonden", "icon": "truck" },
+      { "text": "Binnen {delivery_range} werkdagen in huis", "icon": "clock" },
+      { "text": "Gratis verzending", "icon": "box" },
+      { "text": "{return_days} dagen bedenktijd", "icon": "return" },
+      { "text": "Persoonlijke service via WhatsApp", "icon": "chat" }
+    ]
+  },
+  "hero": {
+    "image_desktop": { "id": 0, "url": "/media/hero/hero-boutique-desktop.webp", "width": 1672, "height": 941, "alt": "Vier sneakers op een marmeren toonbank onder het verlichte DripStoreBro-bord", "focal_x": 56, "focal_y": 25, "srcset": "/media/hero/hero-boutique-desktop-1200.webp 1200w, /media/hero/hero-boutique-desktop.webp 1672w" },
+    "image_mobile": { "id": 0, "url": "/media/hero/hero-boutique-mobile.webp", "width": 941, "height": 1672, "alt": "Vier sneakers op een marmeren toonbank onder het verlichte DripStoreBro-bord", "focal_x": 50, "focal_y": 10, "srcset": "/media/hero/hero-boutique-mobile-640.webp 640w, /media/hero/hero-boutique-mobile.webp 941w" },
+    "tone": "light",
+    "overlay": 40,
+    "headline_1": "Jouw favoriete merken.",
+    "headline_2": "Jouw volgende look.",
+    "subheadline": "De meest gewilde sneakers, kleding en accessoires. Alles voor jouw volgende outfit.",
+    "highlight_from": "#A11C3A",
+    "highlight_to": "#BF2541",
+    "highlight_glint": "#DA3B50",
+    "shimmer": true,
+    "cta_primary": { "label": "Shop de collectie", "link": { "type": "category", "value": "alle-producten" } },
+    "cta_secondary": { "label": "Bestsellers", "link": { "type": "category", "value": "bestsellers" } },
+    "usps": [
+      { "text": "Voor {cutoff} besteld, vandaag verzonden", "icon": "truck" },
+      { "text": "Gratis verzending", "icon": "box" },
+      { "text": "Veilig betalen", "icon": "lock" }
+    ],
+    "cards": [
+      { "enabled": true, "label": "Nike", "title": "Shop Nike", "link": { "type": "brand", "value": "nike" }, "image": { "id": 0, "url": "/media/hero/cards/nike.webp", "width": 480, "height": 600, "alt": "Nike Air Jordan 1 Low Travis Scott", "focal_x": 50, "focal_y": 50 } },
+      { "enabled": true, "label": "Louis Vuitton", "title": "Shop Louis Vuitton", "link": { "type": "brand", "value": "louis-vuitton" }, "image": { "id": 0, "url": "/media/hero/cards/louis-vuitton-sneaker.webp", "width": 640, "height": 480, "alt": "Louis Vuitton Tactic Runner in zwart-wit", "focal_x": 50, "focal_y": 50 } },
+      { "enabled": true, "label": "Dior", "title": "Shop Dior", "link": { "type": "brand", "value": "dior" }, "image": { "id": 0, "url": "/media/hero/cards/dior.webp", "width": 480, "height": 600, "alt": "Dior B27 sneakers", "focal_x": 50, "focal_y": 50 } },
+      { "enabled": true, "label": "Prada", "title": "Shop Prada", "link": { "type": "brand", "value": "prada" }, "image": { "id": 0, "url": "/media/hero/cards/prada.webp", "width": 640, "height": 480, "alt": "Prada America's Cup in midnight blue", "focal_x": 50, "focal_y": 50 } },
+      { "enabled": true, "label": "Hermès", "title": "Shop Hermès", "link": { "type": "brand", "value": "hermes" }, "image": { "id": 0, "url": "/media/hero/cards/hermes.webp", "width": 480, "height": 600, "alt": "Hermès Bouncing sneakers", "focal_x": 50, "focal_y": 50 } },
+      { "enabled": true, "label": "Loro Piana", "title": "Shop Loro Piana", "link": { "type": "brand", "value": "loro-piana" }, "image": { "id": 0, "url": "/media/hero/cards/loro-piana.webp", "width": 480, "height": 600, "alt": "Loro Piana Weekend Walk in grijs", "focal_x": 50, "focal_y": 50 } }
+    ]
+  },
+  "lifestyle": {
+    "headline_1": "De items die je zoekt.",
+    "headline_2": "De stijl die bij je past.",
+    "text": "Van populaire sneakers tot complete outfits. Ontdek een collectie die zorgvuldig is samengesteld voor jouw dagelijkse stijl.",
+    "usps": [
+      { "text": "Scherpe prijzen", "icon": "tag" },
+      { "text": "Zorgvuldig geselecteerde collectie", "icon": "star" },
+      { "text": "Snelle verzending", "icon": "truck" },
+      { "text": "Persoonlijke service", "icon": "chat" }
+    ],
+    "cta_primary": { "label": "Ontdek de collectie", "link": { "type": "category", "value": "alle-producten" } },
+    "cta_secondary": { "label": "Shop nieuw binnen", "link": { "type": "category", "value": "nieuw" } },
+    "images": [
+      { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 },
+      { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 },
+      { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }
+    ],
+    "show_badge": true
+  },
+  "homepage": {
+    "sections": [
+      { "id": "hero", "enabled": true },
+      { "id": "bestsellers", "enabled": true },
+      { "id": "lifestyle", "enabled": true },
+      { "id": "brands", "enabled": true },
+      { "id": "new", "enabled": true },
+      { "id": "categories", "enabled": true },
+      { "id": "reviews", "enabled": true },
+      { "id": "sale", "enabled": true },
+      { "id": "faq", "enabled": true },
+      { "id": "final_cta", "enabled": true },
+      { "id": "spotlight", "enabled": false },
+      { "id": "comparison", "enabled": false },
+      { "id": "steps", "enabled": false }
+    ],
+    "bestsellers": {
+      "title": "Onze bestsellers.",
+      "text": "De populairste modellen van dit moment. Ontdek de favorieten van onze klanten.",
+      "category": "bestsellers",
+      "product_ids": [],
+      "brand_filter": true,
+      "cta": { "label": "Bekijk alle bestsellers", "link": { "type": "category", "value": "bestsellers" } }
+    },
+    "brands": {
+      "title": "Shop jouw favoriete merk.",
+      "text": "Ontdek onze collecties en vind de sneakers, kleding en accessoires die bij jouw stijl passen.",
+      "tiles": [
+        { "enabled": true, "label": "Nike Travis Scott", "link": { "type": "category", "value": "nike-travis-scott" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Dior", "link": { "type": "brand", "value": "dior" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Hermès", "link": { "type": "brand", "value": "hermes" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Loro Piana", "link": { "type": "brand", "value": "loro-piana" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Louis Vuitton", "link": { "type": "brand", "value": "louis-vuitton" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Prada", "link": { "type": "brand", "value": "prada" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } }
+      ],
+      "cta": { "label": "Bekijk alle merken", "link": { "type": "brands", "value": "" } }
+    },
+    "new": {
+      "title": "Nieuw binnen.",
+      "text": "Ontdek de nieuwste toevoegingen aan onze collectie.",
+      "category": "nieuw",
+      "cta": { "label": "Bekijk alle nieuwe items", "link": { "type": "category", "value": "nieuw" } }
+    },
+    "categories": {
+      "title": "Shop per categorie.",
+      "text": "",
+      "tiles": [
+        { "enabled": true, "label": "Sneakers", "link": { "type": "collection", "value": "sneakers" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Loafers", "link": { "type": "collection", "value": "loafers" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Slippers", "link": { "type": "collection", "value": "slippers" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Kleding", "link": { "type": "collection", "value": "kleding" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Tassen", "link": { "type": "collection", "value": "tassen" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } },
+        { "enabled": true, "label": "Accessoires", "link": { "type": "collection", "value": "accessoires" }, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 } }
+      ]
+    },
+    "reviews": {
+      "title": "Gedragen door onze klanten.",
+      "text": "Bekijk de ervaringen en looks van klanten die bij DripStoreBro hebben besteld."
+    },
+    "sale": {
+      "title": "Meer stijl voor minder.",
+      "text": "Shop geselecteerde sneakers, kleding en accessoires met extra korting.",
+      "category": "sale",
+      "banner": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 },
+      "cta": { "label": "Shop de sale", "link": { "type": "category", "value": "sale" } }
+    },
+    "final_cta": {
+      "headline_1": "Tijd voor jouw",
+      "headline_2": "volgende upgrade.",
+      "text": "Ontdek jouw volgende favoriete sneakers, kleding en accessoires bij DripStoreBro.",
+      "cta_primary": { "label": "Shop de collectie", "link": { "type": "category", "value": "alle-producten" } },
+      "cta_secondary": { "label": "Bekijk bestsellers", "link": { "type": "category", "value": "bestsellers" } }
+    }
+  },
+  "faq": {
+    "title": "Veelgestelde vragen.",
+    "text": "Alles wat je wilt weten over bestellen, bezorgen en retourneren.",
+    "items": [
+      { "id": "levering", "q": "Hoe snel ontvang ik mijn bestelling?", "a": "Bestel je op werkdagen vóór {cutoff}? Dan wordt een direct leverbaar artikel dezelfde dag verzonden. De verwachte levertijd is {delivery_range} werkdagen. Zodra je pakket onderweg is, ontvang je een track & trace per e-mail." },
+      { "id": "verzendkosten", "q": "Wat zijn de verzendkosten?", "a": "Verzending is gratis volgens de geldende verzendvoorwaarden. Bekijk het [verzendbeleid](page:shipping) voor alle details." },
+      { "id": "preorder", "q": "Kan ik een uitverkochte maat bestellen?", "a": "Bij geselecteerde producten is een pre-order mogelijk. Wanneer deze optie beschikbaar is, zie je dit direct bij het selecteren van je maat, inclusief de verwachte levertijd." },
+      { "id": "preorder-sale", "q": "Kan ik een saleproduct pre-orderen?", "a": "Uitverkochte salevarianten kunnen niet opnieuw tegen de actieprijs besteld worden." },
+      { "id": "maat", "q": "Welke maat moet ik kiezen?", "a": "Bij onze producten vind je een maattabel. Twijfel je over de juiste maat? Stuur ons een berichtje via WhatsApp, we helpen je graag." },
+      { "id": "ruilen", "q": "Kan ik mijn bestelling ruilen?", "a": "Je hebt na ontvangst {return_days} dagen bedenktijd. Wil je een andere maat of een ander artikel? Neem binnen die termijn contact op met onze klantenservice. Bekijk het [retourbeleid](page:returns) voor alle voorwaarden en je wettelijke rechten." },
+      { "id": "volgen", "q": "Hoe kan ik mijn bestelling volgen?", "a": "Zodra je bestelling is verzonden, ontvang je een track & trace per e-mail." },
+      { "id": "betalen", "q": "Welke betaalmethoden kan ik gebruiken?", "a": "Je betaalt veilig met {payment_methods}. Bij het afrekenen zie je welke methoden voor jouw bestelling beschikbaar zijn." },
+      { "id": "contact", "q": "Hoe kan ik contact opnemen?", "a": "Je bereikt ons via WhatsApp of per e-mail op {email}. We helpen je graag verder." }
+    ]
+  },
+  "product": {
+    "benefits_title": "Jouw voordelen bij DSB",
+    "benefits_stock": [
+      { "icon": "truck", "title": "Vandaag verzonden", "text": "Op werkdagen vóór {cutoff} besteld." },
+      { "icon": "clock", "title": "Binnen {delivery_range} werkdagen in huis", "text": "Snel en eenvoudig bezorgd." },
+      { "icon": "box", "title": "Gratis verzending", "text": "Volgens de geldende verzendvoorwaarden." },
+      { "icon": "return", "title": "{return_days} dagen bedenktijd", "text": "Ruilen of retourneren volgens het geldende beleid." }
+    ],
+    "benefits_preorder": [
+      { "icon": "clock", "title": "Speciaal voor je besteld", "text": "Verwachte levertijd: {lead_time}." },
+      { "icon": "box", "title": "Gratis verzending", "text": "Volgens de geldende verzendvoorwaarden." },
+      { "icon": "return", "title": "{return_days} dagen bedenktijd", "text": "Ruilen of retourneren volgens het geldende beleid." },
+      { "icon": "lock", "title": "Veilig betalen", "text": "Met jouw vertrouwde betaalmethode." }
+    ]
+  },
+  "navigation": {
+    "gender_switch": true,
+    "default_gender": "heren",
+    "genders": [
+      { "id": "heren", "label": "Heren", "categories": ["men-shoes", "men-slippers-sandals"] },
+      { "id": "dames", "label": "Dames", "categories": ["women-shoes", "women-slippers-sandals", "dames-tassen"] }
+    ],
+    "menus": {
+      "heren": [
+        { "label": "Nieuw binnen", "link": { "type": "category", "value": "nieuw" }, "gender_filter": true, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] },
+        { "label": "Sneakers", "link": { "type": "category", "value": "men-shoes" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [
+          { "label": "Alle herensneakers", "link": { "type": "category", "value": "men-shoes" }, "gender_filter": false },
+          { "label": "Loro Piana Weekend Walk", "link": { "type": "category", "value": "weekend-walk" }, "gender_filter": true },
+          { "label": "Hermès Bouncing", "link": { "type": "category", "value": "hermes-bouncing" }, "gender_filter": true },
+          { "label": "Dior B30", "link": { "type": "category", "value": "dior-b30" }, "gender_filter": true },
+          { "label": "Travis Scott", "link": { "type": "category", "value": "travis-scott" }, "gender_filter": true },
+          { "label": "Louis Vuitton", "link": { "type": "category", "value": "louis-vuitton" }, "gender_filter": true }
+        ] },
+        { "label": "Loafers", "link": { "type": "collection", "value": "loafers" }, "gender_filter": true, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] },
+        { "label": "Slippers", "link": { "type": "category", "value": "men-slippers-sandals" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] },
+        { "label": "Kleding", "link": { "type": "collection", "value": "kleding" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [
+          { "label": "Alle kleding", "link": { "type": "collection", "value": "kleding" }, "gender_filter": false },
+          { "label": "Jassen", "link": { "type": "category", "value": "jassen" }, "gender_filter": false },
+          { "label": "Bodywarmers", "link": { "type": "category", "value": "bodywarmers" }, "gender_filter": false },
+          { "label": "Sets", "link": { "type": "category", "value": "essentials-fog" }, "gender_filter": false }
+        ] },
+        { "label": "Accessoires", "link": { "type": "collection", "value": "accessoires" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] }
+      ],
+      "dames": [
+        { "label": "Nieuw binnen", "link": { "type": "category", "value": "nieuw" }, "gender_filter": true, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] },
+        { "label": "Sneakers", "link": { "type": "category", "value": "women-shoes" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [
+          { "label": "Alle damessneakers", "link": { "type": "category", "value": "women-shoes" }, "gender_filter": false },
+          { "label": "Hermès Bouncing", "link": { "type": "category", "value": "hermes-bouncing" }, "gender_filter": true },
+          { "label": "Chanel", "link": { "type": "category", "value": "chanel" }, "gender_filter": true },
+          { "label": "Dior", "link": { "type": "category", "value": "dior" }, "gender_filter": true },
+          { "label": "Loro Piana", "link": { "type": "category", "value": "loro-piana" }, "gender_filter": true }
+        ] },
+        { "label": "Loafers", "link": { "type": "collection", "value": "loafers" }, "gender_filter": true, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] },
+        { "label": "Slippers", "link": { "type": "category", "value": "women-slippers-sandals" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] },
+        { "label": "Tassen", "link": { "type": "category", "value": "dames-tassen" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] },
+        { "label": "Kleding", "link": { "type": "collection", "value": "kleding" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] },
+        { "label": "Accessoires", "link": { "type": "collection", "value": "accessoires" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] }
+      ],
+      "common": [
+        { "label": "Merken", "link": { "type": "brands", "value": "" }, "gender_filter": false, "highlight": false, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] },
+        { "label": "Sale", "link": { "type": "category", "value": "sale" }, "gender_filter": true, "highlight": true, "image": { "id": 0, "url": "", "width": 0, "height": 0, "alt": "", "focal_x": 50, "focal_y": 50 }, "children": [] }
+      ]
+    },
+    "brands": {
+      "featured": ["loro-piana", "hermes", "nike", "dior", "chanel", "louis-vuitton"],
+      "hidden": [],
+      "images": []
+    }
+  },
+  "collections": [
+    { "slug": "sneakers", "title": "Sneakers", "subtitle": "Van iconische klassiekers tot de nieuwste releases.", "categories": ["men-shoes", "women-shoes"], "brands": [], "enabled": true },
+    { "slug": "loafers", "title": "Loafers", "subtitle": "Tijdloos, verfijnd en makkelijk te combineren.", "categories": ["loafers", "summer-walk", "open-walk"], "brands": [], "enabled": true },
+    { "slug": "slippers", "title": "Slippers", "subtitle": "Slippers en sandalen voor elke dag.", "categories": ["men-slippers-sandals", "women-slippers-sandals", "slippers-sandalen-2"], "brands": [], "enabled": true },
+    { "slug": "kleding", "title": "Kleding", "subtitle": "Jassen, bodywarmers en sets.", "categories": ["jassen", "bodywarmers", "essentials-fog"], "brands": [], "enabled": true },
+    { "slug": "tassen", "title": "Tassen", "subtitle": "Tassen die een outfit afmaken.", "categories": ["tassen", "dames-tassen"], "brands": [], "enabled": true },
+    { "slug": "accessoires", "title": "Accessoires", "subtitle": "Petten, mutsen en de details die het verschil maken.", "categories": ["accessoires", "mutsen"], "brands": [], "enabled": true }
+  ],
+  "size_sets": [
+    { "id": "heren-schoenen", "label": "Herenschoenen", "kind": "shoe", "sizes": ["39", "40", "41", "42", "43", "44", "45", "46"] },
+    { "id": "dames-schoenen", "label": "Damesschoenen", "kind": "shoe", "sizes": ["35", "36", "37", "38", "39", "40", "41"] },
+    { "id": "unisex-schoenen", "label": "Unisexschoenen", "kind": "shoe", "sizes": ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46"] },
+    { "id": "kinderschoenen", "label": "Kinderschoenen", "kind": "shoe", "sizes": ["25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35"] },
+    { "id": "kleding", "label": "Kleding", "kind": "clothing", "sizes": ["XS", "S", "M", "L", "XL", "XXL"] },
+    { "id": "accessoires", "label": "Accessoires", "kind": "onesize", "sizes": ["One size"] }
+  ]
+}
