@@ -107,22 +107,32 @@ function ReviewTile({ review: r }: { review: DisplayReview }) {
   }
 
   return (
-    <figure className="flex aspect-[4/5] flex-col rounded-[16px] border border-[var(--color-border-custom)] bg-white p-5">
-      <div className="flex items-start justify-between gap-3">
+    <figure className="flex aspect-[4/5] flex-col rounded-[16px] border border-[var(--color-border-custom)] bg-white p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-3">
+        {r.rating ? <Stars rating={r.rating} size={14} showCount={false} /> : <span />}
         <Subject r={r} light={false} />
-        <span aria-hidden className="-mt-1 font-serif text-[34px] leading-none text-[var(--color-accent)]/25">
-          &rdquo;
-        </span>
       </div>
-      {r.rating && (
-        <p className="mt-4">
-          <Stars rating={r.rating} size={15} showCount={false} />
-        </p>
-      )}
-      <blockquote className="mt-3 flex-1 overflow-hidden text-[13.5px] leading-relaxed text-[#2a2a2a]">
+      {r.title && <p className="mt-3.5 text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[#0a0a0a] sm:mt-4 sm:text-[15px]">{r.title}</p>}
+      <blockquote className={`${r.title ? "mt-1.5 sm:mt-2" : "mt-4"} min-h-0 flex-1 overflow-hidden text-[12.5px] leading-[1.55] text-[#3a3733] sm:text-[13.5px] sm:leading-relaxed`}>
         <p className="clamp-6">{r.text}</p>
       </blockquote>
-      <Byline r={r} light={false} />
+      {r.name ? (
+        <figcaption className="mt-3 flex items-center gap-2.5 border-t border-[var(--color-border-custom)] pt-3 sm:mt-4 sm:pt-3.5">
+          <span aria-hidden="true" className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-[#0a0a0a] text-[12px] font-bold text-white sm:h-9 sm:w-9 sm:text-[12.5px]">
+            {r.name.charAt(0)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[14px] font-semibold text-[#0a0a0a]">{r.name}</span>
+            {(r.verified || r.date) && (
+              <span className={`block text-[11px] ${r.verified ? "text-[var(--color-success)]" : "text-[var(--color-muted)]"}`}>
+                {r.verified ? "Geverifieerde aankoop" : r.date}
+              </span>
+            )}
+          </span>
+        </figcaption>
+      ) : (
+        <Byline r={r} light={false} />
+      )}
     </figure>
   );
 }

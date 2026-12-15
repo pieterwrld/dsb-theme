@@ -1397,48 +1397,215 @@
    ============================================================ */
 
 .hero-campaign {
-  --hero-from: #54182c;
-  --hero-to: #a54b65;
-  --hero-glint: #d49aaa;
-  /* The photograph band on a phone: tall enough for a figure, short
-     enough that the brand tiles start on the first screen. */
-  --hero-band: clamp(25rem, 64svh, 36rem);
+  --hero-from: #a11c3a;
+  --hero-to: #bf2541;
+  --hero-glint: #da3b50;
+  /* the colour the photograph's foot fades into */
+  --hero-ground: #0b0908;
+  --veil-rgb: 11 9 8;
+  --hero-ink: #ffffff;
+  --hero-ink-soft: rgba(255, 255, 255, 0.8);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--hero-ground);
+  color: var(--hero-ink);
+}
+.hero-campaign[data-tone="dark"] {
+  --hero-ground: #ebe6de;
+  --veil-rgb: 239 233 225;
+  --hero-ink: #0a0a0a;
+  --hero-ink-soft: #3d3a36;
 }
 
-.hero-photo {
-  object-position: var(--pos-m, 50% 0%);
-  animation: heroSettle 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+/* ---- Photograph --------------------------------------------------------- */
+.hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
 }
-@media (min-width: 1024px) {
-  .hero-photo {
-    object-position: var(--pos-d, 50% 50%);
-  }
+/* Phone: the frame takes the photograph's own proportions, so the whole
+   picture shows and nothing in it is cropped away. */
+.hero-frame {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(100vw * var(--m-ratio, 1.7778));
+}
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--pos-m, 50% 20%);
+  animation: heroSettle 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes heroSettle {
   from {
-    transform: scale(1.07);
+    transform: scale(1.06);
   }
   to {
     transform: scale(1);
   }
 }
+/* The veil: clear over the subject, deepening under the copy, and the
+   ground colour itself at the photograph's foot. The owner's overlay
+   setting (0–80%) deepens it. */
+.hero-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--veil-rgb) / 0.18) 0%,
+    rgb(var(--veil-rgb) / 0) 12%,
+    rgb(var(--veil-rgb) / 0) 31%,
+    rgb(var(--veil-rgb) / calc(0.32 + var(--veil) * 0.6)) 43%,
+    rgb(var(--veil-rgb) / calc(0.42 + var(--veil) * 0.6)) 64%,
+    rgb(var(--veil-rgb) / 0.9) 88%,
+    rgb(var(--veil-rgb) / 1) 100%
+  );
+}
 
-/* Line two: wine with a single soft glint that crosses it, rests, and
-   crosses again. Slow enough to notice once and then ignore — a finish on
-   the type, not a light show. On a phone the line sits on the photograph's
-   dark foot, so it runs in the light rose of the same family; on a desktop
-   it sits on the photograph itself and takes the tone the owner set. */
+@media (min-width: 768px) {
+  .hero-frame {
+    inset: 0;
+    height: auto;
+  }
+  .hero-veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgb(var(--veil-rgb) / 0) 0%,
+        rgb(var(--veil-rgb) / 0) 40%,
+        rgb(var(--veil-rgb) / calc(0.22 + var(--veil) * 0.62)) 62%,
+        rgb(var(--veil-rgb) / calc(0.46 + var(--veil) * 0.6)) 100%
+      ),
+      linear-gradient(90deg, rgb(var(--veil-rgb) / calc(var(--veil) * 0.55)) 0%, rgb(var(--veil-rgb) / 0) 52%);
+  }
+}
+
+/* The landscape photograph from 1024px, and on a tablet held sideways; a
+   tablet held upright keeps the portrait one, which fits its shape. */
+@media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) {
+  .hero-photo {
+    object-position: var(--pos-d, 50% 30%);
+  }
+}
+
+/* ---- Layout ------------------------------------------------------------- */
+.hero-inner {
+  position: relative;
+  padding-top: 2.5rem;
+  padding-bottom: 1.75rem;
+}
+/* Phone: the copy starts under the photograph's subject. */
+.hero-campaign[data-photo] .hero-inner {
+  padding-top: calc(100vw * var(--m-ratio, 1.7778) * 0.42);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "copy"
+    "shop"
+    "actions"
+    "usps";
+}
+.hero-copy {
+  grid-area: copy;
+  container-type: inline-size;
+}
+.hero-shop {
+  grid-area: shop;
+  margin-top: 1.25rem;
+}
+.hero-actions {
+  grid-area: actions;
+  margin-top: 1rem;
+}
+.hero-usps {
+  grid-area: usps;
+  margin-top: 1rem;
+}
+
+@media (min-width: 768px) {
+  /* the header above the hero is 134px tall here, 178px from 1024px */
+  .hero-campaign[data-photo] .hero-inner,
+  .hero-inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: clamp(30rem, calc(100svh - 134px), 54rem);
+    padding-top: 3rem;
+    padding-bottom: clamp(2rem, 4.5vh, 3.25rem);
+  }
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr) clamp(18.5rem, 27vw, 24rem);
+    grid-template-rows: 1fr auto auto;
+    grid-template-areas:
+      "copy    shop"
+      "actions shop"
+      "usps    shop";
+    column-gap: clamp(2rem, 4.5vw, 5rem);
+    align-items: end;
+  }
+  .hero-shop {
+    margin-top: 0;
+  }
+  .hero-actions {
+    margin-top: 1.6rem;
+  }
+  .hero-usps {
+    margin-top: 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* never so short that the copy band reaches up into the photograph's
+     subject; on a short laptop the hero runs a little past the fold */
+  .hero-campaign[data-photo] .hero-inner,
+  .hero-inner {
+    min-height: clamp(40rem, calc(100svh - 178px), 54rem);
+  }
+}
+
+/* ---- Type --------------------------------------------------------------- */
+/* Each sentence on one line: the size follows the copy column (cqi) and the
+   longer sentence's length (--hl-em, set by the component). */
+.hero-title {
+  font-size: min(calc(100cqi / var(--hl-em, 13.5)), 3.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  color: var(--hero-ink);
+}
+.hero-sub {
+  margin-top: 0.75rem;
+  max-width: 31rem;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--hero-ink-soft);
+}
+@media (min-width: 768px) {
+  .hero-sub {
+    margin-top: 1rem;
+    max-width: 40rem;
+    font-size: 15.5px;
+  }
+}
+
+/* Line two: bordeaux with a single glint that crosses it, rests, and crosses
+   again — a finish on the type, not a light show. Every stop is light
+   enough to read on the dark veil, none so light it turns pink. */
 .hero-shimmer {
-  --hs-from: #e8bcc8;
-  --hs-to: #f6dfe5;
-  --hs-glint: #ffffff;
   background-image: linear-gradient(
     100deg,
-    var(--hs-from) 0%,
-    var(--hs-to) 38%,
-    var(--hs-glint) 50%,
-    var(--hs-to) 62%,
-    var(--hs-from) 100%
+    var(--hero-from) 0%,
+    var(--hero-to) 38%,
+    var(--hero-glint) 50%,
+    var(--hero-to) 62%,
+    var(--hero-from) 100%
   );
   background-size: 260% 100%;
   background-position: 100% 0;
@@ -1447,12 +1614,8 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
-@media (min-width: 1024px) {
-  .hero-campaign[data-tone="dark"] .hero-shimmer {
-    --hs-from: var(--hero-from);
-    --hs-to: var(--hero-to);
-    --hs-glint: var(--hero-glint);
-  }
+.hero-campaign[data-tone="light"] .hero-shimmer {
+  filter: drop-shadow(0 1px 10px rgba(0, 0, 0, 0.45));
 }
 .hero-shimmer--on {
   animation: heroShimmer 9s cubic-bezier(0.45, 0, 0.25, 1) 1.4s infinite;
@@ -1467,28 +1630,103 @@
   }
 }
 
+/* ---- Buttons ------------------------------------------------------------ */
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.hero-actions__primary {
+  flex: 1 1 auto;
+  justify-content: space-between;
+}
+@media (min-width: 640px) {
+  .hero-actions__primary {
+    flex: 0 0 auto;
+  }
+}
+.hero-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.hero-ghost:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+.hero-campaign[data-tone="dark"] .hero-ghost {
+  border-color: rgba(10, 10, 10, 0.28);
+  background: rgba(255, 255, 255, 0.4);
+  color: #0a0a0a;
+}
+.hero-campaign[data-tone="dark"] .hero-ghost:hover {
+  border-color: #0a0a0a;
+}
+
+/* ---- Promises ----------------------------------------------------------- */
+.hero-usps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--hero-ink-soft);
+}
+.hero-usps li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 /* ---- Liquid glass tiles --------------------------------------------------
-   A thin bezel of frosted glass around a photograph, with a lit top edge and
-   a faint inner highlight. Blur stays small: on a phone six heavy blurs over
-   a moving photograph cost frames. Without backdrop-filter the glass turns
-   into a near-opaque frost, so the label never loses its contrast. */
+   A thin bezel of glass around a small photograph, with a lit top edge and a
+   faint inner highlight. On the dark photograph the glass is smoked and the
+   label white; on a light one it is frosted and the label black. Blur stays
+   small: six heavy blurs over a photograph cost frames on a phone. Without
+   backdrop-filter the glass turns near-opaque, so the label keeps its
+   contrast. */
+.hero-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+@media (min-width: 768px) {
+  .hero-tiles {
+    gap: 0.55rem;
+  }
+}
 .glass-tile {
   position: relative;
   display: block;
-  border-radius: 18px;
-  padding: 5px;
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.24) 55%, rgba(255, 255, 255, 0.4));
-  -webkit-backdrop-filter: blur(12px) saturate(1.5);
-  backdrop-filter: blur(12px) saturate(1.5);
+  container-type: inline-size;
+  border-radius: 15px;
+  padding: 4px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.1));
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
-    0 14px 34px -18px rgba(28, 18, 12, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.13),
+    0 16px 30px -18px rgba(0, 0, 0, 0.75);
+  color: #fff;
   transition:
     transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.3s ease;
   -webkit-tap-highlight-color: transparent;
+}
+.hero-campaign[data-tone="dark"] .glass-tile {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.24) 55%, rgba(255, 255, 255, 0.4));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 14px 34px -18px rgba(28, 18, 12, 0.45);
+  color: #0a0a0a;
 }
 .glass-tile::after {
   /* the reflection: a soft diagonal sheen across the upper third */
@@ -1497,45 +1735,63 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 38%);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 36%);
   mix-blend-mode: soft-light;
 }
 .glass-tile__media {
   position: relative;
+  display: block;
   overflow: hidden;
-  border-radius: 13px;
-  aspect-ratio: 1 / 1;
+  border-radius: 11px;
+  aspect-ratio: 4 / 3;
+  background: #2a2420;
+}
+.hero-campaign[data-tone="dark"] .glass-tile__media {
   background: #ece8e1;
 }
 .glass-tile__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .glass-tile__label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.35rem;
-  padding: 0.5rem 0.35rem 0.3rem 0.45rem;
-  font-size: 11.5px;
+  gap: 0.3rem;
+  padding: 0.42rem 0.25rem 0.26rem 0.38rem;
+  font-size: 11px;
   font-weight: 650;
   line-height: 1.1;
   letter-spacing: -0.005em;
-  color: #0a0a0a;
 }
 .glass-tile__arrow {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0a0a0a;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-campaign[data-tone="dark"] .glass-tile__arrow {
   background: rgba(10, 10, 10, 0.88);
   color: #fff;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (hover: hover) {
   .glass-tile:hover {
     transform: translateY(-3px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+      0 22px 40px -20px rgba(0, 0, 0, 0.85);
+  }
+  .hero-campaign[data-tone="dark"] .glass-tile:hover {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.9),
       inset 0 0 0 1px rgba(255, 255, 255, 0.6),
@@ -1553,31 +1809,35 @@
   transition-duration: 0.12s;
 }
 .glass-tile:focus-visible {
-  outline: 2px solid #0a0a0a;
+  outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .glass-tile {
+    background: rgba(30, 26, 24, 0.94);
+  }
+  .hero-campaign[data-tone="dark"] .glass-tile {
     background: rgba(250, 248, 245, 0.94);
   }
 }
-@media (max-width: 379px) {
+/* The label sizes to the tile, not the screen: a narrow tile drops the
+   arrow before it would cut the name short, a wide one sets it larger. */
+@container (max-width: 104px) {
   .glass-tile__arrow {
     display: none;
   }
 }
-@media (min-width: 640px) {
+@container (max-width: 96px) {
   .glass-tile__label {
-    font-size: 12.5px;
-    padding: 0.6rem 0.45rem 0.4rem 0.55rem;
+    font-size: 10.5px;
+    letter-spacing: -0.015em;
   }
 }
-
-/* USP row under the buttons: small caps, small icons, one line where it fits. */
-.hero-usps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem 1.25rem;
+@container (min-width: 116px) {
+  .glass-tile__label {
+    font-size: 12px;
+    padding: 0.5rem 0.3rem 0.32rem 0.45rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

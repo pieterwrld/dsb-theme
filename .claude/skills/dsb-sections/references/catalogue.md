@@ -31,18 +31,29 @@ looking like one site.
 
 ## Homepage
 
-In order: `AnnouncementBar` → `Header` → `Hero` → `BrandStrip` →
-`ProductRail` (bestsellers, `filterByBrand`) → `AccentBand` → `CollectionGrid`
-→ `PhotoReviews` → `ProductRail` (nieuw) → `Comparison` → `Steps` → `Faq` →
-`FinalCta` → `Footer`.
+The order and on/off state come from DSB Store Manager → Homepage
+(`homepage.sections` in `defaults.json`); `src/app/page.tsx` maps each id to a
+component. Default: `hero` → `bestsellers` → `lifestyle` → `brands` → `new` →
+`categories` → `reviews` → `sale` → `faq` → `final_cta` (off by default:
+`spotlight`, `comparison`, `steps`).
 
-- **`Hero`** — the page's only authored motion. Masked headline lines, then
-  eyebrow, then intro, then product cards dealing in. The brand marquee is
-  welded to its bottom edge on a bordeaux ground, deliberately with no heading.
+- **`HeroCampaign`** — everything sits ON the photograph. Phone: the portrait
+  photo at its own proportions, copy from 42% of its height (under the
+  shop's sign), tiles/buttons/promises over the darkened foot. Tablet and
+  desktop: the photo fills the hero, copy left and the 3×2 tiles right in a
+  band along the foot. The landscape photo from 1024px and on a tablet held
+  sideways; the portrait one on a tablet held upright. The headline is sized
+  from its column (`cqi`) so each sentence stays on one line. Line two is a
+  bordeaux shimmer — never pink: keep every gradient stop a saturated wine
+  red. Tiles are shoe brands only, smoked glass on a dark photo, and their
+  label sizes to the tile (container queries), never to the screen.
 - **`CollectionGrid`** — numbered dark tiles, asymmetric on desktop, **2×2 on
   mobile** by request.
-- **`PhotoReviews`** — real product photography as review imagery, stars,
-  names. Leave it alone; it works.
+- **`PhotoReviews`** — "Gedragen door onze klanten". Plugin reviews when there
+  are any; until then the shop's own published reviews (name, headline, text,
+  five stars — verbatim, `src/content/store-reviews.ts`) interleaved with the
+  real customer photos. Words and photos stay separate tiles: a review never
+  borrows a photo it did not come with.
 - **`Comparison`** — "Waarom DripStoreBro en niet de rest?" table. The
   strongest trust block on the page.
 - **`Steps`** — "Zo werkt het", three steps on a connecting line.

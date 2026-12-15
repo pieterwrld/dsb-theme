@@ -132,8 +132,8 @@ final class DSB_SM_Homepage_Page {
 		echo '<div style="height:20px"></div>';
 		echo '<div class="dsb-field"><span class="dsb-field__label">' . esc_html__( 'Tekstkleur', 'dsb-store-manager' ) . '</span><div class="dsb-radio-cards">';
 		foreach ( array(
-			'dark'  => array( __( 'Donkere tekst op een lichte foto', 'dsb-store-manager' ), __( 'Voor lichte foto’s, zoals de huidige stenen gevel.', 'dsb-store-manager' ) ),
-			'light' => array( __( 'Lichte tekst op een donkere foto', 'dsb-store-manager' ), __( 'Voor donkere of avondfoto’s.', 'dsb-store-manager' ) ),
+			'dark'  => array( __( 'Donkere tekst op een lichte foto', 'dsb-store-manager' ), __( 'Voor lichte foto’s, zoals een gevel bij daglicht.', 'dsb-store-manager' ) ),
+			'light' => array( __( 'Lichte tekst op een donkere foto', 'dsb-store-manager' ), __( 'Voor donkere of avondfoto’s, zoals de huidige boetiekfoto.', 'dsb-store-manager' ) ),
 		) as $val => $text ) {
 			printf(
 				'<label><input type="radio" name="dsb[tone]" value="%1$s"%2$s><span><strong>%3$s</strong><span>%4$s</span></span></label>',

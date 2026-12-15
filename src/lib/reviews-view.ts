@@ -1,4 +1,5 @@
 import { CUSTOMER_LOOKS } from "@/content/customer-looks";
+import { STORE_REVIEWS } from "@/content/store-reviews";
 import type { Product } from "./woocommerce";
 
 const REVIEWS_API = "https://dripstorebro.com/wp-json/dsb/v1/reviews";
@@ -13,6 +14,8 @@ export interface DisplayReview {
   /** "store": about the shop. "product": about the product it names. */
   type: "store" | "product";
   name: string | null;
+  /** The customer's own headline, when they wrote one. */
+  title: string | null;
   text: string | null;
   /** 1–5 when the customer gave a score, else null. */
   rating: number | null;
@@ -49,6 +52,7 @@ function fromApi(raw: unknown): DisplayReview | null {
     id: `wp-${Number(r.id) || 0}`,
     type: r.type === "product" ? "product" : "store",
     name: str(r.name),
+    title: str(r.title),
     text: str(r.text),
     rating: Number.isFinite(rating) && rating >= 1 && rating <= 5 ? rating : null,
     verified: r.verified === true,
@@ -91,6 +95,7 @@ function localLooks(): DisplayReview[] {
     id: l.id,
     type: "store" as const,
     name: null,
+    title: null,
     text: null,
     rating: null,
     verified: false,
@@ -100,6 +105,41 @@ function localLooks(): DisplayReview[] {
   }));
 }
 
+/** The shop's own published reviews, with the customer's name and words. */
+function localStoreReviews(): DisplayReview[] {
+  return STORE_REVIEWS.map((r) => ({
+    id: r.id,
+    type: "store" as const,
+    name: r.name,
+    title: r.title,
+    text: r.text,
+    rating: r.rating,
+    verified: false,
+    date: null,
+    photo: null,
+    product: null,
+  }));
+}
+
+/**
+ * The fallback rail, until the plugin publishes reviews: a named review,
+ * then two customer photos, and so on, so names and words are on the first
+ * screen and the photos keep the gallery feel. A review never borrows a
+ * photo: words and pictures stay separate tiles.
+ */
+function localFallback(): DisplayReview[] {
+  const words = localStoreReviews();
+  const looks = localLooks();
+  const out: DisplayReview[] = [];
+  let w = 0;
+  let l = 0;
+  while (w < words.length || l < looks.length) {
+    if (w < words.length) out.push(words[w++]);
+    for (let k = 0; k < 2 && l < looks.length; k++) out.push(looks[l++]);
+  }
+  return out;
+}
+
 /**
  * The homepage section: everything published, product reviews and store
  * reviews alike, each still labelled for what it is about. Until the plugin
@@ -107,7 +147,7 @@ function localLooks(): DisplayReview[] {
  */
 export async function getHomeReviews(): Promise<DisplayReview[]> {
   const live = await fetchReviews({ type: "all", limit: "24" });
-  return live && live.length > 0 ? live : localLooks();
+  return live && live.length > 0 ? live : localFallback();
 }
 
 /**
@@ -120,10 +160,10 @@ export async function getProductReviews(product: Product): Promise<DisplayReview
     fetchReviews({ type: "product", product: String(product.id), limit: "12" }),
     fetchReviews({ type: "store", limit: "12" }),
   ]);
-  if (own === null && store === null) return localLooks();
+  if (own === null && store === null) return localFallback();
   const list = [
     ...(own ?? []).filter((r) => r.product?.slug === product.slug || r.type === "product"),
     ...(store ?? []),
   ];
-  return list.length > 0 ? list : localLooks();
+  return list.length > 0 ? list : localFallback();
 }

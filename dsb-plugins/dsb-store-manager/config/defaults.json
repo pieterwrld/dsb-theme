@@ -82,16 +82,16 @@
     ]
   },
   "hero": {
-    "image_desktop": { "id": 0, "url": "/media/hero/hero-desktop.webp", "width": 2400, "height": 1350, "alt": "Model in een bruine winterjas tegen een natuurstenen gevel", "focal_x": 50, "focal_y": 50 },
-    "image_mobile": { "id": 0, "url": "/media/hero/hero-mobile.webp", "width": 1080, "height": 1620, "alt": "Model in een bruine winterjas tegen een natuurstenen gevel", "focal_x": 50, "focal_y": 0 },
-    "tone": "dark",
+    "image_desktop": { "id": 0, "url": "/media/hero/hero-boutique-desktop.webp", "width": 1672, "height": 941, "alt": "Vier sneakers op een marmeren toonbank onder het verlichte DripStoreBro-bord", "focal_x": 56, "focal_y": 25, "srcset": "/media/hero/hero-boutique-desktop-1200.webp 1200w, /media/hero/hero-boutique-desktop.webp 1672w" },
+    "image_mobile": { "id": 0, "url": "/media/hero/hero-boutique-mobile.webp", "width": 941, "height": 1672, "alt": "Vier sneakers op een marmeren toonbank onder het verlichte DripStoreBro-bord", "focal_x": 50, "focal_y": 10, "srcset": "/media/hero/hero-boutique-mobile-640.webp 640w, /media/hero/hero-boutique-mobile.webp 941w" },
+    "tone": "light",
     "overlay": 40,
     "headline_1": "Jouw favoriete merken.",
     "headline_2": "Jouw volgende look.",
     "subheadline": "De meest gewilde sneakers, kleding en accessoires. Alles voor jouw volgende outfit.",
-    "highlight_from": "#54182C",
-    "highlight_to": "#A54B65",
-    "highlight_glint": "#D49AAA",
+    "highlight_from": "#A11C3A",
+    "highlight_to": "#BF2541",
+    "highlight_glint": "#DA3B50",
     "shimmer": true,
     "cta_primary": { "label": "Shop de collectie", "link": { "type": "category", "value": "alle-producten" } },
     "cta_secondary": { "label": "Bestsellers", "link": { "type": "category", "value": "bestsellers" } },
@@ -102,11 +102,11 @@
     ],
     "cards": [
       { "enabled": true, "label": "Nike", "title": "Shop Nike", "link": { "type": "brand", "value": "nike" }, "image": { "id": 0, "url": "/media/hero/cards/nike.webp", "width": 480, "height": 600, "alt": "Nike Air Jordan 1 Low Travis Scott", "focal_x": 50, "focal_y": 50 } },
-      { "enabled": true, "label": "Loro Piana", "title": "Shop Loro Piana", "link": { "type": "brand", "value": "loro-piana" }, "image": { "id": 0, "url": "/media/hero/cards/loro-piana.webp", "width": 480, "height": 600, "alt": "Loro Piana Weekend Walk in grijs", "focal_x": 50, "focal_y": 50 } },
-      { "enabled": true, "label": "Essentials", "title": "Shop Essentials", "link": { "type": "brand", "value": "fog" }, "image": { "id": 0, "url": "/media/hero/cards/essentials.webp", "width": 480, "height": 600, "alt": "Fear of God Essentials hoodie", "focal_x": 50, "focal_y": 50 } },
-      { "enabled": true, "label": "Hermès", "title": "Shop Hermès", "link": { "type": "brand", "value": "hermes" }, "image": { "id": 0, "url": "/media/hero/cards/hermes.webp", "width": 480, "height": 600, "alt": "Hermès Bouncing sneakers", "focal_x": 50, "focal_y": 50 } },
+      { "enabled": true, "label": "Louis Vuitton", "title": "Shop Louis Vuitton", "link": { "type": "brand", "value": "louis-vuitton" }, "image": { "id": 0, "url": "/media/hero/cards/louis-vuitton-sneaker.webp", "width": 640, "height": 480, "alt": "Louis Vuitton Tactic Runner in zwart-wit", "focal_x": 50, "focal_y": 50 } },
       { "enabled": true, "label": "Dior", "title": "Shop Dior", "link": { "type": "brand", "value": "dior" }, "image": { "id": 0, "url": "/media/hero/cards/dior.webp", "width": 480, "height": 600, "alt": "Dior B27 sneakers", "focal_x": 50, "focal_y": 50 } },
-      { "enabled": true, "label": "Louis Vuitton", "title": "Shop Louis Vuitton", "link": { "type": "brand", "value": "louis-vuitton" }, "image": { "id": 0, "url": "/media/hero/cards/louis-vuitton.webp", "width": 480, "height": 600, "alt": "Louis Vuitton tas met monogram", "focal_x": 50, "focal_y": 50 } }
+      { "enabled": true, "label": "Prada", "title": "Shop Prada", "link": { "type": "brand", "value": "prada" }, "image": { "id": 0, "url": "/media/hero/cards/prada.webp", "width": 640, "height": 480, "alt": "Prada America's Cup in midnight blue", "focal_x": 50, "focal_y": 50 } },
+      { "enabled": true, "label": "Hermès", "title": "Shop Hermès", "link": { "type": "brand", "value": "hermes" }, "image": { "id": 0, "url": "/media/hero/cards/hermes.webp", "width": 480, "height": 600, "alt": "Hermès Bouncing sneakers", "focal_x": 50, "focal_y": 50 } },
+      { "enabled": true, "label": "Loro Piana", "title": "Shop Loro Piana", "link": { "type": "brand", "value": "loro-piana" }, "image": { "id": 0, "url": "/media/hero/cards/loro-piana.webp", "width": 480, "height": 600, "alt": "Loro Piana Weekend Walk in grijs", "focal_x": 50, "focal_y": 50 } }
     ]
   },
   "lifestyle": {
