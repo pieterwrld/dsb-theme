@@ -417,6 +417,19 @@ final class DSB_SM_Deploy {
 		add_action( 'init', static fn() => do_action( 'litespeed_control_set_nocache', 'dsb preview' ), 1 );
 		add_action( 'send_headers', 'nocache_headers' );
 		add_action( 'send_headers', static fn() => header( 'X-Robots-Tag: noindex' ) );
+		// A fatal error in the preview shows its message to the key holder
+		// (only), so it can be fixed before the theme goes live.
+		add_filter(
+			'wp_php_error_message',
+			static function ( $message, $error ) {
+				if ( is_array( $error ) && isset( $error['message'] ) ) {
+					$message .= '<pre id="dsb-preview-error">' . esc_html( sprintf( '%s (%s:%d)', $error['message'], $error['file'] ?? '', $error['line'] ?? 0 ) ) . '</pre>';
+				}
+				return $message;
+			},
+			10,
+			2
+		);
 	}
 
 	/* ------------------------------------------------------------------ */

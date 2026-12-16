@@ -87,6 +87,28 @@ const DSB_FOREIGN_WC_HANDLES = array(
 	'wc-flexslider',
 );
 
+/**
+ * Whether a script or style points into this theme at a file the theme does
+ * not have. The previous theme's add-ons load files of that theme by the
+ * active theme's address (assets/css/plugins/drift-basic.css …): with this
+ * theme active, every one of them would be a 404.
+ */
+function dsb_compat_missing_theme_file( string $src ): bool {
+	static $base = null;
+	if ( null === $base ) {
+		$url  = untrailingslashit( get_template_directory_uri() );
+		$base = array( $url, (string) wp_parse_url( $url, PHP_URL_PATH ) );
+	}
+	$plain = (string) strtok( $src, '?#' );
+	foreach ( $base as $prefix ) {
+		if ( '' !== $prefix && 0 === strpos( $plain, $prefix . '/' ) ) {
+			$rel = rawurldecode( substr( $plain, strlen( $prefix ) ) );
+			return false === strpos( $rel, '..' ) && ! is_file( DSB_THEME_DIR . $rel );
+		}
+	}
+	return false;
+}
+
 /** Dequeues every queued script and style a foreign UI plugin registered. */
 function dsb_compat_dequeue_foreign(): void {
 	$own = dsb_is_own_template();
@@ -103,7 +125,7 @@ function dsb_compat_dequeue_foreign(): void {
 			// The chat plugin's button duplicates the theme's: gone on every page.
 			$chat = 0 === strpos( $handle, 'qlwapp' ) || false !== strpos( $src, '/plugins/wp-whatsapp-chat/' );
 			$builder = '' !== $regex && ( preg_match( $regex, $src ) || 0 === strpos( $handle, 'elementor-gf-' ) );
-			if ( $chat || $builder || ( $own && in_array( $handle, DSB_FOREIGN_WC_HANDLES, true ) ) ) {
+			if ( $chat || $builder || dsb_compat_missing_theme_file( $src ) || ( $own && in_array( $handle, DSB_FOREIGN_WC_HANDLES, true ) ) ) {
 				$deps->dequeue( $handle );
 			}
 		}
@@ -133,6 +155,52 @@ add_action(
 	11
 );
 
+/**
+ * The theme's own template for the current request, as the template
+ * hierarchy finds it in this theme; '' where the theme has none of its own.
+ */
+function dsb_compat_own_template(): string {
+	$view = dsb_routed_view();
+	if ( '' !== $view ) {
+		$file = 'views/route-' . $view . '.php';
+	} elseif ( is_front_page() ) {
+		$file = 'front-page.php';
+	} elseif ( is_404() ) {
+		$file = '404.php';
+	} elseif ( function_exists( 'is_product' ) && is_product() ) {
+		$file = 'single-product.php';
+	} elseif ( is_tax( 'product_brand' ) ) {
+		$file = 'taxonomy-product_brand.php';
+	} elseif ( is_tax( 'product_cat' ) ) {
+		$file = 'taxonomy-product_cat.php';
+	} elseif ( function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) ) {
+		$file = 'archive-product.php';
+	} elseif ( is_page() && function_exists( 'dsb_page_kind' ) && in_array( dsb_page_kind(), array( 'wc', 'text' ), true ) ) {
+		$file = 'page.php';
+	} else {
+		return '';
+	}
+	return (string) locate_template( $file );
+}
+
+// The page builder and the previous theme's add-ons swap in templates of
+// their own: the add-ons' product builder renders the old product layout
+// from the builder, and that layout fails without the old theme. Where the
+// theme renders the page itself, its own template is put back. Templates
+// from any other plugin are left alone.
+add_filter(
+	'template_include',
+	static function ( $template ) {
+		$path = wp_normalize_path( (string) $template );
+		if ( ! preg_match( '#/plugins/(' . implode( '|', array_map( 'preg_quote', DSB_BUILDER_PLUGINS ) ) . ')/#', $path ) ) {
+			return $template;
+		}
+		$own = dsb_compat_own_template();
+		return '' !== $own ? $own : $template;
+	},
+	PHP_INT_MAX - 20
+);
+
 // The page builder's global styles hang off body classes (elementor-kit-N):
 // on the theme's own templates they would restyle its headings and buttons.
 add_filter(
@@ -144,7 +212,7 @@ add_filter(
 		return array_values(
 			array_filter(
 				$classes,
-				static fn( $c ) => ! preg_match( '/^(elementor-|ehf-|qodef-|qi-addons-|gutenkit)/', (string) $c )
+				static fn( $c ) => ! preg_match( '/^(elementor-|ehf-|qodef-|qi-addons-|gutenkit|ecomus-|single-product-elementor$)/', (string) $c )
 			)
 		);
 	},
