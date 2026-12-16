@@ -309,6 +309,70 @@ final class DSB_SM_Deploy {
 		return self::respond( self::status() );
 	}
 
+	/**
+	 * What the storefront has to work with at checkout: the active plugins
+	 * (name and version), every payment gateway WooCommerce knows with whether
+	 * it is switched on, and how the cart and checkout pages are built. Names
+	 * and switches only — never a gateway's settings, which hold its keys.
+	 */
+	private static function shop_facts(): array {
+		$plugins = array();
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$all = get_plugins();
+		foreach ( (array) get_option( 'active_plugins', array() ) as $file ) {
+			$plugins[] = array(
+				'file'    => (string) $file,
+				'name'    => (string) ( $all[ $file ]['Name'] ?? $file ),
+				'version' => (string) ( $all[ $file ]['Version'] ?? '' ),
+			);
+		}
+		$gateways = array();
+		if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
+			foreach ( WC()->payment_gateways()->payment_gateways() as $id => $g ) {
+				$file = '';
+				try {
+					$file = (string) ( new ReflectionClass( $g ) )->getFileName();
+				} catch ( Throwable $e ) {
+					$file = '';
+				}
+				$gateways[] = array(
+					'id'           => (string) $id,
+					'title'        => wp_strip_all_tags( (string) $g->get_title() ),
+					'method_title' => wp_strip_all_tags( (string) $g->get_method_title() ),
+					'enabled'      => 'yes' === $g->enabled,
+					'available'    => 'yes' === $g->enabled && $g->is_available(),
+					'source'       => '' !== $file ? str_replace( wp_normalize_path( WP_CONTENT_DIR ), 'wp-content', wp_normalize_path( $file ) ) : '',
+				);
+			}
+		}
+		$pages = array();
+		foreach ( array( 'cart', 'checkout', 'myaccount' ) as $which ) {
+			$id   = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( $which ) : 0;
+			$post = $id > 0 ? get_post( $id ) : null;
+			$body = $post ? (string) $post->post_content : '';
+
+			$pages[ $which ] = array(
+				'id'        => $id,
+				'path'      => $post ? (string) wp_parse_url( (string) get_permalink( $post ), PHP_URL_PATH ) : '',
+				'shortcode' => false !== strpos( $body, '[woocommerce_' . $which ) || ( 'myaccount' === $which && false !== strpos( $body, '[woocommerce_my_account' ) ),
+				'block'     => false !== strpos( $body, '<!-- wp:woocommerce/' ),
+				'elementor' => $post && 'builder' === get_post_meta( $id, '_elementor_edit_mode', true ),
+			);
+		}
+		return array(
+			'plugins'  => $plugins,
+			'gateways' => $gateways,
+			'pages'    => $pages,
+			'currency' => function_exists( 'get_woocommerce_currency' ) ? array(
+				'code'     => get_woocommerce_currency(),
+				'decimal'  => wc_get_price_decimal_separator(),
+				'thousand' => wc_get_price_thousand_separator(),
+			) : null,
+		);
+	}
+
 	public static function status(): array {
 		$state = self::state();
 		$out   = array(
@@ -325,6 +389,7 @@ final class DSB_SM_Deploy {
 				'old_theme_plugins'    => function_exists( 'dsb_sm_old_theme_plugins' ) ? dsb_sm_old_theme_plugins() : array(),
 				'paused_plugins'       => get_option( 'dsb_sm_paused_plugins', null ),
 			),
+			'shop'         => self::shop_facts(),
 			'zip'          => class_exists( 'ZipArchive' ),
 			'file_mods'    => self::file_mods_allowed(),
 			'targets'      => array(),
