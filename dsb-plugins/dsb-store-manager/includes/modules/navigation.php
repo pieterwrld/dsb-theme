@@ -103,12 +103,31 @@ final class DSB_SM_Navigation_Page {
 
 	/** One sub item. Names use the real keys, or __p__ / __c__ in the template. */
 	private static function child_item( string $prefix, int $order, array $child, string $menu ): void {
-		DSB_SM_UI::sortable_item_open( $prefix, $order, (string) ( $child['label'] ?? '' ), array( 'removable' => true ) );
+		DSB_SM_UI::sortable_item_open(
+			$prefix,
+			$order,
+			(string) ( $child['label'] ?? '' ),
+			array(
+				'thumb'     => dsb_sm_image_preview_src( (array) ( $child['image'] ?? array() ), 'thumbnail' ),
+				'removable' => true,
+			)
+		);
 		DSB_SM_UI::grid_open( 2 );
 		dsb_sm_title_field( $prefix . '[label]', (string) ( $child['label'] ?? '' ), __( 'Naam', 'dsb-store-manager' ), '', 40 );
 		DSB_SM_UI::link( $prefix . '[link]', (array) ( $child['link'] ?? array() ), __( 'Gaat naar', 'dsb-store-manager' ) );
 		DSB_SM_UI::grid_close();
 		DSB_SM_UI::toggle( $prefix . '[gender_filter]', ! empty( $child['gender_filter'] ), self::gender_label( $menu ) );
+		echo '<div style="height:12px"></div>';
+		DSB_SM_UI::image(
+			$prefix . '[image]',
+			(array) ( $child['image'] ?? array() ),
+			__( 'Thumbnail in het uitklapmenu (optioneel)', 'dsb-store-manager' ),
+			array(
+				'recommended' => __( '240 × 240 px, vierkant', 'dsb-store-manager' ),
+				'where'       => __( 'Menu → uitklapmenu en de thumbnails in het mobiele menu', 'dsb-store-manager' ),
+				'auto'        => __( 'Automatisch: productfoto uit deze categorie of dit merk', 'dsb-store-manager' ),
+			)
+		);
 		DSB_SM_UI::sortable_item_close();
 	}
 
@@ -218,6 +237,7 @@ final class DSB_SM_Navigation_Page {
 				'label'         => '',
 				'link'          => array( 'type' => 'category' ),
 				'gender_filter' => 'common' !== $menu,
+				'image'         => dsb_sm_empty_image(),
 			),
 			$menu
 		);
@@ -251,6 +271,7 @@ final class DSB_SM_Navigation_Page {
 					'label'         => $child_label,
 					'link'          => dsb_sm_link( $child['link'] ?? array() ),
 					'gender_filter' => dsb_sm_bool( $child['gender_filter'] ?? false ),
+					'image'         => dsb_sm_sanitize_image( $child['image'] ?? array() ),
 				);
 				if ( count( $children ) >= self::MAX_CHILDREN ) {
 					break;

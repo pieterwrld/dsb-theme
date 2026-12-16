@@ -770,7 +770,7 @@ CREATE TABLE {$prefix}dsb_campaign_items (
 			}
 
 			// Pre-orders on this size are blocked while the sale runs.
-			$pre_on = DSB_SM_Preorders::product_enabled( $item ) && ( ! $item->is_type( 'variation' ) || 'yes' === $item->get_meta( DSB_SM_Preorders::META_ENABLED, true, 'edit' ) );
+			$pre_on = DSB_SM_Preorders::product_enabled( $item ) && ( ! $item->is_type( 'variation' ) || ! DSB_SM_Preorders::variation_excluded( $item ) );
 			if ( $pre_on && 'change' === $row['action'] ) {
 				$row['preorder'] = true;
 				$row['notes'][]  = __( 'Pre-order gepauzeerd', 'dsb-store-manager' );

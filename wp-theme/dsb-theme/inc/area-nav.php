@@ -208,11 +208,14 @@ function dsb_nav_build( ?bool &$complete = null ): array {
 				}
 				$ch = dsb_link_href( $c['link'] ?? null, ! empty( $c['gender_filter'] ) ? $id : null );
 				if ( $ch ) {
-					$same       = is_array( $c['link'] ?? null ) && 'category' === ( $c['link']['type'] ?? '' ) && $parent === (string) ( $c['link']['value'] ?? '' );
+					$same = is_array( $c['link'] ?? null ) && 'category' === ( $c['link']['type'] ?? '' ) && $parent === (string) ( $c['link']['value'] ?? '' );
+					// An explicit image on the child (the owner's choice) wins over
+					// the catalogue thumbnail borrowed from the page behind the link.
+					$own_img    = dsb_has_image( $c['image'] ?? null ) ? dsb_asset_url( (string) $c['image']['url'] ) : null;
 					$children[] = array(
 						'label' => (string) ( $c['label'] ?? '' ),
 						'href'  => $ch,
-						'image' => $thumb( $c['link'] ?? null, ! empty( $c['gender_filter'] ) ? $id : null, '' !== $parent && ! $same ? array( array( $parent ) ) : array() ),
+						'image' => $own_img ?? $thumb( $c['link'] ?? null, ! empty( $c['gender_filter'] ) ? $id : null, '' !== $parent && ! $same ? array( array( $parent ) ) : array() ),
 					);
 				}
 			}

@@ -121,7 +121,7 @@ final class DSB_SM_Preorder_Admin {
 						'parent'     => $pid,
 						'size'       => $size,
 						'product_on' => $product_on,
-						'item_on'    => 'yes' === ( $vm['_dsb_preorder_enabled'] ?? '' ),
+						'item_on'    => 'yes' !== ( $vm['_dsb_preorder_excluded'] ?? '' ),
 						'sold_out'   => self::raw_sold_out( $vm, $pm, $global, $notify ),
 					);
 					if ( '' !== $size ) {
@@ -972,8 +972,11 @@ final class DSB_SM_Preorder_Admin {
 	}
 
 	private static function flags( WC_Product $product ): array {
+		$enabled = $product->is_type( 'variation' )
+			? ( DSB_SM_Preorders::variation_excluded( $product ) ? 'no' : 'yes' )
+			: ( 'yes' === $product->get_meta( DSB_SM_Preorders::META_ENABLED, true, 'edit' ) ? 'yes' : 'no' );
 		return array(
-			'enabled' => 'yes' === $product->get_meta( DSB_SM_Preorders::META_ENABLED, true, 'edit' ) ? 'yes' : 'no',
+			'enabled' => $enabled,
 			'min'     => (string) $product->get_meta( DSB_SM_Preorders::META_MIN, true, 'edit' ),
 			'max'     => (string) $product->get_meta( DSB_SM_Preorders::META_MAX, true, 'edit' ),
 		);
@@ -1008,10 +1011,20 @@ final class DSB_SM_Preorder_Admin {
 			$before = self::flags( $item );
 			switch ( $op ) {
 				case 'allow':
-					$item->update_meta_data( DSB_SM_Preorders::META_ENABLED, 'yes' );
+					if ( $item->is_type( 'variation' ) ) {
+						$item->delete_meta_data( DSB_SM_Preorders::META_EXCLUDED );
+						$item->delete_meta_data( DSB_SM_Preorders::META_ENABLED );
+					} else {
+						$item->update_meta_data( DSB_SM_Preorders::META_ENABLED, 'yes' );
+					}
 					break;
 				case 'disable':
-					$item->update_meta_data( DSB_SM_Preorders::META_ENABLED, 'no' );
+					if ( $item->is_type( 'variation' ) ) {
+						$item->update_meta_data( DSB_SM_Preorders::META_EXCLUDED, 'yes' );
+						$item->delete_meta_data( DSB_SM_Preorders::META_ENABLED );
+					} else {
+						$item->update_meta_data( DSB_SM_Preorders::META_ENABLED, 'no' );
+					}
 					break;
 				case 'lead':
 					if ( ! $lead ) {

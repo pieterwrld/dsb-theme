@@ -27,9 +27,10 @@ use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 
 final class DSB_SM_Preorders {
 
-	public const META_ENABLED = '_dsb_preorder_enabled';
-	public const META_MIN     = '_dsb_preorder_min_days';
-	public const META_MAX     = '_dsb_preorder_max_days';
+	public const META_ENABLED  = '_dsb_preorder_enabled';
+	public const META_EXCLUDED = '_dsb_preorder_excluded';
+	public const META_MIN      = '_dsb_preorder_min_days';
+	public const META_MAX      = '_dsb_preorder_max_days';
 	public const META_COST    = '_dsb_cost_price';
 	public const META_FLOOR   = '_dsb_min_price';
 
@@ -233,7 +234,9 @@ final class DSB_SM_Preorders {
 		if ( ! $product_on ) {
 			return 'disabled';
 		}
-		if ( $is_variation && 'yes' !== $product->get_meta( self::META_ENABLED, true, 'edit' ) ) {
+		// With the product switched on, every sold-out size is offered as a
+		// pre-order unless this size is explicitly excluded (opt-out per maat).
+		if ( $is_variation && self::variation_excluded( $product ) ) {
 			return 'disabled';
 		}
 		if ( self::sale_active( $product ) ) {
@@ -295,6 +298,16 @@ final class DSB_SM_Preorders {
 	public static function product_enabled( WC_Product $product ): bool {
 		$id = $product->is_type( 'variation' ) ? $product->get_parent_id() : $product->get_id();
 		return self::parent_data( $id )['enabled'];
+	}
+
+	/**
+	 * A size is pre-orderable by default once its product is switched on; only an
+	 * explicit opt-out excludes it. The pre-opt-out per-size flag is ignored on
+	 * purpose, so enabling a product offers every sold-out size without a second
+	 * click per maat.
+	 */
+	public static function variation_excluded( WC_Product $variation ): bool {
+		return 'yes' === $variation->get_meta( self::META_EXCLUDED, true, 'edit' );
 	}
 
 	/** Product-level flags read from post meta, memoised per request. */
@@ -485,7 +498,7 @@ final class DSB_SM_Preorders {
 
 	/** Our own meta keys change → drop the caches of that product (and its parent). */
 	public static function meta_changed( $meta_id, $object_id, $meta_key ): void {
-		if ( in_array( $meta_key, array( self::META_ENABLED, self::META_MIN, self::META_MAX, '_sale_price', '_price', '_stock', '_stock_status' ), true ) ) {
+		if ( in_array( $meta_key, array( self::META_ENABLED, self::META_EXCLUDED, self::META_MIN, self::META_MAX, '_sale_price', '_price', '_stock', '_stock_status' ), true ) ) {
 			self::flush_product( (int) $object_id );
 		}
 	}
@@ -1209,7 +1222,7 @@ final class DSB_SM_Preorders {
 				'value'       => 'yes' === $product->get_meta( self::META_ENABLED, true, 'edit' ) ? 'yes' : 'no',
 				'label'       => __( 'Pre-orders toestaan voor dit product', 'dsb-store-manager' ),
 				'description' => $product->is_type( 'variable' )
-					? __( 'Standaard uit. Zet daarna per maat "Pre-order toestaan voor deze maat" aan onder Variaties. Alleen uitverkochte maten worden dan als pre-order aangeboden.', 'dsb-store-manager' )
+					? __( 'Eén vinkje voor de hele schoen: zet dit aan en elke uitverkochte maat wordt automatisch als pre-order aangeboden. Wil je één maat niet aanbieden, vink die dan uit onder Variaties.', 'dsb-store-manager' )
 					: __( 'Standaard uit. Is het product uitverkocht, dan kan het als pre-order besteld worden.', 'dsb-store-manager' ),
 			)
 		);
@@ -1237,7 +1250,7 @@ final class DSB_SM_Preorders {
 					: __( 'In werkdagen. Er is nog geen standaard pre-orderlevertijd ingesteld: zonder levertijd (hier, per maat of in Winkelinstellingen) kan niemand een pre-order plaatsen.', 'dsb-store-manager' ),
 			)
 		);
-		echo '<p class="form-field dsb-po-rule"><span>' . esc_html__( 'Een maat is alleen als pre-order te bestellen als hij uitverkocht is, pre-order aan staat voor het product én de maat, er geen sale op die maat actief is en er een levertijd bekend is. Een pre-order verlaagt de voorraad niet.', 'dsb-store-manager' ) . '</span></p>';
+		echo '<p class="form-field dsb-po-rule"><span>' . esc_html__( 'Een uitverkochte maat wordt als pre-order aangeboden zodra pre-order aan staat voor het product, de maat niet los is uitgezet, er geen sale op die maat actief is en er een levertijd bekend is. Een pre-order verlaagt de voorraad niet.', 'dsb-store-manager' ) . '</span></p>';
 
 		$campaign = class_exists( 'DSB_SM_Sales' ) ? DSB_SM_Sales::campaign_for_product( $product->get_id(), array( 'active', 'scheduled' ) ) : null;
 		if ( $campaign && 'yes' === $product->get_meta( self::META_ENABLED, true, 'edit' ) ) {
@@ -1305,18 +1318,26 @@ final class DSB_SM_Preorders {
 
 	/** Writes the flags on a product or variation and logs what changed. */
 	private static function apply_fields( WC_Product $product, string $enabled, string $min, string $max, ?string $cost, ?string $floor ): void {
-		$before = array(
-			'enabled' => 'yes' === $product->get_meta( self::META_ENABLED, true, 'edit' ) ? 'yes' : 'no',
+		$is_variation = $product->is_type( 'variation' );
+		$before       = array(
+			'enabled' => ( $is_variation ? ! self::variation_excluded( $product ) : 'yes' === $product->get_meta( self::META_ENABLED, true, 'edit' ) ) ? 'yes' : 'no',
 			'min'     => (string) $product->get_meta( self::META_MIN, true, 'edit' ),
 			'max'     => (string) $product->get_meta( self::META_MAX, true, 'edit' ),
 		);
-		$after  = array(
+		$after        = array(
 			'enabled' => $enabled,
 			'min'     => $min,
 			'max'     => $max,
 		);
 
-		$product->update_meta_data( self::META_ENABLED, $enabled );
+		if ( $is_variation ) {
+			// A size is included by default; store only the explicit opt-out, and
+			// clear the obsolete per-size enable flag so it never blocks again.
+			'yes' === $enabled ? $product->delete_meta_data( self::META_EXCLUDED ) : $product->update_meta_data( self::META_EXCLUDED, 'yes' );
+			$product->delete_meta_data( self::META_ENABLED );
+		} else {
+			$product->update_meta_data( self::META_ENABLED, $enabled );
+		}
 		foreach ( array( self::META_MIN => $min, self::META_MAX => $max ) as $key => $value ) {
 			'' === $value ? $product->delete_meta_data( $key ) : $product->update_meta_data( $key, $value );
 		}
@@ -1397,10 +1418,12 @@ final class DSB_SM_Preorders {
 			array(
 				'id'            => 'dsb_preorder_enabled' . $loop,
 				'name'          => 'dsb_preorder_enabled[' . $loop . ']',
-				'value'         => 'yes' === $v->get_meta( self::META_ENABLED, true, 'edit' ) ? 'yes' : 'no',
+				// Checked by default: once the product is on, every sold-out size
+				// is offered. Unchecking a size is the per-maat opt-out.
+				'value'         => self::variation_excluded( $v ) ? 'no' : 'yes',
 				'label'         => __( 'Pre-order toestaan voor deze maat', 'dsb-store-manager' ),
 				'wrapper_class' => 'form-row form-row-full dsb-po-variation__check',
-				'description'   => $parent['enabled'] ? $status_text : __( 'Zet eerst "Pre-orders toestaan voor dit product" aan in het tabblad DSB pre-order.', 'dsb-store-manager' ),
+				'description'   => $parent['enabled'] ? $status_text : __( 'Zet eerst "Pre-orders toestaan voor dit product" aan in het tabblad DSB pre-order. Daarna staat elke uitverkochte maat automatisch als pre-order aan.', 'dsb-store-manager' ),
 			)
 		);
 		woocommerce_wp_text_input(
@@ -1499,9 +1522,10 @@ final class DSB_SM_Preorders {
 
 	/**
 	 * Real counts for the dashboard: products with pre-orders on, sizes
-	 * (variations) with pre-orders on under a product that has them on, and of
-	 * those sizes plus the simple products with pre-orders on: the ones without
-	 * any lead time and the ones blocked by an active sale.
+	 * (variations) the pre-order rule covers under such a product (every
+	 * published size that is not individually excluded), and of those sizes
+	 * plus the simple products with pre-orders on: the ones without any lead
+	 * time and the ones blocked by an active sale.
 	 *
 	 * @return array{products:int, variations:int, missing_lead_time:int, blocked_by_sale:int}
 	 */
@@ -1516,12 +1540,13 @@ final class DSB_SM_Preorders {
 		$variations = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->prepare(
 				"SELECT v.ID FROM {$wpdb->posts} v
-				INNER JOIN {$wpdb->postmeta} vm ON vm.post_id = v.ID AND vm.meta_key = %s AND vm.meta_value = 'yes'
 				INNER JOIN {$wpdb->posts} p ON p.ID = v.post_parent AND p.post_status = 'publish'
 				INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = %s AND pm.meta_value = 'yes'
-				WHERE v.post_type = 'product_variation' AND v.post_status = 'publish'",
+				LEFT JOIN {$wpdb->postmeta} vx ON vx.post_id = v.ID AND vx.meta_key = %s
+				WHERE v.post_type = 'product_variation' AND v.post_status = 'publish'
+				AND ( vx.meta_value IS NULL OR vx.meta_value <> 'yes' )",
 				self::META_ENABLED,
-				self::META_ENABLED
+				self::META_EXCLUDED
 			)
 		);
 

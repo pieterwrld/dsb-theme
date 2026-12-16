@@ -216,6 +216,12 @@ function dsb_sm_sanitize_image( $raw, array $default = array() ): array {
 		$image['url']    = $src ? (string) $src[0] : '';
 		$image['width']  = $src ? (int) $src[1] : 0;
 		$image['height'] = $src ? (int) $src[2] : 0;
+	} elseif ( preg_match( '#^/(media|brand)/[\w./-]+\.(webp|jpg|jpeg|png|avif|svg)$#i', (string) ( $raw['url'] ?? '' ) ) ) {
+		// A theme-shipped storefront asset (not a WordPress attachment): keep the
+		// path and its size so an admin save never wipes a thumbnail set in config.
+		$image['url']    = (string) $raw['url'];
+		$image['width']  = dsb_sm_int( $raw['width'] ?? 0, 0, 10000, 0 );
+		$image['height'] = dsb_sm_int( $raw['height'] ?? 0, 0, 10000, 0 );
 	}
 	return $image;
 }
