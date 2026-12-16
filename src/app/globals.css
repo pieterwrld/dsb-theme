@@ -1430,7 +1430,10 @@
 .hero-frame {
   position: absolute;
   inset: 0 0 auto 0;
-  height: calc(100vw * var(--m-ratio, 1.7778));
+  /* A touch taller than the photograph's own height, so the hero runs a
+     little longer on a phone and the picture keeps covering the lower cards;
+     the extra height trims only a sliver of the sides, never the subject. */
+  height: calc(100vw * var(--m-ratio, 1.7778) + 3.5rem);
 }
 .hero-photo {
   position: absolute;
@@ -1498,11 +1501,11 @@
 .hero-inner {
   position: relative;
   padding-top: 2.5rem;
-  padding-bottom: 1.75rem;
+  padding-bottom: 2.75rem;
 }
 /* Phone: the copy starts under the photograph's subject. */
 .hero-campaign[data-photo] .hero-inner {
-  padding-top: calc(100vw * var(--m-ratio, 1.7778) * 0.42);
+  padding-top: calc(100vw * var(--m-ratio, 1.7778) * 0.44 + 0.75rem);
 }
 .hero-grid {
   display: grid;
