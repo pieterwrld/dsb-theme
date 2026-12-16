@@ -147,7 +147,11 @@ final class DSB_SM_Preorders {
 		// the owner can flip it from the WooCommerce app. Seeds existing products
 		// once (in batches) and backfills any newly created product.
 		add_action( self::SEED_HOOK, array( self::class, 'run_seed_batch' ), 10, 1 );
+		// Schedule on both admin and front-end/REST requests (idempotent and
+		// cheap once seeded) so the field appears even if the owner only ever
+		// touches the shop through the WooCommerce app, which never hits admin.
 		add_action( 'admin_init', array( self::class, 'ensure_mobile_seed' ) );
+		add_action( 'init', array( self::class, 'ensure_mobile_seed' ), 99 );
 		add_action( 'woocommerce_new_product', array( self::class, 'ensure_mobile_field_on_product' ), 20 );
 	}
 
