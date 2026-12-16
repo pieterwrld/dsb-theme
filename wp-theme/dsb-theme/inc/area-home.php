@@ -33,63 +33,8 @@ function dsb_home_section_order(): array {
 }
 
 /**
- * The first product a link points at, for a tile the owner gave no photo
- * (firstProduct). Null when there is none; a tile without a photo is still a
- * working link.
- */
-function dsb_home_first_product( $link ): ?array {
-	if ( ! is_array( $link ) ) {
-		return null;
-	}
-	$type  = (string) ( $link['type'] ?? '' );
-	$value = (string) ( $link['value'] ?? '' );
-	$list  = array();
-	if ( 'category' === $type && '' !== $value ) {
-		$list = dsb_products(
-			array(
-				'category' => $value,
-				'per_page' => 1,
-			)
-		);
-	} elseif ( 'brand' === $type && '' !== $value ) {
-		$list = dsb_products(
-			array(
-				'brand'    => $value,
-				'per_page' => 1,
-			)
-		);
-	} elseif ( 'collection' === $type ) {
-		$col = null;
-		foreach ( (array) dsb_c( 'collections', array() ) as $c ) {
-			if ( is_array( $c ) && ( $c['slug'] ?? null ) === $value ) {
-				$col = $c;
-				break;
-			}
-		}
-		$cats   = array_values( array_filter( array_map( 'strval', (array) ( $col['categories'] ?? array() ) ), 'strlen' ) );
-		$brands = array_values( array_filter( array_map( 'strval', (array) ( $col['brands'] ?? array() ) ), 'strlen' ) );
-		if ( $cats ) {
-			$list = dsb_products(
-				array(
-					'category' => implode( ',', $cats ),
-					'per_page' => 1,
-				)
-			);
-		} elseif ( $brands ) {
-			$list = dsb_products(
-				array(
-					'brand'    => $brands[0],
-					'per_page' => 1,
-				)
-			);
-		}
-	}
-	return $list[0] ?? null;
-}
-
-/**
  * Configured tiles as the grids take them (resolveTiles): enabled, with a
- * working link, the owner's photo or else the first product's.
+ * working link, the owner's photo or else dsb_link_cover()'s.
  *
  * @return array[] Each: title, href, image (url|null), srcset, position (only for an owner's photo).
  */
@@ -114,13 +59,14 @@ function dsb_home_resolve_tiles( $tiles ): array {
 			);
 			continue;
 		}
-		$p  = dsb_home_first_product( $t['link'] ?? null );
-		$im = $p['images'][0] ?? null;
-		$out[] = array(
+		// The same photo the menu shows for this link: the first product of
+		// the page it opens, of that page's main brand.
+		list( $im ) = dsb_link_cover( $t['link'] ?? null );
+		$out[]      = array(
 			'title'    => (string) ( $t['label'] ?? '' ),
 			'href'     => $href,
-			'image'    => is_array( $im ) && ! empty( $im['src'] ) ? (string) $im['src'] : null,
-			'srcset'   => is_array( $im ) ? (string) ( $im['srcset'] ?? '' ) : '',
+			'image'    => $im ? (string) $im['src'] : null,
+			'srcset'   => $im ? (string) $im['srcset'] : '',
 			'position' => null,
 		);
 	}
@@ -316,7 +262,7 @@ function dsb_home_arrow_html( int $size = 14 ): string {
  *
  * @param array $a products (Store API arrays), eyebrow, title_html (trusted HTML),
  *                 intro, link (['label','href']), tone ('light'|'off'),
- *                 filter_by_brand (bool), max_brands (int, 8).
+ *                 filter_by_brand (bool), max_brands (int, 18).
  */
 function dsb_product_rail( array $a ): void {
 	$products = array_values( array_filter( (array) ( $a['products'] ?? array() ), 'is_array' ) );
@@ -335,35 +281,109 @@ function dsb_product_rail( array $a ): void {
 			'link'            => is_array( $link ) && ! empty( $link['href'] ) ? $link : null,
 			'tone'            => 'off' === ( $a['tone'] ?? 'light' ) ? 'off' : 'light',
 			'filter_by_brand' => ! empty( $a['filter_by_brand'] ),
-			'max_brands'      => max( 1, (int) ( $a['max_brands'] ?? 8 ) ),
+			'max_brands'      => max( 1, (int) ( $a['max_brands'] ?? 18 ) ),
 		)
 	);
 }
 
 /**
- * The chips of FilteredRail: brands with at least two products in the rail,
- * most products first, at most $max. Each: name, count.
+ * The brand chips over the bestsellers: the brands among them first (most
+ * bestsellers first), then the owner's featured brands, then every other
+ * brand the shop has products of, largest first. Each: slug, name.
+ *
+ * A chip for a brand with no bestseller is still useful: clicking it loads
+ * that brand's best sellers (dsb_home_rail_rest()).
  */
 function dsb_home_rail_brands( array $products, int $max ): array {
-	$counts = array();
+	$terms = array();
+	foreach ( dsb_col_brands() as $b ) {
+		$terms[ $b['slug'] ] = $b;
+	}
+	$hidden = array_flip( array_map( 'strval', (array) dsb_c( 'navigation.brands.hidden', array() ) ) );
+
+	$score = array();
 	foreach ( $products as $p ) {
-		$b = dsb_brand_label( $p );
-		if ( '' !== $b ) {
-			$counts[ $b ] = ( $counts[ $b ] ?? 0 ) + 1;
+		$slug = (string) ( $p['brands'][0]['slug'] ?? '' );
+		if ( '' !== $slug && isset( $terms[ $slug ] ) ) {
+			$score[ $slug ] = ( $score[ $slug ] ?? 0 ) + 1000;
+		}
+	}
+	foreach ( array_values( array_map( 'strval', (array) dsb_c( 'navigation.brands.featured', array() ) ) ) as $i => $slug ) {
+		if ( isset( $terms[ $slug ] ) ) {
+			$score[ $slug ] = ( $score[ $slug ] ?? 0 ) + 500 - $i;
 		}
 	}
 	$list = array();
-	foreach ( $counts as $name => $n ) {
-		if ( $n >= 2 ) {
-			$list[] = array(
-				'name'  => (string) $name,
-				'count' => $n,
-			);
+	foreach ( $terms as $slug => $b ) {
+		if ( isset( $hidden[ $slug ] ) ) {
+			continue;
 		}
+		$list[] = array(
+			'slug'  => (string) $slug,
+			'name'  => (string) $b['name'],
+			'score' => ( $score[ $slug ] ?? 0 ) + min( 499, (int) $b['count'] ) / 1000,
+		);
 	}
-	usort( $list, static fn( $x, $y ) => $y['count'] <=> $x['count'] ); // Stable: ties keep first appearance.
-	return array_slice( $list, 0, $max );
+	usort( $list, static fn( $x, $y ) => $y['score'] <=> $x['score'] );
+	return array_map(
+		static fn( $b ) => array(
+			'slug' => $b['slug'],
+			'name' => $b['name'],
+		),
+		array_slice( $list, 0, $max )
+	);
 }
+
+/**
+ * GET dsb-theme/v1/rail?brand=<slug>: a brand's best sellers (most sold
+ * first, orderable ones only) as the rail's cards, for the brand chips.
+ * Public product data only, cached per catalogue version like every read.
+ */
+function dsb_home_rail_rest( WP_REST_Request $request ) {
+	$slug = (string) $request['brand'];
+	if ( ! in_array( $slug, array_column( dsb_col_brands(), 'slug' ), true ) ) {
+		return new WP_Error( 'dsb_unknown_brand', 'Onbekend merk.', array( 'status' => 404 ) );
+	}
+	$products = dsb_products(
+		array(
+			'brand'        => $slug,
+			'orderby'      => 'popularity',
+			'order'        => 'desc',
+			'stock_status' => array( 'instock', 'onbackorder' ),
+			'per_page'     => 12,
+		)
+	);
+	$products = array_values( array_filter( $products, static fn( $p ) => ! empty( $p['images'][0]['src'] ) ) );
+	$response = new WP_REST_Response(
+		array(
+			'brand' => $slug,
+			'cards' => array_map( 'dsb_product_card_html', $products ),
+		)
+	);
+	$response->header( 'Cache-Control', 'public, max-age=300' );
+	return $response;
+}
+add_action(
+	'rest_api_init',
+	static function () {
+		register_rest_route(
+			'dsb-theme/v1',
+			'/rail',
+			array(
+				'methods'             => 'GET',
+				'callback'            => 'dsb_home_rail_rest',
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'brand' => array(
+						'type'     => 'string',
+						'required' => true,
+						'pattern'  => '^[a-z0-9-]{1,100}$',
+					),
+				),
+			)
+		);
+	}
+);
 
 /* ------------------------------------------------------------------------
  * Shared: reviews (src/lib/reviews-view.ts)
@@ -539,8 +559,8 @@ function dsb_home_reviews_from_list( array $list ): array {
 
 /**
  * The fallback rail until the plugin publishes reviews (localFallback): a
- * named review, then two customer photos, and so on. A review never borrows
- * a photo: words and pictures stay separate tiles.
+ * customer photo, a named review, another photo, and so on. A review never
+ * borrows a photo: words and pictures stay on cards of their own.
  */
 function dsb_home_local_fallback(): array {
 	$words = array();
@@ -581,10 +601,13 @@ function dsb_home_local_fallback(): array {
 	$w   = 0;
 	$l   = 0;
 	while ( $w < count( $words ) || $l < count( $looks ) ) {
+		if ( $l < count( $looks ) ) {
+			$out[] = $looks[ $l++ ];
+		}
 		if ( $w < count( $words ) ) {
 			$out[] = $words[ $w++ ];
 		}
-		for ( $k = 0; $k < 2 && $l < count( $looks ); $k++ ) {
+		if ( $l < count( $looks ) ) {
 			$out[] = $looks[ $l++ ];
 		}
 	}
@@ -701,16 +724,26 @@ function dsb_home_review_subject_html( array $r, bool $light ): string {
 	if ( $r['product'] ) {
 		return '<a href="' . esc_url( dsb_home_review_product_url( $r['product'] ) ) . '" class="' . esc_attr( $base . ' hover:underline' ) . '">' . esc_html( $r['product']['name'] ) . '</a>';
 	}
-	return '<span class="' . esc_attr( $base ) . '">' . ( $r['text'] ? 'Over de winkel' : 'Klantfoto' ) . '</span>';
+	return $r['text'] ? '<span class="' . esc_attr( $base ) . '">Over de winkel</span>' : '';
 }
 
 /**
- * One tile of the review rail (ReviewTile), 4:5 whatever it holds: a photo
- * with the customer's own words over a scrim, or words alone on paper.
+ * One card of the review rail: every card is built the same way, a picture
+ * on top and the words underneath, so the rail reads as one row of reviews.
+ *
+ *  - a review with its own photo: the photo, then stars, headline, the
+ *    customer's words and their name;
+ *  - a customer photo without words: the photo, then what it shows — never a
+ *    quote, a name or stars nobody gave;
+ *  - words without a photo: a quiet quote panel in the photo's place, then
+ *    the words. A review never borrows another customer's photo.
  */
 function dsb_home_review_tile_html( array $r ): string {
+	$h = '<figure class="group flex h-full flex-col overflow-hidden rounded-[16px] border border-[var(--color-border-custom)] bg-white">';
+
+	/* The picture. */
+	$h .= '<div class="relative aspect-[4/3] overflow-hidden ' . ( $r['photo'] ? 'bg-[var(--color-surface)]' : 'bg-[#0a0a0a]' ) . '">';
 	if ( $r['photo'] ) {
-		$h  = '<figure class="group relative aspect-[4/5] overflow-hidden rounded-[16px] bg-[var(--color-surface)]">';
 		$h .= dsb_photo_html(
 			array(
 				'src'    => $r['photo']['src'],
@@ -720,53 +753,42 @@ function dsb_home_review_tile_html( array $r ): string {
 				'class'  => 'object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]',
 			)
 		);
-		$h .= '<div class="absolute left-3 top-3 right-3">' . dsb_home_review_subject_html( $r, true ) . '</div>';
-		if ( $r['text'] || $r['rating'] || $r['name'] ) {
-			$h .= '<figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-4 pb-4 pt-16">';
-			if ( $r['rating'] ) {
-				$h .= dsb_stars_html(
-					array(
-						'rating'     => $r['rating'],
-						'size'       => 13,
-						'show_count' => false,
-						'tone'       => 'light',
-					)
-				);
-			}
-			if ( $r['text'] ) {
-				$h .= '<p class="clamp-3 mt-2 text-[13px] leading-snug text-white">' . esc_html( $r['text'] ) . '</p>';
-			}
-			$h .= dsb_home_review_byline_html( $r, true ) . '</figcaption>';
-		}
-		return $h . '</figure>';
-	}
-
-	$h  = '<figure class="flex aspect-[4/5] flex-col rounded-[16px] border border-[var(--color-border-custom)] bg-white p-4 sm:p-5">';
-	$h .= '<div class="flex items-center justify-between gap-3">';
-	$h .= $r['rating'] ? dsb_stars_html(
-		array(
-			'rating'     => $r['rating'],
-			'size'       => 14,
-			'show_count' => false,
-		)
-	) : '<span></span>';
-	$h .= dsb_home_review_subject_html( $r, false ) . '</div>';
-	if ( $r['title'] ) {
-		$h .= '<p class="mt-3.5 text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[#0a0a0a] sm:mt-4 sm:text-[15px]">' . esc_html( $r['title'] ) . '</p>';
-	}
-	$h .= '<blockquote class="' . ( $r['title'] ? 'mt-1.5 sm:mt-2 min-h-0 flex-1 overflow-hidden text-[12.5px] leading-[1.55] text-[#3a3733] sm:text-[13.5px] sm:leading-relaxed' : 'mt-4 min-h-0 flex-1 overflow-hidden text-[12.5px] leading-[1.55] text-[#3a3733] sm:text-[13.5px] sm:leading-relaxed' ) . '">'
-		. '<p class="clamp-6">' . esc_html( (string) $r['text'] ) . '</p></blockquote>';
-	if ( $r['name'] ) {
-		$h .= '<figcaption class="mt-3 flex items-center gap-2.5 border-t border-[var(--color-border-custom)] pt-3 sm:mt-4 sm:pt-3.5">';
-		$h .= '<span aria-hidden="true" class="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-[#0a0a0a] text-[12px] font-bold text-white sm:h-9 sm:w-9 sm:text-[12.5px]">' . esc_html( mb_substr( $r['name'], 0, 1 ) ) . '</span>';
-		$h .= '<span class="min-w-0"><span class="block truncate text-[14px] font-semibold text-[#0a0a0a]">' . esc_html( $r['name'] ) . '</span>';
-		if ( $r['verified'] || $r['date'] ) {
-			$h .= '<span class="' . ( $r['verified'] ? 'block text-[11px] text-[var(--color-success)]' : 'block text-[11px] text-[var(--color-muted)]' ) . '">' . esc_html( $r['verified'] ? 'Geverifieerde aankoop' : (string) $r['date'] ) . '</span>';
-		}
-		$h .= '</span></figcaption>';
 	} else {
+		$h .= '<div class="absolute inset-0 flex flex-col justify-between p-4 sm:p-5">';
+		$h .= '<span aria-hidden="true" class="text-[56px] font-semibold leading-[0.8] tracking-[-0.04em] text-white/85">&ldquo;</span>';
+		if ( $r['title'] ) {
+			$h .= '<p class="clamp-3 text-[16px] font-semibold leading-snug tracking-[-0.01em] text-white sm:text-[17px]">' . esc_html( $r['title'] ) . '</p>';
+		}
+		$h .= '</div>';
+	}
+	$h .= '<div class="absolute left-3 top-3 right-3 flex justify-end">' . dsb_home_review_subject_html( $r, true ) . '</div>';
+	$h .= '</div>';
+
+	/* The words. */
+	$h .= '<figcaption class="flex flex-1 flex-col p-4 sm:p-5">';
+	if ( $r['text'] || $r['rating'] ) {
+		if ( $r['rating'] ) {
+			$h .= dsb_stars_html(
+				array(
+					'rating'     => $r['rating'],
+					'size'       => 13,
+					'show_count' => false,
+				)
+			);
+		}
+		if ( $r['photo'] && $r['title'] ) {
+			$h .= '<p class="mt-2.5 text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[#0a0a0a]">' . esc_html( $r['title'] ) . '</p>';
+		}
+		if ( $r['text'] ) {
+			$h .= '<blockquote class="mt-2 text-[13px] leading-[1.55] text-[#3a3733]"><p class="clamp-4">' . esc_html( (string) $r['text'] ) . '</p></blockquote>';
+		}
+		$h .= '<div class="mt-auto pt-3">' . dsb_home_review_byline_html( $r, false ) . '</div>';
+	} else {
+		$h .= '<p class="eyebrow text-[var(--color-muted)]">Klantfoto</p>';
+		$h .= '<p class="mt-1.5 text-[13px] leading-snug text-[#3a3733]">' . esc_html( (string) preg_replace( '/^Klantfoto:\s*/u', '', (string) $r['photo']['alt'] ) ) . '</p>';
 		$h .= dsb_home_review_byline_html( $r, false );
 	}
+	$h .= '</figcaption>';
 	return $h . '</figure>';
 }
 

@@ -21,8 +21,21 @@
     "shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-[11.5px] font-semibold uppercase tracking-[0.12em] transition-colors duration-200 border-[#0a0a0a] bg-[#0a0a0a] text-white";
   const CHIP_OFF =
     "shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-[11.5px] font-semibold uppercase tracking-[0.12em] transition-colors duration-200 border-[var(--color-border-custom)] bg-white text-[var(--color-muted)] hover:border-[#0a0a0a]/35 hover:text-[#0a0a0a]";
-  const COUNT_ON = "ml-2 font-mono text-[10px] text-white/45";
-  const COUNT_OFF = "ml-2 font-mono text-[10px] text-[var(--color-muted)]/60";
+  /* A brand's best sellers, fetched once per page view (the endpoint and the
+     browser cache it besides). */
+  const railCache = new Map();
+  const loadBrand = (slug) => {
+    if (railCache.has(slug)) return railCache.get(slug);
+    const base = window.DSB && window.DSB.rail;
+    const job = base
+      ? fetch(base + (base.includes("?") ? "&" : "?") + "brand=" + encodeURIComponent(slug), { credentials: "omit" })
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+          .then((d) => (Array.isArray(d && d.cards) ? d.cards : Promise.reject(new Error("shape"))))
+      : Promise.reject(new Error("no endpoint"));
+    job.catch(() => railCache.delete(slug));
+    railCache.set(slug, job);
+    return job;
+  };
 
   function initFilteredRail(group) {
     const section = group.closest("section");
@@ -41,12 +54,13 @@
     const rail = root && root.querySelector("[data-rail]");
     if (!rail) return;
 
-    /* Every card, once, in the rail's order; brands[i] is card i's brand. */
+    /* Every card the server printed, once, in the rail's order; brands[i] is
+       card i's brand. */
     const slides = Array.from(rail.children, (el) => el.cloneNode(true));
 
-    /* The carousel as the server printed it, without its cards: each filter
-       change starts from this, so the controls, the thumb and the scroll
-       position are measured afresh. */
+    /* The carousel as the server printed it, without its cards: each change
+       starts from this, so the controls, the thumb and the scroll position
+       are measured afresh. */
     const shell = root.cloneNode(true);
     shell.removeAttribute("data-ready");
     shell.querySelector("[data-rail]").replaceChildren();
@@ -64,35 +78,69 @@
 
     const chips = Array.from(group.querySelectorAll("[data-brand-chip]"));
     let active = "";
+    let ticket = 0;
 
-    const select = (brand) => {
-      if (brand === active) return;
-      active = brand;
-
-      for (const chip of chips) {
-        const on = (chip.dataset.brandChip || "") === active;
-        chip.setAttribute("aria-pressed", on ? "true" : "false");
-        chip.className = on ? CHIP_ON : CHIP_OFF;
-        const count = chip.querySelector("span");
-        if (count) count.className = on ? COUNT_ON : COUNT_OFF;
-      }
-
+    const paint = (nodes) => {
       const fresh = shell.cloneNode(true);
       const track = fresh.querySelector("[data-rail]");
-      slides.forEach((slide, i) => {
-        if (!active || brands[i] === active) track.appendChild(slide.cloneNode(true));
-      });
-
+      for (const n of nodes) track.appendChild(n);
       /* A new element, so the fade-in runs again. */
       const nextBody = body.cloneNode(false);
+      nextBody.removeAttribute("aria-busy");
+      nextBody.style.opacity = "";
       nextBody.appendChild(fresh);
       body.replaceWith(nextBody);
       body = nextBody;
       if (window.DSBUtil && window.DSBUtil.initCarousels) window.DSBUtil.initCarousels(nextBody);
     };
+    const fromHtml = (cards) =>
+      cards.map((html) => {
+        const slide = document.createElement("div");
+        slide.innerHTML = html;
+        return slide;
+      });
+    const printed = (slug) => slides.filter((_, i) => !slug || brands[i] === slug).map((el) => el.cloneNode(true));
+
+    const select = (slug) => {
+      if (slug === active) return;
+      active = slug;
+      const mine = ++ticket;
+
+      for (const chip of chips) {
+        const on = (chip.dataset.brandChip || "") === active;
+        chip.setAttribute("aria-pressed", on ? "true" : "false");
+        chip.className = on ? CHIP_ON : CHIP_OFF;
+      }
+
+      if (!slug) {
+        paint(printed(""));
+        return;
+      }
+      body.setAttribute("aria-busy", "true");
+      body.style.transition = "opacity 160ms ease";
+      body.style.opacity = "0.45";
+      loadBrand(slug)
+        .then((cards) => {
+          if (mine !== ticket) return;
+          paint(cards.length ? fromHtml(cards) : printed(slug));
+        })
+        .catch(() => {
+          if (mine !== ticket) return;
+          /* Offline or refused: what the page already has of that brand. */
+          paint(printed(slug));
+        });
+    };
 
     for (const chip of chips) {
-      chip.addEventListener("click", () => select(chip.dataset.brandChip || ""));
+      const slug = chip.dataset.brandChip || "";
+      chip.addEventListener("click", () => select(slug));
+      /* Start the request on intent, so the click lands on a warm cache. */
+      if (slug) {
+        const warm = () => loadBrand(slug).catch(() => {});
+        chip.addEventListener("pointerenter", warm, { once: true });
+        chip.addEventListener("touchstart", warm, { once: true, passive: true });
+        chip.addEventListener("focus", warm, { once: true });
+      }
     }
   }
 

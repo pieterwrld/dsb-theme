@@ -328,6 +328,18 @@ final class DSB_SM_Deploy {
 				'version' => (string) ( $all[ $file ]['Version'] ?? '' ),
 			);
 		}
+		// Installed but switched off: names only, so a module the owner means
+		// ("the payment plugin") can be found without guessing.
+		$inactive = array();
+		foreach ( $all as $file => $data ) {
+			if ( ! is_plugin_active( $file ) ) {
+				$inactive[] = array(
+					'file'    => (string) $file,
+					'name'    => (string) ( $data['Name'] ?? $file ),
+					'version' => (string) ( $data['Version'] ?? '' ),
+				);
+			}
+		}
 		$gateways = array();
 		if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
 			foreach ( WC()->payment_gateways()->payment_gateways() as $id => $g ) {
@@ -363,6 +375,7 @@ final class DSB_SM_Deploy {
 		}
 		return array(
 			'plugins'  => $plugins,
+			'inactive' => $inactive,
 			'gateways' => $gateways,
 			'pages'    => $pages,
 			'currency' => function_exists( 'get_woocommerce_currency' ) ? array(

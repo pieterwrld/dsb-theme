@@ -308,8 +308,7 @@ function dsb_photo_html( array $a ): string {
  * A product card (ProductCard).
  *
  * @param array $product A Store API product.
- * @param array $o       priority (bool), class, sizes (['in_stock'=>[], 'preorder'=>[]]|null),
- *                       highlight (sizes the shopper filtered on), sold_out (bool|null).
+ * @param array $o       priority (bool), class, sold_out (bool|null).
  */
 function dsb_product_card( array $product, array $o = array() ): void {
 	echo dsb_product_card_html( $product, $o ); // phpcs:ignore WordPress.Security.EscapeOutput
@@ -388,66 +387,8 @@ function dsb_product_card_html( array $product, array $o = array() ): string {
 		}
 	}
 	$h .= '</div>';
-	if ( ! empty( $o['sizes'] ) && ! $sold_out ) {
-		$h .= dsb_size_strip_html( (array) ( $o['sizes']['in_stock'] ?? array() ), (array) ( $o['sizes']['preorder'] ?? array() ), (array) ( $o['highlight'] ?? array() ) );
-	}
 	$h .= '</div></a></article>';
 	return $h;
-}
-
-/**
- * "40 · 41 · 42 · 43 · +3": the sizes a card can be ordered in. Pre-order
- * sizes in the pre-order amber with a dotted underline; with a size filter on,
- * the window slides so the shopper's size stays in it.
- */
-function dsb_size_strip_html( array $in_stock, array $preorder, array $highlight = array() ): string {
-	$stock = array_flip( array_map( 'dsb_norm_size', $in_stock ) );
-	$all   = array();
-	foreach ( $in_stock as $s ) {
-		$all[] = array(
-			's'   => dsb_norm_size( $s ),
-			'pre' => false,
-		);
-	}
-	foreach ( $preorder as $s ) {
-		$n = dsb_norm_size( $s );
-		if ( ! isset( $stock[ $n ] ) ) {
-			$all[] = array(
-				's'   => $n,
-				'pre' => true,
-			);
-		}
-	}
-	usort( $all, static fn( $a, $b ) => dsb_size_rank( $a['s'] ) <=> dsb_size_rank( $b['s'] ) );
-	if ( ! $all || ( 1 === count( $all ) && preg_match( '/^(ONE ?SIZE|OS|TU)$/i', $all[0]['s'] ) ) ) {
-		return '';
-	}
-	$wanted = array_flip( array_map( 'dsb_norm_size', $highlight ) );
-	$shown_n = 4;
-	$room    = count( $all ) <= $shown_n + 1 ? count( $all ) : $shown_n;
-	$first   = -1;
-	foreach ( $all as $i => $x ) {
-		if ( isset( $wanted[ $x['s'] ] ) ) {
-			$first = $i;
-			break;
-		}
-	}
-	$start = $first < 0 ? 0 : max( 0, min( $first - 1, count( $all ) - $room ) );
-	$shown = array_slice( $all, $start, $room );
-	$rest  = count( $all ) - count( $shown );
-
-	$h = '<p class="num mt-1.5 flex flex-wrap items-baseline gap-x-1 text-[11px] leading-snug text-[var(--color-muted)]"><span class="sr-only">Te bestellen in maat </span>';
-	foreach ( $shown as $i => $x ) {
-		if ( $i > 0 ) {
-			$h .= '<span aria-hidden="true" class="text-[var(--color-muted-dark)]">·</span>';
-		}
-		$cls = dsb_cx( isset( $wanted[ $x['s'] ] ) ? 'font-bold text-[#0a0a0a]' : '', $x['pre'] ? 'text-[var(--color-preorder)] underline decoration-dotted underline-offset-[3px]' : '' );
-		$h  .= '<span' . ( $x['pre'] ? ' title="Beschikbaar als pre-order"' : '' ) . ( $cls ? ' class="' . esc_attr( $cls ) . '"' : '' ) . '>' . esc_html( $x['s'] ) . ( $x['pre'] ? '<span class="sr-only"> (pre-order)</span>' : '' ) . '</span>';
-	}
-	if ( $rest > 0 ) {
-		$h .= '<span aria-hidden="true" class="text-[var(--color-muted-dark)]">·</span><span>+' . (int) $rest . '<span class="sr-only"> meer</span></span>';
-	}
-	return $h . '</p>';
 }
 
 /* ------------------------------------------------------------------------
@@ -607,4 +548,15 @@ function dsb_accent_band( ?array $items = null, int $duration = 34 ): void {
 		)
 	);
 	echo '</div>';
+}
+
+/**
+ * The bag: a soft tote with a tall handle, drawn on the 24px grid at the
+ * stroke weight of the header's other icons.
+ */
+function dsb_icon_bag( int $size = 20, string $class = '' ): string {
+	return '<svg width="' . (int) $size . '" height="' . (int) $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' . ( '' !== $class ? ' class="' . esc_attr( $class ) . '"' : '' ) . '>'
+		. '<path d="M6.62 8.25h10.76a1.6 1.6 0 0 1 1.6 1.46l.84 9.58a2.2 2.2 0 0 1-2.19 2.4H6.37a2.2 2.2 0 0 1-2.19-2.4l.84-9.58a1.6 1.6 0 0 1 1.6-1.46z"/>'
+		. '<path d="M8.75 10.75V6.9a3.25 3.25 0 0 1 6.5 0v3.85"/>'
+		. '</svg>';
 }

@@ -58,7 +58,7 @@ $dsb_count  = dsb_nav_cart_count();
 					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" stroke-linecap="round"/></svg>
 				</a>
 				<button type="button" aria-label="<?php echo esc_attr( dsb_nav_cart_label( $dsb_count ) ); ?>" class="relative grid h-10 w-10 place-items-center transition-opacity hover:opacity-60" data-cart-open data-header-cart>
-					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14l-1.2 13H6.2L5 7z" stroke-linejoin="round"/><path d="M9 7a3 3 0 016 0" stroke-linecap="round"/></svg>
+					<?php echo dsb_icon_bag( 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					<span class="absolute right-1 top-1.5 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-[var(--color-accent)] px-1 font-mono text-[9px] font-bold text-white" data-cart-count<?php echo $dsb_count > 0 ? '' : ' hidden'; ?>><?php echo (int) $dsb_count; ?></span>
 				</button>
 			</div>
@@ -73,8 +73,9 @@ $dsb_count  = dsb_nav_cart_count();
 							'parts/nav/desktop-item',
 							null,
 							array(
-								'nav'  => $dsb_nav,
-								'item' => $dsb_item,
+								'nav'    => $dsb_nav,
+								'item'   => $dsb_item,
+								'gender' => $dsb_id,
 							)
 						);
 					}

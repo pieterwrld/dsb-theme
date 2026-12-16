@@ -204,14 +204,6 @@
   const shipLine = (plan) =>
     plan.beforeCutoff && plan.shipsToday ? fill(copy.ship_today) : fill(copy.ship_later, { ship_day: shipDay(plan.shipLabel) });
 
-  /* dsb_whatsapp_url(): RFC 3986 encoding like PHP's rawurlencode, so the
-     link the script writes is the one the server wrote. */
-  const whatsappUrl = (message) => {
-    const digits = String((cfg.contact && cfg.contact.whatsapp) || "").replace(/\D/g, "");
-    const text = encodeURIComponent(message || "").replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-    return `https://wa.me/${digits}${message ? `?text=${text}` : ""}`;
-  };
-
   /* ====================================================================== */
   /* State                                                                   */
   /* ====================================================================== */
@@ -367,12 +359,7 @@
     } else if (st === "preorder") {
       line = esc(sel && d.leadText ? fill(copy.preorder_note, { lead_time: d.leadText }) : copy.preorder_choose);
     } else {
-      const ask = whatsappUrl(
-        sel ? `Hoi! Komt de ${data.name} in maat ${sel.name} nog terug?` : `Hoi! Komt de ${data.name} nog terug?`
-      );
-      line =
-        `${esc(sel ? copy.soldout_note : copy.soldout_product)} ` +
-        `<a href="${esc(ask)}" target="_blank" rel="noopener noreferrer" class="link-draw font-semibold text-foreground">${esc(copy.soldout_ask)} →</a>`;
+      line = esc(sel ? copy.soldout_note : copy.soldout_product);
     }
 
     return (

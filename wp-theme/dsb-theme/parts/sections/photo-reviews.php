@@ -1,7 +1,7 @@
 <?php
 /**
  * PhotoReviews — "Gedragen door onze klanten.": real photos from real orders
- * and the shop's published reviews, every tile the same 4:5 shape. Nothing is
+ * and the shop's published reviews, every card a picture over its words. Nothing is
  * ever filled in: no name, star or quote appears unless the customer gave it.
  *
  * Called through dsb_photo_reviews(): $args = reviews, title, text.
@@ -28,7 +28,7 @@ $dsb_last  = array_pop( $dsb_words );
 				array_map( 'dsb_home_review_tile_html', $args['reviews'] ),
 				array(
 					'cols' => array(
-						'base' => 1.55,
+						'base' => 1.45,
 						'sm'   => 2.6,
 						'lg'   => 4.2,
 					),

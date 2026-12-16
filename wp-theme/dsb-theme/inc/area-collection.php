@@ -565,7 +565,7 @@ function dsb_col_quick_html( array $data, ?array $brand_nav ): string {
 		}
 	}
 	if ( count( $quick ) > 1 ) {
-		$inner = '';
+		$inner = '<button type="button" data-key="s:" data-act="maat-all" aria-pressed="true" class="' . esc_attr( dsb_col_chip_class( true ) ) . '">Alle maten</button>';
 		foreach ( $quick as $s ) {
 			$empty  = 0 === $s['count'];
 			$inner .= '<span data-key="' . esc_attr( 's:' . $s['value'] ) . '" class="flex flex-shrink-0 items-center">'
@@ -665,13 +665,8 @@ function dsb_col_card_html( array $product, array $item, int $position ): string
 	$html = dsb_product_card_html(
 		$product,
 		array(
-			'priority'  => $position < 4,
-			'sizes'     => array(
-				'in_stock' => $item['inStock'],
-				'preorder' => $item['preorder'],
-			),
-			'highlight' => array(),
-			'sold_out'  => 'sold_out' === $item['status'],
+			'priority' => $position < 4,
+			'sold_out' => 'sold_out' === $item['status'],
 		)
 	);
 	$attrs = ' data-pid="' . (int) $item['id'] . '"' . ( $position >= DSB_COL_PAGE ? ' hidden' : '' );

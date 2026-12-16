@@ -16,7 +16,12 @@ defined( 'ABSPATH' ) || exit;
 <?php wp_body_open(); ?>
 <a class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold" href="#main">Naar de inhoud</a>
 <?php
-get_template_part( 'parts/announcement-bar' );
-get_template_part( 'parts/header' );
+if ( function_exists( 'dsb_is_checkout_form_page' ) && dsb_is_checkout_form_page() ) {
+	// Paying is the one task on this page: the logo, a way back and nothing else to wander off to.
+	get_template_part( 'parts/header-checkout' );
+} else {
+	get_template_part( 'parts/announcement-bar' );
+	get_template_part( 'parts/header' );
+}
 ?>
 <main id="main" class="flex-1">

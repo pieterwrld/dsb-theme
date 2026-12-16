@@ -69,12 +69,12 @@ $dsb_item_style = 'transition:opacity 0.5s ease, transform 0.5s cubic-bezier(0.2
 						<div class="border-b border-white/[0.07]" style="<?php echo esc_attr( $dsb_item_style ); ?>" data-nav-item>
 							<div class="flex items-center justify-between">
 								<?php if ( $dsb_panel ) : ?>
-									<button type="button" aria-expanded="false" aria-controls="<?php echo esc_attr( 'dsb-menu-' . $dsb_key ); ?>" class="flex flex-1 items-center justify-between py-4 text-left text-[17px] font-bold uppercase tracking-[-0.01em] <?php echo esc_attr( $dsb_tone ); ?>" data-nav-toggle="<?php echo esc_attr( $dsb_key ); ?>">
+									<button type="button" aria-expanded="false" aria-controls="<?php echo esc_attr( 'dsb-menu-' . $dsb_key ); ?>" class="flex flex-1 items-center justify-between py-3.5 text-left text-[14px] font-semibold uppercase tracking-[0.06em] <?php echo esc_attr( $dsb_tone ); ?>" data-nav-toggle="<?php echo esc_attr( $dsb_key ); ?>">
 										<?php echo esc_html( $dsb_item['label'] ); ?>
 										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" class="text-white/50 transition-transform duration-300" data-nav-plus><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
 									</button>
 								<?php else : ?>
-									<a href="<?php echo esc_url( $dsb_item['href'] ); ?>" class="flex-1 py-4 text-[17px] font-bold uppercase tracking-[-0.01em] <?php echo esc_attr( $dsb_tone ); ?>"><?php echo esc_html( $dsb_item['label'] ); ?></a>
+									<a href="<?php echo esc_url( $dsb_item['href'] ); ?>" class="flex-1 py-3.5 text-[14px] font-semibold uppercase tracking-[0.06em] <?php echo esc_attr( $dsb_tone ); ?>"><?php echo esc_html( $dsb_item['label'] ); ?></a>
 								<?php endif; ?>
 							</div>
 
@@ -86,7 +86,7 @@ $dsb_item_style = 'transition:opacity 0.5s ease, transform 0.5s cubic-bezier(0.2
 												<div class="grid grid-cols-3 gap-2">
 													<?php
 													foreach ( $dsb_featured as $dsb_b ) {
-														echo dsb_nav_tile_html( $dsb_b['href'], $dsb_b['name'], $dsb_b['image'], true ); // phpcs:ignore WordPress.Security.EscapeOutput
+														echo dsb_nav_tile_html( $dsb_b['href'], $dsb_b['name'], $dsb_b['images'][ $dsb_id ] ?? $dsb_b['image'], true ); // phpcs:ignore WordPress.Security.EscapeOutput
 													}
 													?>
 												</div>

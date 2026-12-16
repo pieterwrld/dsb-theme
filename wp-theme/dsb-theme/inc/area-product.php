@@ -669,12 +669,9 @@ function dsb_pdp_buy_status_html( array $ctx, array $st ): string {
 	} elseif ( 'preorder' === $state ) {
 		$h .= esc_html( $selected && '' !== $st['lead_text'] ? dsb_copy( 'preorder_note', array( 'lead_time' => $st['lead_text'] ) ) : dsb_copy( 'preorder_choose' ) );
 	} else {
-		$ask = dsb_whatsapp_url(
-			$selected
-				? sprintf( 'Hoi! Komt de %s in maat %s nog terug?', $ctx['name'], $selected['name'] )
-				: sprintf( 'Hoi! Komt de %s nog terug?', $ctx['name'] )
-		);
-		$h  .= esc_html( $selected ? dsb_copy( 'soldout_note' ) : dsb_copy( 'soldout_product' ) ) . ' <a href="' . esc_url( $ask ) . '" target="_blank" rel="noopener noreferrer" class="link-draw font-semibold text-foreground">' . esc_html( dsb_copy( 'soldout_ask' ) ) . ' →</a>';
+		/* Truly sold out: say so and nothing more. A size the owner opened
+		   for pre-order never lands here; it is 'preorder' above. */
+		$h .= esc_html( $selected ? dsb_copy( 'soldout_note' ) : dsb_copy( 'soldout_product' ) );
 	}
 	return $h . '</p>';
 }

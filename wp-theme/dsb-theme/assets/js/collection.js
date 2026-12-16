@@ -94,46 +94,6 @@
     return "other";
   }
 
-  /**
-   * "40 · 41 · 42 · 43 · +3" on a card — the twin of dsb_size_strip_html().
-   * With a size filter on, the window slides so the shopper's size stays in
-   * it, set bold.
-   */
-  function sizeStripHtml(inStock, preorder, highlight) {
-    const stock = new Set(inStock.map(normSize));
-    const all = [
-      ...inStock.map((s) => ({ s: normSize(s), pre: false })),
-      ...preorder.map((s) => ({ s: normSize(s), pre: true })).filter((x) => !stock.has(x.s)),
-    ].sort((a, b) => sizeRank(a.s) - sizeRank(b.s));
-    if (all.length === 0 || (all.length === 1 && /^(ONE ?SIZE|OS|TU)$/i.test(all[0].s))) return "";
-
-    const wanted = new Set(highlight.map(normSize));
-    const room = all.length <= 5 ? all.length : 4;
-    const first = all.findIndex((x) => wanted.has(x.s));
-    const start = first < 0 ? 0 : Math.max(0, Math.min(first - 1, all.length - room));
-    const shown = all.slice(start, start + room);
-    const rest = all.length - shown.length;
-
-    let h =
-      '<p class="num mt-1.5 flex flex-wrap items-baseline gap-x-1 text-[11px] leading-snug text-[var(--color-muted)]"><span class="sr-only">Te bestellen in maat </span>';
-    shown.forEach((x, i) => {
-      if (i > 0) h += '<span aria-hidden="true" class="text-[var(--color-muted-dark)]">·</span>';
-      const cls = [
-        wanted.has(x.s) ? "font-bold text-[#0a0a0a]" : "",
-        x.pre ? "text-[var(--color-preorder)] underline decoration-dotted underline-offset-[3px]" : "",
-      ]
-        .filter(Boolean)
-        .join(" ");
-      h += `<span${x.pre ? ' title="Beschikbaar als pre-order"' : ""}${cls ? ` class="${cls}"` : ""}>${esc(x.s)}${
-        x.pre ? '<span class="sr-only"> (pre-order)</span>' : ""
-      }</span>`;
-    });
-    if (rest > 0) {
-      h += `<span aria-hidden="true" class="text-[var(--color-muted-dark)]">·</span><span>+${rest}<span class="sr-only"> meer</span></span>`;
-    }
-    return h + "</p>";
-  }
-
   /* -------------------------------------------------------------------- */
   /* Morph: patch live DOM to match markup                                 */
   /* -------------------------------------------------------------------- */
@@ -496,7 +456,8 @@
     }
 
     if (d.quickSizes.length > 1) {
-      let inner = "";
+      const all = f.maat.length === 0;
+      let inner = `<button type="button" data-key="s:" data-act="maat-all" aria-pressed="${all}" class="${chip(all)}">Alle maten</button>`;
       for (const s of d.quickSizes) {
         const on = f.maat.includes(s.value);
         const empty = s.count === 0 && !on;
@@ -722,18 +683,15 @@
   const bodyEl = document.querySelector("[data-col-body]");
   const footEl = document.querySelector("[data-col-foot]");
 
-  /* The server's cards, by product id; each remembers the sizes its strip
-     was drawn for. */
+  /* The server's cards, by product id. */
   const cards = new Map();
   for (const el of grid.querySelectorAll(":scope > article[data-pid]")) {
-    el.dataset.hl = "";
     cards.set(Number(el.dataset.pid), el);
   }
 
   let chipClears = new Map();
 
   function renderGrid(shown) {
-    const hl = f.maat.join(",");
     let cur = grid.firstElementChild;
     let pos = 0;
     for (const it of shown) {
@@ -749,16 +707,6 @@
         img.setAttribute("loading", eager ? "eager" : "lazy");
         img.setAttribute("decoding", eager ? "sync" : "async");
         img.setAttribute("fetchpriority", eager ? "high" : "auto");
-      }
-      if (el.dataset.hl !== hl) {
-        el.dataset.hl = hl;
-        const strip = el.querySelector("p.num");
-        const html = strip ? sizeStripHtml(it.inStock, it.preorder, f.maat) : "";
-        if (strip && html) {
-          tpl.innerHTML = html;
-          morphNode(strip, tpl.content.firstElementChild);
-          tpl.innerHTML = "";
-        }
       }
     }
     for (; cur; cur = cur.nextElementSibling) if (!cur.hidden) cur.hidden = true;
@@ -879,6 +827,9 @@
         break;
       case "merk":
         toggle("merk", v);
+        break;
+      case "maat-all":
+        update({ maat: [] });
         break;
       case "maat":
         toggle("maat", v);

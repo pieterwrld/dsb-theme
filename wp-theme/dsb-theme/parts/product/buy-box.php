@@ -87,9 +87,6 @@ $data = array(
 						<span class="accent-fill label-mono rounded-[2px] px-1.5 py-1 text-[11px] leading-none">−<?php echo (int) $price['discount']; ?>%</span>
 					<?php endif; ?>
 				</div>
-				<?php if ( ! $no_price ) : ?>
-					<p class="mt-2 text-[12px] text-muted">Incl. btw<?php echo dsb_c( 'commerce.free_shipping' ) ? ' · ' . esc_html( dsb_copy( 'free_shipping' ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
-				<?php endif; ?>
 				<?php
 				/* The price-reduction rule: next to a struck-through price, the
 				   lowest price of the 30 days before the reduction. The shop's
@@ -137,12 +134,13 @@ $data = array(
 				<span class="flex items-center gap-1.5 text-[12px] text-muted"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" class="flex-shrink-0"><rect x="4.2" y="10.4" width="15.6" height="9.4" rx="2"/><path d="M8 10.4V7.6a4 4 0 0 1 8 0v2.8"/></svg>Veilig afrekenen</span>
 			</div>
 
-			<?php get_template_part( 'parts/product/trust-block', null, array( 'ctx' => $ctx, 'st' => $st ) ); ?>
-
 			<?php
+			/* When it arrives first, then why order here: the timeline answers
+			   the question a buyer has at this point, the benefits back it up. */
 			if ( ! $no_price ) {
 				get_template_part( 'parts/product/delivery-timeline', null, array( 'ctx' => $ctx, 'st' => $st ) );
 			}
+			get_template_part( 'parts/product/trust-block', null, array( 'ctx' => $ctx, 'st' => $st ) );
 			get_template_part( 'parts/product/accordion', null, array( 'ctx' => $ctx ) );
 			?>
 

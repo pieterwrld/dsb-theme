@@ -127,7 +127,7 @@ $dsb_sale_href = dsb_link_href(
 	<div class="flex min-h-full flex-col">
 		<div class="flex flex-1 flex-col items-center justify-center px-8 py-12 text-center">
 			<span class="relative flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[var(--color-bg-off)]">
-				<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="text-[var(--color-muted-dark)]"><path d="M6 7h12l-1 12H7L6 7z"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7"/></svg>
+				<?php echo dsb_icon_bag( 28, 'text-[var(--color-muted-dark)]' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 				<span aria-hidden="true" class="absolute inset-0 rounded-full ring-1 ring-inset ring-[var(--color-border-custom)]"></span>
 			</span>
 			<p class="mt-5 text-[15.5px] font-semibold">Je winkelwagen is leeg</p>

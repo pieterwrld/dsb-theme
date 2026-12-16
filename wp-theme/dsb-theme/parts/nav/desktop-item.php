@@ -5,13 +5,15 @@
  * featured brands beside every brand A–Z. The panel opens on hover and on
  * focus (CSS); header.js adds Escape.
  *
- * @var array $args nav (dsb_nav_model()), item (one menu item of the model).
+ * @var array $args nav (dsb_nav_model()), item (one menu item of the model),
+ *                  gender (the department the item belongs to).
  */
 
 defined( 'ABSPATH' ) || exit;
 
 $dsb_nav    = $args['nav'];
 $dsb_item   = $args['item'];
+$dsb_gid    = (string) ( $args['gender'] ?? '' );
 $dsb_brands = 'brands' === $dsb_item['kind'];
 $dsb_panel  = $dsb_brands ? (bool) $dsb_nav['brands'] : (bool) $dsb_item['children'];
 ?>
@@ -33,7 +35,7 @@ $dsb_panel  = $dsb_brands ? (bool) $dsb_nav['brands'] : (bool) $dsb_item['childr
 								<div class="grid grid-cols-3 gap-2.5">
 									<?php
 									foreach ( dsb_nav_featured_brands( $dsb_nav ) as $dsb_b ) {
-										echo dsb_nav_tile_html( $dsb_b['href'], $dsb_b['name'], $dsb_b['image'], false ); // phpcs:ignore WordPress.Security.EscapeOutput
+										echo dsb_nav_tile_html( $dsb_b['href'], $dsb_b['name'], $dsb_b['images'][ $dsb_gid ] ?? $dsb_b['image'], false ); // phpcs:ignore WordPress.Security.EscapeOutput
 									}
 									?>
 								</div>

@@ -725,3 +725,267 @@ function dsb_flush_cache_once(): void {
 		dsb_flush_cache();
 	}
 }
+
+/* ------------------------------------------------------------------------
+ * Covers — the photo that stands for a link
+ * --------------------------------------------------------------------- */
+
+/**
+ * The product set a configured link opens, as the Store API takes it: a
+ * category, a brand, or a collection the owner set up (its categories, else
+ * its brands). Null for links that do not open a set of products.
+ */
+function dsb_link_query( $link ): ?array {
+	if ( ! is_array( $link ) ) {
+		return null;
+	}
+	$type  = (string) ( $link['type'] ?? '' );
+	$value = (string) ( $link['value'] ?? '' );
+	if ( '' === $value ) {
+		return null;
+	}
+	if ( 'category' === $type ) {
+		return array( 'category' => $value );
+	}
+	if ( 'brand' === $type ) {
+		return array( 'brand' => $value );
+	}
+	if ( 'collection' === $type ) {
+		foreach ( (array) dsb_c( 'collections', array() ) as $col ) {
+			if ( ! is_array( $col ) || ( $col['slug'] ?? '' ) !== $value ) {
+				continue;
+			}
+			$cats   = array_values( array_filter( array_map( 'strval', (array) ( $col['categories'] ?? array() ) ), 'strlen' ) );
+			$brands = array_values( array_filter( array_map( 'strval', (array) ( $col['brands'] ?? array() ) ), 'strlen' ) );
+			if ( $cats || $brands ) {
+				return array_filter(
+					array(
+						'category' => $cats ? implode( ',', $cats ) : null,
+						'brand'    => $brands ? implode( ',', $brands ) : null,
+					)
+				);
+			}
+			return null;
+		}
+		// No such collection: /collectie/<slug> falls back to the category.
+		return array( 'category' => $value );
+	}
+	return null;
+}
+
+/**
+ * The newest products of a set, in the order its page lists them before any
+ * filter (date, newest first): each id, category and brand slugs, whether it
+ * can be ordered, and — over the Store API — its photo. Null when the shop
+ * could not be read.
+ *
+ * In the shop itself this is three small queries (ids, then meta and terms
+ * for those ids in one go each), not a Store API page: the menu asks it for
+ * some twenty sets every time the catalogue changes.
+ */
+function dsb_cover_candidates( array $query, int $limit = 60 ): ?array {
+	$query = array_filter( $query, static fn( $v ) => is_string( $v ) && '' !== $v );
+	if ( ! $query ) {
+		return array();
+	}
+	$memo_key = md5( (string) wp_json_encode( array( $query, $limit ) ) );
+	static $memo = array();
+	if ( array_key_exists( $memo_key, $memo ) ) {
+		return $memo[ $memo_key ];
+	}
+
+	if ( dsb_is_remote() || ! function_exists( 'wc_get_product_visibility_term_ids' ) ) {
+		$res = dsb_api( '/wc/store/v1/products', $query + array( 'per_page' => min( 100, $limit ) ) );
+		if ( ! $res['ok'] ) {
+			return $memo[ $memo_key ] = null;
+		}
+		$out = array();
+		foreach ( $res['data'] as $p ) {
+			if ( ! is_array( $p ) ) {
+				continue;
+			}
+			$im    = $p['images'][0] ?? null;
+			$out[] = array(
+				'id'        => (int) ( $p['id'] ?? 0 ),
+				'cats'      => array_map( 'strval', array_column( (array) ( $p['categories'] ?? array() ), 'slug' ) ),
+				'brands'    => array_map( 'strval', array_column( (array) ( $p['brands'] ?? array() ), 'slug' ) ),
+				'orderable' => ! empty( $p['is_in_stock'] ),
+				'image'     => is_array( $im ) && ! empty( $im['src'] ) ? array(
+					'src'    => (string) $im['src'],
+					'thumb'  => (string) ( ( $im['thumbnail'] ?? '' ) ?: $im['src'] ),
+					'srcset' => (string) ( $im['srcset'] ?? '' ),
+				) : null,
+			);
+		}
+		return $memo[ $memo_key ] = $out;
+	}
+
+	// The Store API's own query: published, not hidden from the catalogue,
+	// the terms with their children, newest first.
+	$tax = array( 'relation' => 'AND' );
+	foreach ( array(
+		'category' => 'product_cat',
+		'brand'    => 'product_brand',
+	) as $k => $taxonomy ) {
+		if ( isset( $query[ $k ] ) ) {
+			$tax[] = array(
+				'taxonomy' => $taxonomy,
+				'field'    => 'slug',
+				'terms'    => array_values( array_filter( array_map( 'trim', explode( ',', $query[ $k ] ) ), 'strlen' ) ),
+			);
+		}
+	}
+	$vis  = wc_get_product_visibility_term_ids();
+	$hide = array_values(
+		array_filter(
+			array(
+				(int) ( $vis['exclude-from-catalog'] ?? 0 ),
+				'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ? (int) ( $vis['outofstock'] ?? 0 ) : 0,
+			)
+		)
+	);
+	if ( $hide ) {
+		$tax[] = array(
+			'taxonomy' => 'product_visibility',
+			'field'    => 'term_taxonomy_id',
+			'terms'    => $hide,
+			'operator' => 'NOT IN',
+		);
+	}
+	$ids = get_posts(
+		array(
+			'post_type'        => 'product',
+			'post_status'      => 'publish',
+			'fields'           => 'ids',
+			'posts_per_page'   => $limit,
+			'orderby'          => array(
+				'date' => 'DESC',
+				'ID'   => 'DESC',
+			),
+			'tax_query'        => $tax, // phpcs:ignore WordPress.DB.SlowDBQuery
+			'no_found_rows'    => true,
+			'suppress_filters' => true,
+		)
+	);
+	$ids = array_map( 'intval', (array) $ids );
+	if ( ! $ids ) {
+		return $memo[ $memo_key ] = array();
+	}
+	update_postmeta_cache( $ids );
+	update_object_term_cache( $ids, 'product' );
+	$pre = class_exists( 'DSB_SM_Preorders' ) && method_exists( 'DSB_SM_Preorders', 'product_enabled' );
+
+	$out = array();
+	foreach ( $ids as $id ) {
+		$cats   = get_the_terms( $id, 'product_cat' );
+		$brands = taxonomy_exists( 'product_brand' ) ? get_the_terms( $id, 'product_brand' ) : array();
+		$stock  = (string) get_post_meta( $id, '_stock_status', true );
+		$open   = 'outofstock' !== $stock;
+		if ( ! $open && $pre ) {
+			// Sold out, but the owner takes pre-orders for it: the page lists it with the orderable ones.
+			$product = wc_get_product( $id );
+			$open    = $product instanceof WC_Product && DSB_SM_Preorders::product_enabled( $product );
+		}
+		$out[]  = array(
+			'id'        => $id,
+			'cats'      => is_array( $cats ) ? array_map( 'strval', wp_list_pluck( $cats, 'slug' ) ) : array(),
+			'brands'    => is_array( $brands ) ? array_map( 'strval', wp_list_pluck( $brands, 'slug' ) ) : array(),
+			'orderable' => $open,
+			'image'     => null,
+		);
+	}
+	return $memo[ $memo_key ] = $out;
+}
+
+/** A candidate's photo: src (full), thumb (the shop's thumbnail size), srcset. */
+function dsb_cover_image( array $c ): ?array {
+	if ( is_array( $c['image'] ?? null ) ) {
+		return $c['image'];
+	}
+	$att = (int) get_post_thumbnail_id( (int) ( $c['id'] ?? 0 ) );
+	if ( $att <= 0 ) {
+		return null;
+	}
+	$src = (string) wp_get_attachment_image_url( $att, 'full' );
+	if ( '' === $src ) {
+		return null;
+	}
+	return array(
+		'src'    => $src,
+		'thumb'  => (string) ( wp_get_attachment_image_url( $att, 'woocommerce_thumbnail' ) ?: $src ),
+		'srcset' => (string) wp_get_attachment_image_srcset( $att, 'full' ),
+	);
+}
+
+/**
+ * The photo that stands for a link: the first product a visitor sees on the
+ * page it opens, taking the same order as that page (what can be ordered
+ * first, newest first) and, for a department link, the same department.
+ *
+ * Two refinements keep a stray product off the tile:
+ *  - $within: a menu item under "Sneakers" shows a sneaker, so the product
+ *    must also carry one of these categories when the set has such products;
+ *  - a set that is mostly one brand (Hermès Bouncing: 26 of 27 Hermès) shows
+ *    that brand, so a product filed in the wrong category never fronts it.
+ *
+ * @param string|null $gender A department id: only its products count.
+ * @param string[][]  $within Category lists tried in turn; the first one the
+ *                            set has products in narrows the choice.
+ * @return array{0: ?array, 1: bool} The photo (src, thumb, srcset) or null,
+ *                                   and whether the shop could be read.
+ */
+function dsb_link_cover( $link, ?string $gender = null, array $within = array() ): array {
+	$query = dsb_link_query( $link );
+	if ( ! $query ) {
+		return array( null, true );
+	}
+	$cands = dsb_cover_candidates( $query );
+	if ( null === $cands ) {
+		return array( null, false );
+	}
+	if ( ! $cands ) {
+		return array( null, true );
+	}
+
+	// The page's own order before any filter: orderable first, then newest.
+	$list = array_merge(
+		array_values( array_filter( $cands, static fn( $c ) => $c['orderable'] ) ),
+		array_values( array_filter( $cands, static fn( $c ) => ! $c['orderable'] ) )
+	);
+	if ( $gender ) {
+		$in   = array_values( array_filter( $list, static fn( $c ) => dsb_product_in_gender( $c['cats'], $gender ) ) );
+		$list = $in ? $in : $list;
+	}
+	foreach ( $within as $cats ) {
+		$cats = array_values( array_filter( array_map( 'strval', (array) $cats ), 'strlen' ) );
+		if ( ! $cats ) {
+			continue;
+		}
+		$in = array_values( array_filter( $list, static fn( $c ) => (bool) array_intersect( $cats, $c['cats'] ) ) );
+		if ( $in ) {
+			$list = $in;
+			break;
+		}
+	}
+	if ( ! isset( $query['brand'] ) ) {
+		$count = array();
+		foreach ( $cands as $c ) {
+			foreach ( array_unique( $c['brands'] ) as $b ) {
+				$count[ $b ] = ( $count[ $b ] ?? 0 ) + 1;
+			}
+		}
+		arsort( $count );
+		$main = (string) key( $count );
+		if ( '' !== $main && $count[ $main ] * 2 > count( $cands ) ) {
+			$in   = array_values( array_filter( $list, static fn( $c ) => in_array( $main, $c['brands'], true ) ) );
+			$list = $in ? $in : $list;
+		}
+	}
+	foreach ( $list as $c ) {
+		$img = dsb_cover_image( $c );
+		if ( $img ) {
+			return array( $img, true );
+		}
+	}
+	return array( null, true );
+}

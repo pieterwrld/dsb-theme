@@ -114,6 +114,7 @@ function dsb_enqueue(): void {
 		'home'     => home_url( '/' ),
 		'assets'   => get_theme_file_uri( 'assets/' ),
 		'storeApi' => esc_url_raw( rest_url( 'wc/store/v1/' ) ),
+		'rail'     => esc_url_raw( rest_url( 'dsb-theme/v1/rail' ) ),
 		'remote'   => dsb_is_remote(),
 		'urls'     => array(
 			'checkout' => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : (string) dsb_c( 'pages.checkout', '' ),

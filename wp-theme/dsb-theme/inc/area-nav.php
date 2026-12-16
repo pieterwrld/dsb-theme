@@ -39,7 +39,7 @@ function dsb_nav_model(): array {
 	$key = 'dsb_nav_' . dsb_cache_version() . '_' . md5(
 		(string) wp_json_encode(
 			array(
-				2,
+				3,
 				dsb_c( 'navigation', array() ),
 				dsb_c( 'collections', array() ),
 				home_url( '/' ),
@@ -76,18 +76,30 @@ function dsb_nav_build( ?bool &$complete = null ): array {
 	$default = (string) ( $nav['default_gender'] ?? '' );
 	$ids     = ! empty( $nav['gender_switch'] ) && count( $genders ) > 1 ? array_column( $genders, 'id' ) : array( $default );
 
-	// One catalogue read per distinct target, shared by every menu.
+	// One catalogue read per distinct target and context, shared by every menu.
 	$thumbs = array();
-	$thumb  = static function ( $link ) use ( &$thumbs, &$complete ): ?string {
+	$thumb  = static function ( $link, ?string $gender = null, array $within = array() ) use ( &$thumbs, &$complete ): ?string {
 		$link = is_array( $link ) ? $link : array();
-		$k    = ( $link['type'] ?? '' ) . ':' . ( $link['value'] ?? '' );
+		$k    = (string) wp_json_encode( array( $link['type'] ?? '', $link['value'] ?? '', $gender, $within ) );
 		if ( ! array_key_exists( $k, $thumbs ) ) {
-			list( $url, $ok ) = dsb_nav_link_thumb( $link );
+			list( $url, $ok ) = dsb_nav_link_thumb( $link, $gender, $within );
 			$thumbs[ $k ]     = $url;
 			$complete         = $complete && $ok;
 		}
 		return $thumbs[ $k ];
 	};
+
+	// Each department's shoes: its first category (men-shoes, women-shoes).
+	$shoes = array();
+	foreach ( (array) ( $nav['genders'] ?? array() ) as $g ) {
+		$cats = array_values( array_filter( array_map( 'strval', (array) ( $g['categories'] ?? array() ) ), 'strlen' ) );
+		if ( '' !== (string) ( $g['id'] ?? '' ) && $cats ) {
+			$shoes[ (string) $g['id'] ] = array(
+				'shoes' => $cats[0],
+				'all'   => $cats,
+			);
+		}
+	}
 
 	/* Brands: every brand term with products, minus the hidden ones. */
 	$terms = array();
@@ -126,18 +138,38 @@ function dsb_nav_build( ?bool &$complete = null ): array {
 			continue;
 		}
 		$is_featured = in_array( $slug, $featured, true );
-		$brands[]    = array(
+		// A featured brand's tile shows a shoe of the department being
+		// browsed: a men's shoe under Heren, a women's shoe under Dames, else
+		// any shoe of the brand, else the brand's first product.
+		$per = array();
+		foreach ( $ids as $gid ) {
+			if ( isset( $images[ $slug ] ) ) {
+				$per[ $gid ] = $images[ $slug ];
+			} elseif ( $is_featured ) {
+				$per[ $gid ] = $thumb(
+					array(
+						'type'  => 'brand',
+						'value' => $slug,
+					),
+					null,
+					array(
+						array( $shoes[ $gid ]['shoes'] ?? '' ),
+						array_column( $shoes, 'shoes' ),
+						$shoes[ $gid ]['all'] ?? array(),
+					)
+				);
+			} else {
+				$per[ $gid ] = null;
+			}
+		}
+		$brands[] = array(
 			'name'     => dsb_decode( (string) ( $b['name'] ?? $slug ) ),
 			'slug'     => $slug,
 			'href'     => dsb_brand_url( $slug ),
 			'featured' => $is_featured,
 			'count'    => (int) $b['count'],
-			'image'    => $images[ $slug ] ?? ( $is_featured ? $thumb(
-				array(
-					'type'  => 'brand',
-					'value' => $slug,
-				)
-			) : null ),
+			'images'   => $per,
+			'image'    => $per[ $default ] ?? ( $per ? reset( $per ) : null ),
 		);
 	}
 	usort(
@@ -166,6 +198,9 @@ function dsb_nav_build( ?bool &$complete = null ): array {
 			if ( ! $href ) {
 				continue;
 			}
+			// Under a category ("Sneakers") a child shows a product of that
+			// category too: Chanel under Dames > Sneakers is a women's shoe.
+			$parent = is_array( $link ) && 'category' === ( $link['type'] ?? '' ) ? (string) ( $link['value'] ?? '' ) : '';
 			$children = array();
 			foreach ( (array) ( $item['children'] ?? array() ) as $c ) {
 				if ( ! is_array( $c ) ) {
@@ -173,10 +208,11 @@ function dsb_nav_build( ?bool &$complete = null ): array {
 				}
 				$ch = dsb_link_href( $c['link'] ?? null, ! empty( $c['gender_filter'] ) ? $id : null );
 				if ( $ch ) {
+					$same       = is_array( $c['link'] ?? null ) && 'category' === ( $c['link']['type'] ?? '' ) && $parent === (string) ( $c['link']['value'] ?? '' );
 					$children[] = array(
 						'label' => (string) ( $c['label'] ?? '' ),
 						'href'  => $ch,
-						'image' => $thumb( $c['link'] ?? null ),
+						'image' => $thumb( $c['link'] ?? null, ! empty( $c['gender_filter'] ) ? $id : null, '' !== $parent && ! $same ? array( array( $parent ) ) : array() ),
 					);
 				}
 			}
@@ -201,27 +237,25 @@ function dsb_nav_build( ?bool &$complete = null ): array {
 }
 
 /**
- * A representative photo for a configured link: the term's own image when it
- * has one, otherwise the first product in the category, collection or brand
- * the link points at (on this shop no term carries an image, so the tile
- * borrows its contents'). The thumbnail size: these are small menu tiles.
+ * A menu tile's photo for a configured link: the term's own image when it has
+ * one, otherwise the photo dsb_link_cover() picks — the first product the
+ * page behind the link shows, in the department and category the tile sits
+ * in. Thumbnail size: these are small menu tiles.
  *
  * @return array{0: ?string, 1: bool} The URL (or null) and whether the
  *                                    catalogue could be read.
  */
-function dsb_nav_link_thumb( array $link ): array {
+function dsb_nav_link_thumb( array $link, ?string $gender = null, array $within = array() ): array {
 	$type  = (string) ( $link['type'] ?? '' );
 	$value = (string) ( $link['value'] ?? '' );
 	if ( '' === $value ) {
 		return array( null, true );
 	}
-	$query = null;
 	if ( 'category' === $type ) {
 		$own = dsb_nav_term_image( dsb_category_by_slug( $value ) );
 		if ( $own ) {
 			return array( $own, true );
 		}
-		$query = array( 'category' => $value );
 	} elseif ( 'brand' === $type ) {
 		foreach ( dsb_brand_terms() as $t ) {
 			if ( ( $t['slug'] ?? '' ) === $value ) {
@@ -232,29 +266,9 @@ function dsb_nav_link_thumb( array $link ): array {
 				break;
 			}
 		}
-		$query = array( 'brand' => $value );
-	} elseif ( 'collection' === $type ) {
-		foreach ( (array) dsb_c( 'collections', array() ) as $col ) {
-			if ( ( $col['slug'] ?? '' ) !== $value ) {
-				continue;
-			}
-			$cats = array_values( array_filter( array_map( 'strval', (array) ( $col['categories'] ?? array() ) ), 'strlen' ) );
-			$own  = array_values( array_filter( array_map( 'strval', (array) ( $col['brands'] ?? array() ) ), 'strlen' ) );
-			if ( $cats ) {
-				$query = array( 'category' => implode( ',', $cats ) );
-			} elseif ( $own ) {
-				$query = array( 'brand' => $own[0] );
-			}
-			break;
-		}
 	}
-	if ( ! $query ) {
-		return array( null, true );
-	}
-	$res = dsb_api( '/wc/store/v1/products', $query + array( 'per_page' => 1 ) );
-	$img = $res['ok'] ? ( $res['data'][0]['images'][0] ?? null ) : null;
-	$url = is_array( $img ) ? (string) ( ( $img['thumbnail'] ?? '' ) ?: ( $img['src'] ?? '' ) ) : '';
-	return array( '' !== $url ? $url : null, $res['ok'] );
+	list( $img, $ok ) = dsb_link_cover( $link, $gender, $within );
+	return array( $img ? (string) $img['thumb'] : null, $ok );
 }
 
 /** A Store API term's own image (thumbnail size), or null. */

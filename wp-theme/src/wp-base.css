@@ -101,3 +101,11 @@ body.admin-bar {
   margin: 2em 0;
   border-color: var(--color-border-custom, #e5e5e5);
 }
+
+/* Four lines of a review under its photo (the storefront has 2, 3 and 6). */
+.clamp-4 {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
