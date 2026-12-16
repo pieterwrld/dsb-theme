@@ -120,7 +120,7 @@
       "height": 941,
       "alt": "Luxe sneakers in een warm verlichte studio",
       "focal_x": 50,
-      "focal_y": 40,
+      "focal_y": 45,
       "srcset": "/media/hero/hero-studio-desktop.webp 1672w"
     },
     "image_mobile": {
@@ -130,7 +130,7 @@
       "height": 1671,
       "alt": "Luxe sneakers en designer kleding showcase",
       "focal_x": 50,
-      "focal_y": 30,
+      "focal_y": 45,
       "srcset": "/media/hero/hero-tracksuit-mobile.webp 941w"
     },
     "tone": "light",
@@ -174,109 +174,91 @@
       {
         "enabled": true,
         "label": "Nike",
-        "title": "Shop Nike",
+        "title": "Nike Travis Scott",
+        "image": {
+          "url": "/media/hero/cards/nike.webp",
+          "width": 400,
+          "height": 400,
+          "alt": "Nike Air Jordan 1 Low Travis Scott"
+        },
         "link": {
           "type": "brand",
           "value": "nike"
-        },
-        "image": {
-          "id": 0,
-          "url": "/media/hero/cards/nike.webp",
-          "width": 480,
-          "height": 600,
-          "alt": "Nike Air Jordan 1 Low Travis Scott",
-          "focal_x": 50,
-          "focal_y": 50
-        }
-      },
-      {
-        "enabled": true,
-        "label": "Louis Vuitton",
-        "title": "Shop Louis Vuitton",
-        "link": {
-          "type": "brand",
-          "value": "louis-vuitton"
-        },
-        "image": {
-          "id": 0,
-          "url": "/media/hero/cards/louis-vuitton-sneaker.webp",
-          "width": 640,
-          "height": 480,
-          "alt": "Louis Vuitton Tactic Runner in zwart-wit",
-          "focal_x": 50,
-          "focal_y": 50
-        }
-      },
-      {
-        "enabled": true,
-        "label": "Dior",
-        "title": "Shop Dior",
-        "link": {
-          "type": "brand",
-          "value": "dior"
-        },
-        "image": {
-          "id": 0,
-          "url": "/media/hero/cards/dior.webp",
-          "width": 480,
-          "height": 600,
-          "alt": "Dior B27 sneakers",
-          "focal_x": 50,
-          "focal_y": 50
-        }
-      },
-      {
-        "enabled": true,
-        "label": "Prada",
-        "title": "Shop Prada",
-        "link": {
-          "type": "brand",
-          "value": "prada"
-        },
-        "image": {
-          "id": 0,
-          "url": "/media/hero/cards/prada.webp",
-          "width": 640,
-          "height": 480,
-          "alt": "Prada America's Cup in midnight blue",
-          "focal_x": 50,
-          "focal_y": 50
-        }
-      },
-      {
-        "enabled": true,
-        "label": "Hermès",
-        "title": "Shop Hermès",
-        "link": {
-          "type": "brand",
-          "value": "hermes"
-        },
-        "image": {
-          "id": 0,
-          "url": "/media/hero/cards/hermes.webp",
-          "width": 480,
-          "height": 600,
-          "alt": "Hermès Bouncing sneakers",
-          "focal_x": 50,
-          "focal_y": 50
         }
       },
       {
         "enabled": true,
         "label": "Loro Piana",
-        "title": "Shop Loro Piana",
+        "title": "Loro Piana Weekend Walk",
+        "image": {
+          "url": "/media/hero/cards/loro-piana.webp",
+          "width": 400,
+          "height": 400,
+          "alt": "Loro Piana Weekend Walk Sneakers"
+        },
         "link": {
           "type": "brand",
           "value": "loro-piana"
-        },
+        }
+      },
+      {
+        "enabled": true,
+        "label": "Rick Owens",
+        "title": "Rick Owens Vintage Suede",
         "image": {
-          "id": 0,
-          "url": "/media/hero/cards/loro-piana.webp",
-          "width": 480,
-          "height": 600,
-          "alt": "Loro Piana Weekend Walk in grijs",
-          "focal_x": 50,
-          "focal_y": 50
+          "url": "/media/hero/cards/rick-owens.webp",
+          "width": 400,
+          "height": 400,
+          "alt": "Rick Owens Vintage Suede Sneakers"
+        },
+        "link": {
+          "type": "brand",
+          "value": "rick-owens"
+        }
+      },
+      {
+        "enabled": true,
+        "label": "Hermès",
+        "title": "Hermès Bouncing",
+        "image": {
+          "url": "/media/hero/cards/hermes.webp",
+          "width": 400,
+          "height": 400,
+          "alt": "Hermès Bouncing Sneakers"
+        },
+        "link": {
+          "type": "brand",
+          "value": "hermes"
+        }
+      },
+      {
+        "enabled": true,
+        "label": "Prada",
+        "title": "Prada America's Cup",
+        "image": {
+          "url": "/media/hero/cards/prada.webp",
+          "width": 400,
+          "height": 400,
+          "alt": "Prada America's Cup Sneakers"
+        },
+        "link": {
+          "type": "brand",
+          "value": "prada"
+        }
+      },
+      {
+        "enabled": true,
+        "label": "Chanel",
+        "title": "Chanel Tennis Trainers",
+        "image": {
+          "url": "/media/hero/cards/chanel.webp",
+          "width": 400,
+          "height": 400,
+          "alt": "Chanel Tennis Trainers"
+        },
+        "link": {
+          "type": "brand",
+          "value": "chanel"
         }
       }
     ]
@@ -1235,15 +1217,70 @@
     },
     "brands": {
       "featured": [
-        "loro-piana",
-        "hermes",
         "nike",
-        "dior",
-        "chanel",
-        "louis-vuitton"
+        "loro-piana",
+        "rick-owens",
+        "hermes",
+        "prada",
+        "chanel"
       ],
       "hidden": [],
-      "images": []
+      "images": [
+        {
+          "brand": "nike",
+          "image": {
+            "url": "/media/brands/nike.webp",
+            "width": 240,
+            "height": 240,
+            "alt": "Nike Travis Scott sneakers"
+          }
+        },
+        {
+          "brand": "loro-piana",
+          "image": {
+            "url": "/media/brands/loro-piana.webp",
+            "width": 240,
+            "height": 240,
+            "alt": "Loro Piana sneakers"
+          }
+        },
+        {
+          "brand": "rick-owens",
+          "image": {
+            "url": "/media/brands/rick-owens.webp",
+            "width": 240,
+            "height": 240,
+            "alt": "Rick Owens sneakers"
+          }
+        },
+        {
+          "brand": "hermes",
+          "image": {
+            "url": "/media/brands/hermes.webp",
+            "width": 240,
+            "height": 240,
+            "alt": "Hermès Bouncing sneakers"
+          }
+        },
+        {
+          "brand": "prada",
+          "image": {
+            "url": "/media/brands/prada.webp",
+            "width": 240,
+            "height": 240,
+            "alt": "Prada America's Cup sneakers"
+          }
+        },
+        {
+          "brand": "chanel",
+          "image": {
+            "url": "/media/brands/chanel.webp",
+            "width": 240,
+            "height": 240,
+            "alt": "Chanel Tennis Trainers"
+          }
+        }
+      ]
     }
   },
   "collections": [
