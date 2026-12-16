@@ -87,6 +87,36 @@ Rollback: Appearance → Themes → Ecomus → Activate, then Purge All again.
 A later version: upload the new `dsb-theme.zip` the same way and choose
 "Replace current with uploaded".
 
+## Updates without SSH or zips: the deploy key
+
+Once the theme and plugin are installed, later versions go live straight from
+this repository through the plugin's **Updates** page
+(`includes/modules/deploy.php`). No SSH, no uploads.
+
+Once: an administrator opens DSB Store Manager → Updates → **Sleutel maken**
+and pastes the key into the secure form Claude shows (it is stored in the
+session's environment and sent as `X-DSB-Deploy-Token`, never in chat or in
+this repository). Revoking the key on the same page turns deploying off.
+
+Each update, after the commit is pushed to the allowed branch:
+
+```bash
+curl -s https://dripstorebro.com/wp-json/dsb/v1/deploy
+```
+
+```bash
+curl -s -X POST https://dripstorebro.com/wp-json/dsb/v1/deploy -H 'Content-Type: application/json' -d '{"sha":"<full commit>","targets":["plugin","theme"]}'
+```
+
+The site checks that the commit is the head of the allowed branch, downloads
+it from GitHub, extracts only the theme and plugin folders, refuses anything
+whose PHP does not parse, swaps the folders, loads the home page, `/merken/`,
+a product page, the storefront route and admin-ajax, and puts the previous
+version back by itself on a server error. The last three versions of each are
+kept; `POST /wp-json/dsb/v1/deploy/rollback {"targets":["theme"]}` (or the
+Terugzetten buttons) restores one. Empty folders are not in a git archive:
+the theme's `woocommerce/` and the plugin's `languages/` hold no files.
+
 ## What switching does and doesn't do
 
 - `switch` activates `dsb-theme`, removes the preview, flushes the object

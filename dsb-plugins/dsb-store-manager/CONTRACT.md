@@ -153,6 +153,24 @@ autoloaded, never in a REST response). The storefront compares the header with
 the server-side environment variable `DSB_REVALIDATE_SECRET` and answers 503
 when that is not configured.
 
+## Deploy API (Updates page; key required)
+
+Every route answers only with the header `X-DSB-Deploy-Token: <key>`. The key
+is made under DSB Store Manager → Updates; only its SHA-256 is stored
+(`dsb_sm_deploy_key`). No key: 403. Wrong key: 401, and after 20 failures from
+one address in 15 minutes: 429. Responses are `Cache-Control: no-store`.
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /dsb/v1/deploy` | | versions, live commit per target, kept releases, last action |
+| `POST /dsb/v1/deploy` | `{"sha": "<40 hex>", "targets": ["plugin","theme"], "branch"?: "…", "force"?: false}` | 200 `{ok: true, checks…}`; 502 `{ok: false, rolled_back: true}` when the checks failed; 409 not the branch head or busy; 422 the files did not pass (nothing changed) |
+| `POST /dsb/v1/deploy/rollback` | `{"targets": ["theme"], "release"?: "theme-YYYYmmddHHMMSS-xxxxxxxx"}` | the newest (or named) kept release back, then checked |
+
+Only the head of an allowed branch (`dsb_sm_deploy_branches`) of
+`pieterwrld/dsb-theme` can be deployed. Releases live in
+`wp-content/dsb-deploy/releases/` (closed to the web); each live folder holds
+`.dsb-release.json` with the commit it came from.
+
 ## Plugin layout
 
 ```
@@ -170,7 +188,8 @@ Modules register through the core API (call these at file load):
 - `DSB_SM_Admin::register_page( $slug, $callable )` — page renderer for one of
   the fixed menu slugs: `dsb-sm` (Dashboard), `dsb-sm-homepage`,
   `dsb-sm-navigation`, `dsb-sm-collections`, `dsb-sm-preorders`,
-  `dsb-sm-sales`, `dsb-sm-reviews`, `dsb-sm-media`, `dsb-sm-settings`.
+  `dsb-sm-sales`, `dsb-sm-reviews`, `dsb-sm-media`, `dsb-sm-settings`,
+  `dsb-sm-updates`.
 - `DSB_SM_Admin::register_saver( $form, $callable )` — sanitises a posted
   settings form; returns `[ area => value, … ]` or a `WP_Error`.
 - `DSB_SM_Installer::register_schema( $key, $version, $callable )` — returns
