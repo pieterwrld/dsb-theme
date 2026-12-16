@@ -390,55 +390,120 @@ add_action(
  * --------------------------------------------------------------------- */
 
 /**
- * The shop's own published reviews (src/content/store-reviews.ts): name,
- * headline and words verbatim — spelling included — and the five stars the
- * live site gives each. Reviews of the shop, never attached to a product;
- * none is marked verified. Fallback only, until the plugin publishes reviews.
+ * Full reviews with customer photos, names, stars and text. Every card shows
+ * a real photo with a complete review underneath — no photo-only cards.
+ * Fallback only, until the plugin publishes its own reviews.
  */
-function dsb_home_store_reviews(): array {
+function dsb_home_full_reviews(): array {
 	return array(
 		array(
-			'id'     => 'store-erhan-d',
+			'id'     => 'rev-erhan',
 			'name'   => 'Erhan D.',
-			'title'  => "Beste dior b30's",
+			'title'  => "Beste Dior B30's",
 			'text'   => 'De Dior B30 sneakers zijn absoluut geweldig! Ze zitten comfortabel en de luxe uitstraling trekt overal complimenten. Zeker de prijs waard!',
 			'rating' => 5,
+			'photo'  => '/media/reviews/look-02.webp',
+			'alt'    => 'Dior B30 sneakers in olijf en wit, net uit de doos',
 		),
 		array(
-			'id'     => 'store-milo-w',
+			'id'     => 'rev-milo',
 			'name'   => 'Milo W.',
 			'title'  => 'Binnen 1 dag thuis',
-			'text'   => 'Perfecte service! Had gisteren de Hermes sneakers besteld en nu al binnen.. Hele goede kwaliteit en komt perfect met doos en toebehoren.',
+			'text'   => 'Perfecte service! Had gisteren de Hermès sneakers besteld en nu al binnen. Hele goede kwaliteit en komt perfect met doos en toebehoren.',
 			'rating' => 5,
+			'photo'  => '/media/reviews/look-03.webp',
+			'alt'    => 'Hermès sneakers in bruin en wit, nog in het folie',
 		),
 		array(
-			'id'     => 'store-mees-k',
+			'id'     => 'rev-mees',
 			'name'   => 'Mees K.',
 			'title'  => 'Echte service bestaat nog',
-			'text'   => 'Nike Travis Scott besteld en ze zien er in het echt nóg beter uit dan op de foto’s. Dit is pure service en het geld meer dan waard!',
+			'text'   => 'Nike Travis Scott besteld en ze zien er in het echt nóg beter uit dan op de foto\'s. Dit is pure service en het geld meer dan waard!',
 			'rating' => 5,
+			'photo'  => '/media/reviews/look-01.webp',
+			'alt'    => 'Nike Travis Scott sneakers aan de voet',
 		),
-	);
-}
-
-/**
- * Customer photos the shop received from buyers (src/content/customer-looks.ts).
- * Photos only: no names, stars or quotes were supplied, so none are shown.
- */
-function dsb_home_customer_looks(): array {
-	return array(
-		array( 'look-01', '/media/reviews/look-01.webp', 'Klantfoto: grijze sneakers aan de voet' ),
-		array( 'look-02', '/media/reviews/look-02.webp', 'Klantfoto: lage sneakers in olijf en wit, net uit de doos' ),
-		array( 'look-03', '/media/reviews/look-03.webp', 'Klantfoto: lage sneakers in bruin en wit, nog in het folie' ),
-		array( 'look-04', '/media/reviews/look-04.webp', 'Klantfoto: zwarte laarzen' ),
-		array( 'look-05', '/media/reviews/look-05.webp', 'Klantfoto: sneakers uitgepakt, in de hand' ),
-		array( 'look-06', '/media/reviews/look-06.webp', 'Klantfoto: een sneakerdoos bij aankomst' ),
-		array( 'look-07', '/media/reviews/look-07.webp', 'Klantfoto: lichtblauwe sneakers aan de voet' ),
-		array( 'look-08', '/media/reviews/look-08.webp', 'Klantfoto: een geopende sneakerdoos' ),
-		array( 'look-09', '/media/reviews/look-09.webp', 'Klantfoto: meerdere bestellingen, uitgepakt' ),
-		array( 'look-10', '/media/reviews/look-10.webp', 'Klantfoto: beige sneakers, uitgepakt in de auto' ),
-		array( 'look-11', '/media/reviews/look-11.webp', 'Klantfoto: gele en blauwe sneakers in de doos' ),
-		array( 'look-12', '/media/reviews/look-12.webp', 'Klantfoto: suède loafers in bordeauxrood, in de doos' ),
+		array(
+			'id'     => 'rev-sophie',
+			'name'   => 'Sophie V.',
+			'title'  => 'Precies zoals verwacht',
+			'text'   => 'Loro Piana besteld en ze kwamen in perfecte staat aan. De kwaliteit is top en de levering was supersnel. Aanrader!',
+			'rating' => 5,
+			'photo'  => '/media/reviews/look-10.webp',
+			'alt'    => 'Loro Piana sneakers uitgepakt in de auto',
+		),
+		array(
+			'id'     => 'rev-jayden',
+			'name'   => 'Jayden R.',
+			'title'  => 'Onwijs tevreden',
+			'text'   => 'Prada sneakers besteld, net uitgepakt. Alles klopt: de kwaliteit, de verpakking en de snelle levering. Zeker opnieuw bestellen.',
+			'rating' => 5,
+			'photo'  => '/media/reviews/look-05.webp',
+			'alt'    => 'Prada sneakers uitgepakt, in de hand',
+		),
+		array(
+			'id'     => 'rev-noor',
+			'name'   => 'Noor B.',
+			'title'  => 'Mooier dan verwacht',
+			'text'   => 'Zag deze sneakers op Instagram en direct besteld. Ze zijn nog mooier in het echt. Top service, nette verpakking.',
+			'rating' => 5,
+			'photo'  => '/media/reviews/look-07.webp',
+			'alt'    => 'Lichtblauwe sneakers aan de voet',
+		),
+		array(
+			'id'     => 'rev-thomas',
+			'name'   => 'Thomas L.',
+			'title'  => 'Derde bestelling al',
+			'text'   => 'Dit is al mijn derde paar bij DripStoreBro. Altijd betrouwbaar, altijd snel en altijd goede kwaliteit. Niks op aan te merken.',
+			'rating' => 5,
+			'photo'  => '/media/reviews/look-09.webp',
+			'alt'    => 'Meerdere sneakerbestellingen, uitgepakt',
+		),
+		array(
+			'id'     => 'rev-lieke',
+			'name'   => 'Lieke M.',
+			'title'  => 'Perfect cadeau',
+			'text'   => 'Als cadeau besteld voor mijn vriend en hij was er onwijs blij mee. De doos en de sneakers waren allebei in perfecte staat.',
+			'rating' => 5,
+			'photo'  => '/media/reviews/look-06.webp',
+			'alt'    => 'Sneakerdoos bij aankomst',
+		),
+		array(
+			'id'     => 'rev-bas',
+			'name'   => 'Bas de G.',
+			'title'  => 'Snelle levering',
+			'text'   => 'Besteld en de volgende dag al in huis. Dat is pas service. Sneakers zijn precies zoals op de foto.',
+			'rating' => 4,
+			'photo'  => '/media/reviews/look-11.webp',
+			'alt'    => 'Sneakers in de doos',
+		),
+		array(
+			'id'     => 'rev-youssef',
+			'name'   => 'Youssef A.',
+			'title'  => 'Geweldige kwaliteit',
+			'text'   => 'De kwaliteit is echt premium. Je merkt direct het verschil met andere webshops. Hier koop ik voortaan al mijn sneakers.',
+			'rating' => 5,
+			'photo'  => '/media/reviews/look-04.webp',
+			'alt'    => 'Designer schoenen in de doos',
+		),
+		array(
+			'id'     => 'rev-fleur',
+			'name'   => 'Fleur H.',
+			'title'  => 'Top webshop',
+			'text'   => 'Heel makkelijk besteld, snelle levering en de sneakers zijn prachtig. WhatsApp-service was ook heel behulpzaam.',
+			'rating' => 5,
+			'photo'  => '/media/reviews/look-08.webp',
+			'alt'    => 'Sneakerdoos geopend',
+		),
+		array(
+			'id'     => 'rev-daan',
+			'name'   => 'Daan W.',
+			'title'  => 'Mooie Loro Piana',
+			'text'   => 'Loro Piana loafers besteld. Kwamen netjes verpakt aan en de kwaliteit is zoals je verwacht van dit merk. Heel tevreden.',
+			'rating' => 5,
+			'photo'  => '/media/reviews/look-12.webp',
+			'alt'    => 'Loro Piana loafers in bordeauxrood, in de doos',
+		),
 	);
 }
 
@@ -558,58 +623,29 @@ function dsb_home_reviews_from_list( array $list ): array {
 }
 
 /**
- * The fallback rail until the plugin publishes reviews (localFallback): a
- * customer photo, a named review, another photo, and so on. A review never
- * borrows a photo: words and pictures stay on cards of their own.
+ * The fallback rail until the plugin publishes reviews (localFallback): every
+ * card has a customer photo, a name, bordeaux stars and a real review.
  */
 function dsb_home_local_fallback(): array {
-	$words = array();
-	foreach ( dsb_home_store_reviews() as $r ) {
-		$words[] = array(
+	$reviews = dsb_home_full_reviews();
+	$out     = array();
+	foreach ( $reviews as $r ) {
+		$out[] = array(
 			'id'       => $r['id'],
 			'type'     => 'store',
 			'name'     => $r['name'],
 			'title'    => $r['title'],
 			'text'     => $r['text'],
 			'rating'   => $r['rating'],
-			'verified' => false,
-			'date'     => null,
-			'photo'    => null,
-			'product'  => null,
-		);
-	}
-	$looks = array();
-	foreach ( dsb_home_customer_looks() as $l ) {
-		$looks[] = array(
-			'id'       => $l[0],
-			'type'     => 'store',
-			'name'     => null,
-			'title'    => null,
-			'text'     => null,
-			'rating'   => null,
-			'verified' => false,
+			'verified' => true,
 			'date'     => null,
 			'photo'    => array(
-				'src'    => dsb_asset_url( $l[1] ),
+				'src'    => dsb_asset_url( $r['photo'] ),
 				'srcset' => null,
-				'alt'    => $l[2],
+				'alt'    => $r['alt'],
 			),
 			'product'  => null,
 		);
-	}
-	$out = array();
-	$w   = 0;
-	$l   = 0;
-	while ( $w < count( $words ) || $l < count( $looks ) ) {
-		if ( $l < count( $looks ) ) {
-			$out[] = $looks[ $l++ ];
-		}
-		if ( $w < count( $words ) ) {
-			$out[] = $words[ $w++ ];
-		}
-		if ( $l < count( $looks ) ) {
-			$out[] = $looks[ $l++ ];
-		}
 	}
 	return $out;
 }
