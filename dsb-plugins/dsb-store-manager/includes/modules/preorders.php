@@ -34,6 +34,20 @@ final class DSB_SM_Preorders {
 	public const META_COST    = '_dsb_cost_price';
 	public const META_FLOOR   = '_dsb_min_price';
 
+	/**
+	 * Public custom fields, shown in the WooCommerce phone app's "Custom Fields"
+	 * section (no leading underscore, so the app lists them). The owner flips
+	 * META_MOBILE to "ja" to put a whole shoe on pre-order from the phone; it is
+	 * the authoritative product-level switch whenever it holds a clear yes/no,
+	 * and otherwise the desktop checkbox (META_ENABLED) decides. META_MOBILE_DAYS
+	 * is an optional lead time ("7-14" or "10") entered the same way.
+	 */
+	public const META_MOBILE      = 'pre-order';
+	public const META_MOBILE_DAYS = 'pre-order-dagen';
+	public const SEED_OPTION      = 'dsb_sm_preorder_mobile_seeded';
+	public const SEED_HOOK        = 'dsb_sm_seed_preorder_mobile';
+	public const AS_GROUP         = 'dsb-store-manager';
+
 	/** Cost fields of other plugins, read as a fallback, never written. */
 	public const FOREIGN_COST_KEYS = array( '_wc_cog_cost', '_alg_wc_cog_cost', '_purchase_price' );
 
@@ -128,6 +142,13 @@ final class DSB_SM_Preorders {
 			add_action( $hook, array( self::class, 'meta_changed' ), 10, 3 );
 		}
 		add_action( 'dsb_sm_settings_saved', array( self::class, 'settings_saved' ), 10, 1 );
+
+		// Phone app: keep the "pre-order" custom field present on every product so
+		// the owner can flip it from the WooCommerce app. Seeds existing products
+		// once (in batches) and backfills any newly created product.
+		add_action( self::SEED_HOOK, array( self::class, 'run_seed_batch' ), 10, 1 );
+		add_action( 'admin_init', array( self::class, 'ensure_mobile_seed' ) );
+		add_action( 'woocommerce_new_product', array( self::class, 'ensure_mobile_field_on_product' ), 20 );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -174,6 +195,62 @@ final class DSB_SM_Preorders {
 
 	public static function lead_label( ?array $lead ): string {
 		return $lead ? dsb_sm_format_lead_time( (int) $lead['min'], (int) $lead['max'] ) : '';
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Phone app: the "pre-order" custom field                              */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * The product-level switch as set from the WooCommerce phone app, or null
+	 * when the "pre-order" custom field is empty or not a clear yes/no. Dutch
+	 * and English spellings are both accepted so the owner can type what they
+	 * expect ("ja"/"nee", "yes"/"no", "aan"/"uit", 1/0).
+	 */
+	public static function mobile_switch( int $id ): ?bool {
+		$raw = get_post_meta( $id, self::META_MOBILE, true );
+		if ( ! is_scalar( $raw ) ) {
+			return null;
+		}
+		$val = strtolower( trim( (string) $raw ) );
+		if ( '' === $val ) {
+			return null;
+		}
+		if ( in_array( $val, array( 'ja', 'yes', 'aan', 'on', '1', 'true', 'waar', 'j', 'y' ), true ) ) {
+			return true;
+		}
+		if ( in_array( $val, array( 'nee', 'no', 'uit', 'off', '0', 'false', 'onwaar', 'n' ), true ) ) {
+			return false;
+		}
+		return null;
+	}
+
+	/**
+	 * Whether pre-orders are switched on for a product (by id). The phone-app
+	 * custom field wins whenever it holds a clear yes/no; otherwise the desktop
+	 * checkbox (META_ENABLED) decides.
+	 */
+	public static function product_switch( int $id ): bool {
+		$mobile = self::mobile_switch( $id );
+		if ( null !== $mobile ) {
+			return $mobile;
+		}
+		return 'yes' === get_post_meta( $id, self::META_ENABLED, true );
+	}
+
+	/** Optional product-level lead time from the phone app ("7-14" or "10"); null when unset or unparsable. */
+	public static function mobile_lead( int $id ): ?array {
+		$raw = trim( (string) get_post_meta( $id, self::META_MOBILE_DAYS, true ) );
+		if ( '' === $raw ) {
+			return null;
+		}
+		if ( preg_match( '/(\d+)\D+(\d+)/', $raw, $m ) ) {
+			return self::normalise_lead( $m[1], $m[2] );
+		}
+		if ( preg_match( '/(\d+)/', $raw, $m ) ) {
+			return self::normalise_lead( $m[1], $m[1] );
+		}
+		return null;
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -230,7 +307,7 @@ final class DSB_SM_Preorders {
 		$is_variation = $product->is_type( 'variation' );
 		$parent       = $is_variation ? self::parent_data( $product->get_parent_id() ) : null;
 
-		$product_on = $is_variation ? $parent['enabled'] : ( 'yes' === $product->get_meta( self::META_ENABLED, true, 'edit' ) );
+		$product_on = $is_variation ? $parent['enabled'] : self::product_switch( $product->get_id() );
 		if ( ! $product_on ) {
 			return 'disabled';
 		}
@@ -273,25 +350,38 @@ final class DSB_SM_Preorders {
 		return (bool) $product->is_purchasable();
 	}
 
-	/** Rule 6: size → product → shop default. */
+	/** Rule 6: size → product (phone app, then desktop) → shop default. */
 	public static function lead_time( WC_Product $product ): ?array {
-		$own = self::normalise_lead( $product->get_meta( self::META_MIN, true, 'edit' ), $product->get_meta( self::META_MAX, true, 'edit' ) );
-		if ( $own ) {
-			return $own;
-		}
-		if ( $product->is_type( 'variation' ) ) {
-			$parent = self::parent_data( $product->get_parent_id() );
-			if ( $parent['lead'] ) {
-				return $parent['lead'];
+		$is_variation = $product->is_type( 'variation' );
+		// A size's own lead time (only a variation carries one) wins.
+		if ( $is_variation ) {
+			$size = self::normalise_lead( $product->get_meta( self::META_MIN, true, 'edit' ), $product->get_meta( self::META_MAX, true, 'edit' ) );
+			if ( $size ) {
+				return $size;
 			}
+		}
+		$pid = $is_variation ? $product->get_parent_id() : $product->get_id();
+		// A product-level lead time set from the phone app is authoritative.
+		$mobile = self::mobile_lead( $pid );
+		if ( $mobile ) {
+			return $mobile;
+		}
+		// Desktop product-level lead time, then the shop default.
+		$parent = self::parent_data( $pid );
+		if ( $parent['lead'] ) {
+			return $parent['lead'];
 		}
 		return self::default_lead();
 	}
 
-	/** Lead time of the product itself (product → shop default), for the product-level API field. */
+	/** Lead time of the product itself (phone app → desktop → shop default), for the product-level API field. */
 	public static function product_lead_time( WC_Product $product ): ?array {
-		$id = $product->is_type( 'variation' ) ? $product->get_parent_id() : $product->get_id();
-		$p  = self::parent_data( $id );
+		$id     = $product->is_type( 'variation' ) ? $product->get_parent_id() : $product->get_id();
+		$mobile = self::mobile_lead( $id );
+		if ( $mobile ) {
+			return $mobile;
+		}
+		$p = self::parent_data( $id );
 		return $p['lead'] ? $p['lead'] : self::default_lead();
 	}
 
@@ -314,7 +404,7 @@ final class DSB_SM_Preorders {
 	private static function parent_data( int $id ): array {
 		if ( ! isset( self::$parent_memo[ $id ] ) ) {
 			self::$parent_memo[ $id ] = array(
-				'enabled' => 'yes' === get_post_meta( $id, self::META_ENABLED, true ),
+				'enabled' => self::product_switch( $id ),
 				'lead'    => self::normalise_lead( get_post_meta( $id, self::META_MIN, true ), get_post_meta( $id, self::META_MAX, true ) ),
 				'status'  => (string) get_post_status( $id ),
 				'title'   => (string) get_the_title( $id ),
@@ -498,7 +588,7 @@ final class DSB_SM_Preorders {
 
 	/** Our own meta keys change → drop the caches of that product (and its parent). */
 	public static function meta_changed( $meta_id, $object_id, $meta_key ): void {
-		if ( in_array( $meta_key, array( self::META_ENABLED, self::META_EXCLUDED, self::META_MIN, self::META_MAX, '_sale_price', '_price', '_stock', '_stock_status' ), true ) ) {
+		if ( in_array( $meta_key, array( self::META_ENABLED, self::META_EXCLUDED, self::META_MIN, self::META_MAX, self::META_MOBILE, self::META_MOBILE_DAYS, '_sale_price', '_price', '_stock', '_stock_status' ), true ) ) {
 			self::flush_product( (int) $object_id );
 		}
 	}
@@ -506,6 +596,75 @@ final class DSB_SM_Preorders {
 	public static function settings_saved( $area ): void {
 		if ( in_array( $area, array( 'commerce', 'copy' ), true ) ) {
 			self::bump_version();
+		}
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Phone app: seed the "pre-order" custom field                         */
+	/* ------------------------------------------------------------------ */
+
+	/** Schedule the one-time seed (in admin) once Action Scheduler is available. */
+	public static function ensure_mobile_seed(): void {
+		if ( get_option( self::SEED_OPTION ) ) {
+			return;
+		}
+		if ( ! function_exists( 'as_schedule_single_action' ) || ! function_exists( 'as_has_scheduled_action' ) ) {
+			return;
+		}
+		if ( as_has_scheduled_action( self::SEED_HOOK, null, self::AS_GROUP ) ) {
+			return;
+		}
+		as_schedule_single_action( time() + MINUTE_IN_SECONDS, self::SEED_HOOK, array( 0 ), self::AS_GROUP );
+	}
+
+	/**
+	 * Fill the phone-app "pre-order" custom field on every product that lacks it,
+	 * mirroring the current desktop switch, in batches of 100. Runs once (guarded
+	 * by SEED_OPTION) so the field is present to flip in the WooCommerce app.
+	 *
+	 * @param int $offset Where this batch starts.
+	 */
+	public static function run_seed_batch( $offset = 0 ): void {
+		$offset = max( 0, (int) $offset );
+		$batch  = 100;
+		$ids    = get_posts(
+			array(
+				'post_type'        => 'product',
+				'post_status'      => 'any',
+				'posts_per_page'   => $batch,
+				'offset'           => $offset,
+				'fields'           => 'ids',
+				'orderby'          => 'ID',
+				'order'            => 'ASC',
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+			)
+		);
+		foreach ( $ids as $id ) {
+			self::ensure_mobile_field_on_product( (int) $id );
+		}
+		if ( count( $ids ) >= $batch && function_exists( 'as_schedule_single_action' ) ) {
+			as_schedule_single_action( time() + 30, self::SEED_HOOK, array( $offset + $batch ), self::AS_GROUP );
+		} else {
+			update_option( self::SEED_OPTION, 1, false );
+		}
+	}
+
+	/**
+	 * Add the "pre-order" custom field to a product when it has none yet,
+	 * reflecting the current desktop switch. Never overwrites an owner's value.
+	 *
+	 * @param int $product_id Product id.
+	 */
+	public static function ensure_mobile_field_on_product( $product_id ): void {
+		$id = (int) $product_id;
+		if ( $id <= 0 || 'product' !== get_post_type( $id ) ) {
+			return;
+		}
+		$existing = get_post_meta( $id, self::META_MOBILE, true );
+		if ( '' === $existing || null === $existing ) {
+			$on = 'yes' === get_post_meta( $id, self::META_ENABLED, true );
+			update_post_meta( $id, self::META_MOBILE, $on ? 'ja' : 'nee' );
 		}
 	}
 
@@ -1219,7 +1378,7 @@ final class DSB_SM_Preorders {
 		woocommerce_wp_checkbox(
 			array(
 				'id'          => self::META_ENABLED,
-				'value'       => 'yes' === $product->get_meta( self::META_ENABLED, true, 'edit' ) ? 'yes' : 'no',
+				'value'       => self::product_switch( $product->get_id() ) ? 'yes' : 'no',
 				'label'       => __( 'Pre-orders toestaan voor dit product', 'dsb-store-manager' ),
 				'description' => $product->is_type( 'variable' )
 					? __( 'Eén vinkje voor de hele schoen: zet dit aan en elke uitverkochte maat wordt automatisch als pre-order aangeboden. Wil je één maat niet aanbieden, vink die dan uit onder Variaties.', 'dsb-store-manager' )
@@ -1253,7 +1412,7 @@ final class DSB_SM_Preorders {
 		echo '<p class="form-field dsb-po-rule"><span>' . esc_html__( 'Een uitverkochte maat wordt als pre-order aangeboden zodra pre-order aan staat voor het product, de maat niet los is uitgezet, er geen sale op die maat actief is en er een levertijd bekend is. Een pre-order verlaagt de voorraad niet.', 'dsb-store-manager' ) . '</span></p>';
 
 		$campaign = class_exists( 'DSB_SM_Sales' ) ? DSB_SM_Sales::campaign_for_product( $product->get_id(), array( 'active', 'scheduled' ) ) : null;
-		if ( $campaign && 'yes' === $product->get_meta( self::META_ENABLED, true, 'edit' ) ) {
+		if ( $campaign && self::product_switch( $product->get_id() ) ) {
 			$text = 'active' === $campaign->status
 				/* translators: %s: campaign name */
 				? sprintf( __( 'Dit product zit in de lopende sale-campagne "%s". Zolang de korting geldt, zijn pre-orders gepauzeerd. Je instelling blijft bewaard en werkt weer zodra de sale voorbij is.', 'dsb-store-manager' ), $campaign->name )
@@ -1320,7 +1479,7 @@ final class DSB_SM_Preorders {
 	private static function apply_fields( WC_Product $product, string $enabled, string $min, string $max, ?string $cost, ?string $floor ): void {
 		$is_variation = $product->is_type( 'variation' );
 		$before       = array(
-			'enabled' => ( $is_variation ? ! self::variation_excluded( $product ) : 'yes' === $product->get_meta( self::META_ENABLED, true, 'edit' ) ) ? 'yes' : 'no',
+			'enabled' => ( $is_variation ? ! self::variation_excluded( $product ) : self::product_switch( $product->get_id() ) ) ? 'yes' : 'no',
 			'min'     => (string) $product->get_meta( self::META_MIN, true, 'edit' ),
 			'max'     => (string) $product->get_meta( self::META_MAX, true, 'edit' ),
 		);
@@ -1337,6 +1496,9 @@ final class DSB_SM_Preorders {
 			$product->delete_meta_data( self::META_ENABLED );
 		} else {
 			$product->update_meta_data( self::META_ENABLED, $enabled );
+			// Mirror the desktop switch to the phone-app custom field so both
+			// surfaces always show the same state (last save wins).
+			$product->update_meta_data( self::META_MOBILE, 'yes' === $enabled ? 'ja' : 'nee' );
 		}
 		foreach ( array( self::META_MIN => $min, self::META_MAX => $max ) as $key => $value ) {
 			'' === $value ? $product->delete_meta_data( $key ) : $product->update_meta_data( $key, $value );
