@@ -452,7 +452,29 @@ final class DSB_SM_Deploy {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
+		$reset = array_filter( array_map( 'sanitize_key', (array) $request->get_param( 'reset_areas' ) ) );
+		if ( $result['ok'] && $reset ) {
+			$result['reset_areas'] = self::reset_areas( $reset );
+		}
 		return self::respond( $result, $result['ok'] ? 200 : 502 );
+	}
+
+	private static function reset_areas( array $areas ): array {
+		$valid  = DSB_SM_Settings::areas();
+		$done   = array();
+		foreach ( $areas as $area ) {
+			if ( in_array( $area, $valid, true ) ) {
+				DSB_SM_Settings::reset( $area );
+				$done[] = $area;
+			}
+		}
+		if ( $done ) {
+			DSB_SM_Settings::flush_cache();
+			if ( function_exists( 'dsb_sm_storefront_changed' ) ) {
+				dsb_sm_storefront_changed( array( 'dsb-config' ) );
+			}
+		}
+		return $done;
 	}
 
 	public static function rest_rollback( WP_REST_Request $request ) {
