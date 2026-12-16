@@ -414,3 +414,53 @@ function dsb_checkout_order_notes( WC_Checkout $checkout ): void {
 function dsb_checkout_item_count(): int {
 	return function_exists( 'WC' ) && WC()->cart ? (int) WC()->cart->get_cart_contents_count() : 0;
 }
+
+/*
+ * WooCommerce's own price output (checkout, cart page, account, the e-mails
+ * sent while a customer orders) in the theme's notation, € 1.299,95: the
+ * shop's settings print € 1,299.95, which the drawer and the product pages
+ * do not. Only on the storefront: the dashboard keeps the shop's settings.
+ */
+add_filter(
+	'wc_price_args',
+	static function ( $args ) {
+		if ( is_admin() && ! wp_doing_ajax() ) {
+			return $args;
+		}
+		$currency = '' !== (string) ( $args['currency'] ?? '' ) ? (string) $args['currency'] : get_woocommerce_currency();
+		if ( 'EUR' !== $currency ) {
+			return $args;
+		}
+		$args['decimal_separator']  = ',';
+		$args['thousand_separator'] = '.';
+		$args['price_format']       = '%1$s&nbsp;%2$s';
+		return $args;
+	}
+);
+
+// The newsletter plugin's checkbox at the order button, in the shop's language.
+add_filter(
+	'woocommerce_form_field_args',
+	static function ( $args, $key ) {
+		if ( 'sender_newsletter' === $key && 'checkbox' === ( $args['type'] ?? '' ) ) {
+			$args['label'] = 'Ja, ik wil de nieuwsbrief ontvangen';
+		}
+		return $args;
+	},
+	10,
+	2
+);
+
+// A code that does not exist, said the way the coupon field says it.
+add_filter(
+	'woocommerce_coupon_error',
+	static function ( $message, $code, $coupon ) {
+		if ( class_exists( 'WC_Coupon' ) && (int) $code === WC_Coupon::E_WC_COUPON_NOT_EXIST ) {
+			$name = $coupon instanceof WC_Coupon ? strtoupper( $coupon->get_code() ) : '';
+			return '' !== $name ? sprintf( 'De kortingscode %s bestaat niet. Controleer de spelling.', esc_html( $name ) ) : 'Deze kortingscode bestaat niet. Controleer de spelling.';
+		}
+		return $message;
+	},
+	10,
+	3
+);
