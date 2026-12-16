@@ -208,6 +208,12 @@ a.dsb-stat:hover { border-color: var(--dsb-line-strong); transform: translateY(-
 
 /* Log list ------------------------------------------------------------- */
 .dsb-log { list-style: none; margin: 0; padding: 0; }
+.dsb-log li > form { flex-shrink: 0; }
+.dsb-kv { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0; }
+.dsb-kv dt { color: var(--dsb-muted); font-weight: 600; }
+.dsb-kv dd { margin: 0; overflow-wrap: anywhere; }
+.dsb-secret { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 600px) { .dsb-kv { grid-template-columns: 1fr; gap: 2px; } .dsb-kv dd { margin-bottom: 10px; } }
 .dsb-log li { display: flex; gap: 12px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--dsb-line); }
 .dsb-log li:last-child { border-bottom: 0; }
 .dsb-log__who { color: var(--dsb-muted); font-size: 12px; white-space: nowrap; }

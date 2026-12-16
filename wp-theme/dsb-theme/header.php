@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <?php wp_head(); ?>
 </head>
-<body <?php body_class( 'flex min-h-screen flex-col bg-white text-[#0a0a0a]' ); ?>>
+<body <?php body_class( 'dsb-theme flex min-h-screen flex-col bg-white text-[#0a0a0a]' ); ?>>
 <?php wp_body_open(); ?>
 <a class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold" href="#main">Naar de inhoud</a>
 <?php

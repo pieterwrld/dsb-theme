@@ -1,6 +1,6 @@
 <?php
 /**
- * The admin shell: one top-level menu with nine fixed pages, shared assets,
+ * The admin shell: one top-level menu with ten fixed pages, shared assets,
  * notices, and a single save handler for every settings form.
  *
  * Modules provide the page bodies (register_page) and sanitize their own forms
@@ -32,6 +32,7 @@ final class DSB_SM_Admin {
 			'dsb-sm-reviews'     => __( 'Reviews', 'dsb-store-manager' ),
 			'dsb-sm-media'       => __( 'Media & afbeeldingen', 'dsb-store-manager' ),
 			'dsb-sm-settings'    => __( 'Winkelinstellingen', 'dsb-store-manager' ),
+			'dsb-sm-updates'     => __( 'Updates', 'dsb-store-manager' ),
 		);
 	}
 
@@ -123,6 +124,7 @@ final class DSB_SM_Admin {
 					'moved'       => __( 'Volgorde aangepast. Vergeet niet op te slaan.', 'dsb-store-manager' ),
 					'default_img' => __( 'Standaardafbeelding', 'dsb-store-manager' ),
 					'auto_img'    => __( 'Automatisch (productfoto)', 'dsb-store-manager' ),
+					'copied'      => __( 'Gekopieerd', 'dsb-store-manager' ),
 				),
 			)
 		);

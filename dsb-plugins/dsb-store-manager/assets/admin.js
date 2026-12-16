@@ -320,6 +320,29 @@
     }
   });
 
+  // Copy buttons: data-dsb-copy="<input id>".
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-dsb-copy]");
+    if (!btn) return;
+    var field = document.getElementById(btn.getAttribute("data-dsb-copy"));
+    if (!field) return;
+    var label = btn.textContent;
+    var done = function () {
+      btn.textContent = (window.DSB_SM && DSB_SM.i18n && DSB_SM.i18n.copied) || "Gekopieerd";
+      window.setTimeout(function () { btn.textContent = label; }, 1600);
+    };
+    var fallback = function () {
+      field.focus();
+      field.select();
+      try { document.execCommand("copy"); done(); } catch (err) { /* selected; the user can copy */ }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(field.value).then(done, fallback);
+    } else {
+      fallback();
+    }
+  });
+
   // WooCommerce's product search fields need a nudge after we add rows.
   document.addEventListener("click", function (e) {
     if (e.target.closest && e.target.closest("[data-dsb-add]") && window.jQuery) {
