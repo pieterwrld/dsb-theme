@@ -61,6 +61,16 @@ const DSB_FOREIGN_UI_PLUGINS = array(
 	'wp-whatsapp-chat',
 );
 
+/**
+ * Scripts that only register a block for the editor. The newsletter plugin
+ * queues its block on every page, which pulls React and the whole block
+ * library into the storefront; where the theme renders the page, and on
+ * WooCommerce's pages, no such block can appear.
+ */
+const DSB_EDITOR_ONLY_HANDLES = array(
+	'subscribe-newsletter-block',
+);
+
 /** WooCommerce's own front-end files, which drive markup the theme does not use. */
 const DSB_FOREIGN_WC_HANDLES = array(
 	'wc-cart-fragments',
@@ -112,20 +122,23 @@ function dsb_compat_missing_theme_file( string $src ): bool {
 /** Dequeues every queued script and style a foreign UI plugin registered. */
 function dsb_compat_dequeue_foreign(): void {
 	$own = dsb_is_own_template();
-	// A cart, checkout or account page made with the page builder shows only
-	// WooCommerce's own markup (inc/area-pages.php): the builder's files go,
-	// every other plugin's stay, payment and discount plugins included.
-	$builder_wc = ! $own && function_exists( 'dsb_page_kind' ) && 'wc' === dsb_page_kind();
-	$plugins    = $own ? array_merge( DSB_BUILDER_PLUGINS, DSB_FOREIGN_UI_PLUGINS ) : ( $builder_wc ? DSB_BUILDER_PLUGINS : array() );
-	// The builder's generated files (uploads/elementor) and its web fonts go with it.
-	$regex      = $plugins ? '#/wp-content/(plugins/(' . implode( '|', array_map( 'preg_quote', $plugins ) ) . ')|uploads/elementor)/#' : '';
+	// The cart, checkout and account pages show only WooCommerce's own markup,
+	// whether or not they were made with the page builder (inc/area-pages.php):
+	// the builder's files go (left alone, they load without their settings and
+	// throw), every other plugin's stay, payment and discount plugins included.
+	$wc_page = ! $own && function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() );
+	$plugins = $own ? array_merge( DSB_BUILDER_PLUGINS, DSB_FOREIGN_UI_PLUGINS ) : ( $wc_page ? DSB_BUILDER_PLUGINS : array() );
+	// The builder's generated files (uploads/elementor and the add-ons' own
+	// folder there) and its web fonts go with it.
+	$regex = $plugins ? '#/wp-content/(plugins/(' . implode( '|', array_map( 'preg_quote', $plugins ) ) . ')|uploads/(elementor|premium-addons-elementor))/#' : '';
 	foreach ( array( wp_scripts(), wp_styles() ) as $deps ) {
 		foreach ( (array) $deps->queue as $handle ) {
 			$src = isset( $deps->registered[ $handle ] ) ? (string) $deps->registered[ $handle ]->src : '';
 			// The chat plugin's button duplicates the theme's: gone on every page.
 			$chat = 0 === strpos( $handle, 'qlwapp' ) || false !== strpos( $src, '/plugins/wp-whatsapp-chat/' );
 			$builder = '' !== $regex && ( preg_match( $regex, $src ) || 0 === strpos( $handle, 'elementor-gf-' ) );
-			if ( $chat || $builder || dsb_compat_missing_theme_file( $src ) || ( $own && in_array( $handle, DSB_FOREIGN_WC_HANDLES, true ) ) ) {
+			$editor = ( $own || $wc_page ) && in_array( $handle, DSB_EDITOR_ONLY_HANDLES, true );
+			if ( $chat || $builder || $editor || dsb_compat_missing_theme_file( $src ) || ( $own && in_array( $handle, DSB_FOREIGN_WC_HANDLES, true ) ) ) {
 				$deps->dequeue( $handle );
 			}
 		}
