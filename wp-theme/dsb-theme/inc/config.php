@@ -29,6 +29,12 @@ function dsb_cfg(): array {
 		$json = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null;
 		$cfg  = is_array( $json ) ? $json : array();
 	}
+	// Pages of this site as WordPress links them (dsb_local_href()).
+	foreach ( (array) ( $cfg['pages'] ?? array() ) as $key => $url ) {
+		if ( is_string( $url ) && '' !== $url ) {
+			$cfg['pages'][ $key ] = dsb_local_href( $url );
+		}
+	}
 	return $cfg;
 }
 
@@ -218,10 +224,30 @@ function dsb_link_href( $link, ?string $gender = null ): ?string {
 		case 'page':
 		case 'url':
 			$url = (string) ( $link['url'] ?? ( 'url' === $type ? $value : '' ) );
-			return '' !== $url ? $url : null;
+			return '' !== $url ? dsb_local_href( $url ) : null;
 		default:
 			return null;
 	}
+}
+
+/**
+ * A path on this site (/verzendbeleid) as WordPress links it: on the site's
+ * address, with the trailing slash of its permalinks, which saves every
+ * visitor a redirect. Other links are returned as they are.
+ */
+function dsb_local_href( string $url ): string {
+	$home = untrailingslashit( home_url() );
+	if ( 0 === strpos( $url, $home . '/' ) ) {
+		$path = substr( $url, strlen( $home ) );
+	} elseif ( preg_match( '#^/(?!/)#', $url ) ) {
+		$path = $url;
+	} else {
+		return $url;
+	}
+	if ( ! preg_match( '#^(/[^?\#]*)(.*)$#s', $path, $m ) || preg_match( '#\.[a-z0-9]{2,5}$#i', $m[1] ) ) {
+		return $url;
+	}
+	return home_url( user_trailingslashit( '/' . ltrim( $m[1], '/' ) ) ) . $m[2];
 }
 
 function dsb_is_external( string $href ): bool {
