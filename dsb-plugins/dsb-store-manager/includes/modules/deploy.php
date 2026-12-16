@@ -22,6 +22,10 @@
  *  - One deploy at a time. Every deploy and rollback is logged; caches are
  *    purged after a change.
  *
+ * Preview: any page with ?dsb-preview=1 and a valid X-DSB-Deploy-Token
+ * header is rendered with dsb-theme, uncached, while another theme is
+ * active. Visitors without the key never see it.
+ *
  * REST (namespace dsb/v1), every route behind header X-DSB-Deploy-Token:
  *   GET  /deploy           status: versions, live commits, kept releases
  *   POST /deploy           {"sha": "<40 hex>", "targets": ["plugin","theme"], "branch": "…", "force": false}
@@ -51,6 +55,7 @@ final class DSB_SM_Deploy {
 	private const LOCK_STALE = 15 * MINUTE_IN_SECONDS;
 
 	public static function init(): void {
+		self::maybe_preview();
 		add_action( 'rest_api_init', array( self::class, 'routes' ) );
 		// themes.php switches to a default theme when the active one looks
 		// incomplete. During the microseconds of a swap it would, so skip
@@ -384,6 +389,34 @@ final class DSB_SM_Deploy {
 	private static function ordered_targets( array $wanted ): array {
 		$wanted = array_map( 'strval', $wanted );
 		return array_values( array_filter( array_keys( self::targets() ), static fn( $t ) => in_array( $t, $wanted, true ) ) );
+	}
+
+	/**
+	 * Renders this request with dsb-theme for the key holder, so a new theme
+	 * can be checked on the real shop before it is switched on. Runs while
+	 * plugins load, before WordPress picks the theme.
+	 */
+	private static function maybe_preview(): void {
+		if ( empty( $_GET['dsb-preview'] ) || empty( $_SERVER['HTTP_X_DSB_DEPLOY_TOKEN'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		$key   = (array) get_option( self::OPT_KEY, array() );
+		$token = (string) wp_unslash( $_SERVER['HTTP_X_DSB_DEPLOY_TOKEN'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only hashed.
+		if ( empty( $key['hash'] ) || ! hash_equals( (string) $key['hash'], hash( 'sha256', $token ) ) ) {
+			return;
+		}
+		if ( ! is_file( get_theme_root( 'dsb-theme' ) . '/dsb-theme/style.css' ) ) {
+			return;
+		}
+		$theme = static fn() => 'dsb-theme';
+		add_filter( 'stylesheet', $theme, 99 );
+		add_filter( 'template', $theme, 99 );
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		add_action( 'init', static fn() => do_action( 'litespeed_control_set_nocache', 'dsb preview' ), 1 );
+		add_action( 'send_headers', 'nocache_headers' );
+		add_action( 'send_headers', static fn() => header( 'X-Robots-Tag: noindex' ) );
 	}
 
 	/* ------------------------------------------------------------------ */
