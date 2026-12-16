@@ -62,7 +62,9 @@ const fonts = `
 }
 /* The metric-matched fallbacks next/font gives the storefront: Arial sized to
    Geist's metrics, so text keeps its box while the web font loads and glyphs
-   Geist lacks (the sale badge's ✦ and −) come from the same face as there. */
+   Geist lacks (the sale badge's ✦, the links' →) come from the same face as
+   there. The stacks below are the storefront's own, plus the generic family:
+   no system UI font in between, which would draw those glyphs differently. */
 @font-face {
   font-family: "Geist Fallback";
   src: local("Arial");
@@ -80,8 +82,8 @@ const fonts = `
   size-adjust: 134.59%;
 }
 :root {
-  --font-geist-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-geist-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-geist-sans: "Geist", "Geist Fallback", sans-serif;
+  --font-geist-mono: "Geist Mono", "Geist Mono Fallback", monospace;
 }
 `;
 const extras = existsSync(join(here, "src"))
