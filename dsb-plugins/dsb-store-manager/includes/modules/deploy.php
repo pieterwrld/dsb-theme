@@ -417,6 +417,16 @@ final class DSB_SM_Deploy {
 		add_action( 'init', static fn() => do_action( 'litespeed_control_set_nocache', 'dsb preview' ), 1 );
 		add_action( 'send_headers', 'nocache_headers' );
 		add_action( 'send_headers', static fn() => header( 'X-Robots-Tag: noindex' ) );
+		// The switch pauses the previous theme's own plugins
+		// (modules/theme-switch.php): the preview leaves them out as well.
+		add_action(
+			'plugin_loaded',
+			static function ( $file ): void {
+				if ( function_exists( 'dsb_sm_mute_old_theme_plugin' ) ) {
+					dsb_sm_mute_old_theme_plugin( (string) $file );
+				}
+			}
+		);
 		// A fatal error in the preview shows its message to the key holder
 		// (only), so it can be fixed before the theme goes live.
 		add_filter(

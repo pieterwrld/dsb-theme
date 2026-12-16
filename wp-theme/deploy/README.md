@@ -122,6 +122,17 @@ the theme's `woocommerce/` and the plugin's `languages/` hold no files.
 - `switch` activates `dsb-theme`, removes the preview, flushes the object
   cache and purges LiteSpeed. The old theme (Ecomus) stays installed;
   Elementor and the other plugins stay active (plain pages may use them).
+- **Ecomus Addons is paused by the switch** (DSB Store Manager,
+  `modules/theme-switch.php`), however the theme is activated: wp-admin,
+  WP-CLI or `server.sh`. The plugin builds its widgets and its product layout
+  on the Ecomus theme's own classes; with any other theme active, a page that
+  holds one of its widgets ends in a fatal error (the cart page,
+  `/shop-cart/`, does). Its settings and data stay. Switching back to Ecomus
+  turns it on again; both steps are logged (type `theme`). Turned on by hand
+  while `dsb-theme` is active, it gets an admin notice.
+- The preview (`?dsb-preview=1` with the deploy key) leaves Ecomus Addons out
+  of the request as well, so it shows the shop as it is after the switch. A
+  fatal error in the preview shows its message to the key holder.
 - `install` (while the old theme is still active) records WooCommerce's
   current image sizes in the `dsb_wc_image_sizes` option, and `dsb-theme`
   reports exactly those. Without that, WooCommerce would regenerate every
@@ -129,4 +140,6 @@ the theme's `woocommerce/` and the plugin's `languages/` hold no files.
 - The theme writes no rewrite rules and changes no product, order or page.
   Widgets of the old theme come back when it is reactivated.
 - `inc/compat.php` keeps the page builder's and the WhatsApp chat plugin's
-  front-end files off the theme's own templates.
+  front-end files off the theme's own templates, puts the theme's template
+  back where a builder plugin swaps in its own, and drops files that plugins
+  load from the active theme's folder that this theme does not have.
