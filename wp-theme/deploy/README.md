@@ -130,6 +130,11 @@ the theme's `woocommerce/` and the plugin's `languages/` hold no files.
   `/shop-cart/`, does). Its settings and data stay. Switching back to Ecomus
   turns it on again; both steps are logged (type `theme`). Turned on by hand
   while `dsb-theme` is active, it gets an admin notice.
+- With the deploy key the switch needs no wp-admin: `POST /dsb/v1/deploy/theme`
+  with `{"theme":"dsb-theme"}` switches, purges the caches and checks home,
+  brands, a product, the cart and the storefront API. When a check fails,
+  Ecomus is switched on again at once (Ecomus Addons with it). The same route
+  with `{"theme":"ecomus"}` switches back by hand.
 - The preview (`?dsb-preview=1` with the deploy key) leaves Ecomus Addons out
   of the request as well, so it shows the shop as it is after the switch. A
   fatal error in the preview shows its message to the key holder.

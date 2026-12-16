@@ -165,6 +165,7 @@ one address in 15 minutes: 429. Responses are `Cache-Control: no-store`.
 | `GET /dsb/v1/deploy` | | versions, live commit per target, kept releases, last action |
 | `POST /dsb/v1/deploy` | `{"sha": "<40 hex>", "targets": ["plugin","theme"], "branch"?: "…", "force"?: false}` | 200 `{ok: true, checks…}`; 502 `{ok: false, rolled_back: true}` when the checks failed; 409 not the branch head or busy; 422 the files did not pass (nothing changed) |
 | `POST /dsb/v1/deploy/rollback` | `{"targets": ["theme"], "release"?: "theme-YYYYmmddHHMMSS-xxxxxxxx"}` | the newest (or named) kept release back, then checked |
+| `POST /dsb/v1/deploy/theme` | `{"theme": "dsb-theme"}`, or the theme that was active before it (`switch.previous_theme` in the status) | switches the active theme, purges the caches and checks home, brands, a product, the cart and the storefront API; 502 `{ok: false, rolled_back: true}` when a check failed and the previous theme is on again; 403 any other theme |
 
 Only the head of an allowed branch (`dsb_sm_deploy_branches`) of
 `pieterwrld/dsb-theme` can be deployed. Releases live in

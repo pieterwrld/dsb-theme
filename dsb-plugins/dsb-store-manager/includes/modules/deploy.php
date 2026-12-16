@@ -45,6 +45,7 @@ final class DSB_SM_Deploy {
 	public const OPT_BRANCHES = 'dsb_sm_deploy_branches';
 	public const OPT_STATE    = 'dsb_sm_deploy_state';
 	public const OPT_LOCK     = 'dsb_sm_deploy_lock';
+	public const OPT_PREV     = 'dsb_sm_previous_theme';
 
 	private const KEEP       = 3;
 	private const MAX_ZIP    = 80 * MB_IN_BYTES;
@@ -227,6 +228,22 @@ final class DSB_SM_Deploy {
 		);
 		register_rest_route(
 			'dsb/v1',
+			'/deploy/theme',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'rest_theme' ),
+				'permission_callback' => array( self::class, 'permission' ),
+				'args'                => array(
+					'theme' => array(
+						'type'     => 'string',
+						'required' => true,
+						'pattern'  => '^[a-z0-9_-]{1,64}$',
+					),
+				),
+			)
+		);
+		register_rest_route(
+			'dsb/v1',
 			'/deploy/rollback',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -302,6 +319,12 @@ final class DSB_SM_Deploy {
 			'wordpress'    => get_bloginfo( 'version' ),
 			'woocommerce'  => defined( 'WC_VERSION' ) ? WC_VERSION : null,
 			'active_theme' => get_stylesheet(),
+			'switch'       => array(
+				'previous_theme'       => (string) get_option( self::OPT_PREV, '' ),
+				'image_sizes_recorded' => false !== get_option( 'dsb_wc_image_sizes' ),
+				'old_theme_plugins'    => function_exists( 'dsb_sm_old_theme_plugins' ) ? dsb_sm_old_theme_plugins() : array(),
+				'paused_plugins'       => get_option( 'dsb_sm_paused_plugins', null ),
+			),
 			'zip'          => class_exists( 'ZipArchive' ),
 			'file_mods'    => self::file_mods_allowed(),
 			'targets'      => array(),
@@ -383,6 +406,89 @@ final class DSB_SM_Deploy {
 			return $result;
 		}
 		return self::respond( $result, $result['ok'] ? 200 : 502 );
+	}
+
+	/**
+	 * Switches the active theme: to dsb-theme, or back to the theme that was
+	 * active before it. The switch is checked like a deploy (home, brands, a
+	 * product, the cart, the storefront API); when a check fails, the theme
+	 * that was active is switched on again at once. The previous theme's own
+	 * plugins are paused and resumed with it (modules/theme-switch.php).
+	 */
+	public static function rest_theme( WP_REST_Request $request ) {
+		$to   = (string) $request->get_param( 'theme' );
+		$from = (string) get_option( 'stylesheet' );
+		$back = (string) get_option( self::OPT_PREV, '' );
+		if ( 'dsb-theme' !== $to && $to !== $back ) {
+			return new WP_Error( 'dsb_deploy_theme', sprintf( 'Zo kan alleen het DSB-thema aan, of het thema van vóór de omschakeling (%s).', '' !== $back ? $back : 'nog niet bekend' ), array( 'status' => 403 ) );
+		}
+		if ( $to === $from ) {
+			return self::respond(
+				array(
+					'ok'        => true,
+					'unchanged' => true,
+					'theme'     => $to,
+					'message'   => 'Dit thema staat al aan.',
+				)
+			);
+		}
+		$theme = wp_get_theme( $to );
+		if ( ! $theme->exists() || $theme->errors() ) {
+			return new WP_Error( 'dsb_deploy_theme_missing', sprintf( 'Thema "%s" is niet (volledig) geïnstalleerd.', $to ), array( 'status' => 404 ) );
+		}
+		if ( ! self::lock() ) {
+			return new WP_Error( 'dsb_deploy_busy', 'Er loopt al een deploy. Probeer het zo opnieuw.', array( 'status' => 409 ) );
+		}
+		try {
+			$result = self::switch_to( $to, $from );
+		} finally {
+			self::unlock();
+		}
+		return self::respond( $result, $result['ok'] ? 200 : 502 );
+	}
+
+	private static function switch_to( string $to, string $from ): array {
+		$name = static fn( string $slug ): string => (string) wp_get_theme( $slug )->get( 'Name' );
+		if ( 'dsb-theme' === $to ) {
+			update_option( self::OPT_PREV, $from, false );
+		}
+		switch_theme( $to );
+		self::flush_caches();
+		try {
+			$checks = self::health_check();
+		} catch ( Throwable $e ) {
+			$checks = array(
+				'verified' => false,
+				'failed'   => array( 'check: ' . $e->getMessage() ),
+				'results'  => array(),
+			);
+		}
+		if ( $checks['verified'] && ! $checks['failed'] ) {
+			$message = sprintf( 'Thema omgeschakeld: %1$s staat aan (was %2$s).', $name( $to ), $name( $from ) );
+			self::record( 'theme', true, '', '', array( 'theme' ), $message, $checks );
+			return array(
+				'ok'       => true,
+				'theme'    => $to,
+				'previous' => $from,
+				'message'  => $message,
+				'checks'   => $checks,
+				'paused'   => get_option( 'dsb_sm_paused_plugins', null ),
+			);
+		}
+		switch_theme( $from );
+		self::flush_caches();
+		$after   = self::health_check();
+		$why     = $checks['failed'] ? implode( ', ', $checks['failed'] ) : 'de controle bereikte de site niet';
+		$message = sprintf( 'Omschakelen naar %1$s mislukt (%2$s): %3$s staat weer aan.', $name( $to ), $why, $name( $from ) );
+		self::record( 'theme', false, '', '', array( 'theme' ), $message, $checks );
+		return array(
+			'ok'          => false,
+			'rolled_back' => true,
+			'theme'       => $from,
+			'message'     => $message,
+			'checks'      => $checks,
+			'after'       => $after,
+		);
 	}
 
 	/** Valid target ids, in swap order. */
@@ -923,6 +1029,7 @@ final class DSB_SM_Deploy {
 			'home'       => array( home_url( '/' ), 'html' ),
 			'merken'     => array( home_url( '/merken/' ), 'html' ),
 			'product'    => array( self::sample_product_url(), 'html' ),
+			'cart'       => array( function_exists( 'wc_get_cart_url' ) ? (string) wc_get_cart_url() : '', 'html' ),
 			'storefront' => array( rest_url( 'dsb/v1/storefront' ), 'json' ),
 			'admin-ajax' => array( admin_url( 'admin-ajax.php' ), 'status' ),
 		);
