@@ -57,10 +57,10 @@ function topics(cfg: ClientConfig): Topic[] {
       `Hoi! Wanneer kan ik mijn bestelling verwachten als ik vandaag voor ${cfg.commerce.cutoff} bestel?`,
   },
   {
-    label: "Ruilen of retourneren",
+    label: "Ruilen",
     icon: "chat",
     message: () =>
-      `Hoi! Ik wil graag iets ruilen of retourneren binnen de ${cfg.commerce.return_days} dagen bedenktijd.`,
+      `Hoi! Ik wil graag iets ruilen binnen de ${cfg.commerce.return_days} dagen bedenktijd.`,
   },
   ];
 }

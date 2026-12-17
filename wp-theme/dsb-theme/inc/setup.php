@@ -65,7 +65,7 @@ function dsb_asset_version( string $path ): string {
  * only on their pages; the always-on ones load everywhere.
  */
 function dsb_page_areas(): array {
-	$areas = array( 'core', 'header', 'cart', 'whatsapp' );
+	$areas = array( 'core', 'header', 'search', 'cart', 'whatsapp' );
 	$view  = dsb_routed_view();
 	$wc      = function_exists( 'is_product' );
 	$product = 'product' === $view || ( $wc && is_product() );
@@ -115,6 +115,7 @@ function dsb_enqueue(): void {
 		'assets'   => get_theme_file_uri( 'assets/' ),
 		'storeApi' => esc_url_raw( rest_url( 'wc/store/v1/' ) ),
 		'rail'     => esc_url_raw( rest_url( 'dsb-theme/v1/rail' ) ),
+		'search'   => esc_url_raw( rest_url( 'dsb-theme/v1/search' ) ),
 		'remote'   => dsb_is_remote(),
 		'urls'     => array(
 			'checkout' => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : (string) dsb_c( 'pages.checkout', '' ),

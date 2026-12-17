@@ -247,9 +247,9 @@ function dsb_cart_wa_topics( ?string $product ): array {
 			'message' => 'Hoi! Wanneer kan ik mijn bestelling verwachten als ik vandaag voor ' . $cutoff . ' bestel?',
 		),
 		array(
-			'label'   => 'Ruilen of retourneren',
+			'label'   => 'Ruilen',
 			'icon'    => 'chat',
-			'message' => 'Hoi! Ik wil graag iets ruilen of retourneren binnen de ' . $days . ' dagen bedenktijd.',
+			'message' => 'Hoi! Ik wil graag iets ruilen binnen de ' . $days . ' dagen bedenktijd.',
 		),
 	);
 	return array_map(

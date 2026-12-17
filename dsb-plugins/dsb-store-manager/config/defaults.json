@@ -60,7 +60,7 @@
 		"ship_conditions": "Geldt voor artikelen op voorraad, besteld op een werkdag vóór {cutoff}. Pre-orders hebben een eigen levertijd.",
 		"free_shipping": "Gratis verzending",
 		"returns": "{return_days} dagen bedenktijd",
-		"returns_note": "Ruilen of retourneren volgens het geldende beleid.",
+		"returns_note": "Ruilen volgens het geldende beleid.",
 		"secure_payment": "Veilig betalen",
 		"stock_in": "Op voorraad",
 		"stock_preorder": "Beschikbaar als pre-order",
@@ -751,7 +751,7 @@
 			{
 				"icon": "return",
 				"title": "{return_days} dagen bedenktijd",
-				"text": "Ruilen of retourneren volgens het geldende beleid."
+				"text": "Ruilen volgens het geldende beleid."
 			}
 		],
 		"benefits_preorder": [
@@ -768,7 +768,7 @@
 			{
 				"icon": "return",
 				"title": "{return_days} dagen bedenktijd",
-				"text": "Ruilen of retourneren volgens het geldende beleid."
+				"text": "Ruilen volgens het geldende beleid."
 			},
 			{
 				"icon": "lock",

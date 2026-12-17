@@ -340,6 +340,64 @@ function dsb_nav_search_href(): string {
 	return (string) dsb_link_href( $all );
 }
 
+/**
+ * GET dsb-theme/v1/search?q=<term>: live product search for the header search
+ * overlay (parts/search-overlay.php, assets/js/search.js). Returns the matches
+ * as the same cards the collection grid uses, so a result reads exactly like a
+ * product anywhere else — sale badge, price (incl. the pre-order fallback) and
+ * sold-out state included. Matches are shown whatever their stock, so a model
+ * someone searches is never hidden; the card states its own status. Public
+ * product data only, cached per catalogue version like every read.
+ */
+function dsb_nav_search_rest( WP_REST_Request $request ) {
+	$q = trim( (string) $request['q'] );
+	if ( mb_strlen( $q ) < 2 ) {
+		return new WP_REST_Response(
+			array(
+				'q'     => $q,
+				'cards' => array(),
+			)
+		);
+	}
+	// No 'orderby': the Store API's enum has no 'relevance', and with a search
+	// term it already returns the closest matches first.
+	$products = dsb_products(
+		array(
+			'search'   => $q,
+			'per_page' => 12,
+		)
+	);
+	$products = array_values( array_filter( $products, static fn( $p ) => ! empty( $p['images'][0]['src'] ) ) );
+	$response = new WP_REST_Response(
+		array(
+			'q'     => $q,
+			'cards' => array_map( 'dsb_product_card_html', $products ),
+		)
+	);
+	$response->header( 'Cache-Control', 'public, max-age=120' );
+	return $response;
+}
+add_action(
+	'rest_api_init',
+	static function () {
+		register_rest_route(
+			'dsb-theme/v1',
+			'/search',
+			array(
+				'methods'             => 'GET',
+				'callback'            => 'dsb_nav_search_rest',
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'q' => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+				),
+			)
+		);
+	}
+);
+
 /** WooCommerce's own account page; the configured URL without WooCommerce. */
 function dsb_nav_account_href(): string {
 	if ( function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'myaccount' ) > 0 ) {

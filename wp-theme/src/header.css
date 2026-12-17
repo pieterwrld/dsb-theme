@@ -28,3 +28,250 @@ body.admin-bar .dsb-header {
     transition-delay: 0ms !important;
   }
 }
+
+/* ------------------------------------------------------------------------
+ * Search overlay (parts/search-overlay.php, assets/js/search.js)
+ *
+ * A mega-menu that drops from the top: the brands as pills and a grid of
+ * products, with live results swapped in as you type. Its open/close mirrors
+ * the cart drawer; the pills and UI stay ink and surface — bordeaux is kept
+ * for the sale, the urgency and the one primary action, never chrome.
+ * --------------------------------------------------------------------- */
+.search-root {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  pointer-events: none;
+}
+.search-root.is-open {
+  pointer-events: auto;
+}
+body.admin-bar .search-root {
+  top: var(--dsb-admin-bar);
+}
+@media (max-width: 600px) {
+  body.admin-bar .search-root {
+    top: 0;
+  }
+}
+.search-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: rgba(10, 10, 10, 0.42);
+  opacity: 0;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: default;
+}
+.search-root.is-open .search-scrim {
+  opacity: 1;
+}
+.search-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  max-height: 100%;
+  flex-direction: column;
+  background: #fff;
+  box-shadow: 0 30px 60px -20px rgba(10, 10, 10, 0.3);
+  transform: translateY(-14px);
+  opacity: 0;
+  transition:
+    transform 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease;
+  will-change: transform, opacity;
+}
+.search-root.is-open .search-panel {
+  transform: translateY(0);
+  opacity: 1;
+}
+.search-root:not(.is-open) .search-panel {
+  visibility: hidden;
+  transition:
+    transform 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease,
+    visibility 0s linear 440ms;
+}
+@media (min-width: 1024px) {
+  .search-panel {
+    max-height: 88%;
+    border-bottom-right-radius: 22px;
+    border-bottom-left-radius: 22px;
+  }
+}
+
+/* The field row sits where the header was. */
+.search-head {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--color-border-custom);
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 72px;
+}
+@media (min-width: 1024px) {
+  .search-field {
+    height: 88px;
+  }
+}
+.search-field__icon {
+  flex: 0 0 auto;
+  color: var(--color-muted);
+}
+.search-field__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-foreground);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+@media (min-width: 1024px) {
+  .search-field__input {
+    font-size: 19px;
+  }
+}
+.search-field__input::placeholder {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.search-field__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search-field__clear {
+  display: grid;
+  height: 30px;
+  width: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9999px;
+  color: var(--color-muted);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.search-field__clear:hover {
+  background: var(--color-surface);
+  color: var(--color-foreground);
+}
+.search-close {
+  flex: 0 0 auto;
+  padding: 8px 4px 8px 12px;
+  border-left: 1px solid var(--color-border-custom);
+  margin-left: 2px;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color 150ms ease;
+}
+.search-close:hover {
+  color: var(--color-foreground);
+}
+
+.search-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: 24px;
+  padding-bottom: 40px;
+}
+.search-block + .search-block {
+  margin-top: 28px;
+}
+.search-eyebrow {
+  margin-bottom: 14px;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Brand pills — neutral; the matched ones go ink, never bordeaux. */
+.search-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.search-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border-custom);
+  border-radius: 9999px;
+  background: #fff;
+  color: var(--color-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+.search-pill:hover {
+  border-color: var(--color-foreground);
+  transform: translateY(-1px);
+}
+.search-pill.is-match {
+  background: var(--color-foreground);
+  border-color: var(--color-foreground);
+  color: #fff;
+}
+.search-note {
+  margin-top: 12px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+/* Product grid — the same cards as everywhere, laid out 2→3→4. */
+.search-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 16px;
+}
+@media (min-width: 640px) {
+  .search-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .search-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 30px 22px;
+  }
+}
+
+.search-empty {
+  padding: 8px 0 4px;
+}
+.search-empty__title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.search-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-scrim,
+  .search-panel,
+  .search-pill {
+    transition-duration: 1ms !important;
+  }
+}
