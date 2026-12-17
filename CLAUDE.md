@@ -36,8 +36,9 @@ not offer, no materials or authenticity the product data does not state.
 **The current terms:** free shipping · ordered before 17:30 on a working day
 ships the same day · expected delivery 1–2 working days · no express tier ·
 14 days to change your mind (exchange offered, statutory refund never excluded)
-· pre-orders only where the owner allows them per product and per size, never
-on a size that is on sale · service by WhatsApp.
+· pre-orders only where the owner allows them per product and per size,
+including sizes that are on sale (the pre-order is placed at the sale price)
+· service by WhatsApp.
 
 ## Project Overview
 

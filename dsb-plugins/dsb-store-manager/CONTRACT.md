@@ -125,13 +125,19 @@ Additive fields (added with the commerce module; nothing above changed):
 
 A variation may be bought as a pre-order only when **all** hold:
 
-1. the product has "Pre-orders toestaan voor dit product" on;
+1. the product has "Pre-orders toestaan voor dit product" on (the desktop
+   checkbox, or the "pre-order" custom field set from the WooCommerce app);
 2. the variation has "Pre-order toestaan voor deze maat" on;
 3. the variation is out of stock;
-4. no sale price is active on that variation (scheduled sale prices and active
-   campaigns count) — the setting itself is kept and works again afterwards;
-5. the variation is published and purchasable;
-6. a lead time is set (variation → product → shop default).
+4. the variation is published and purchasable;
+5. a lead time is set (variation → product → shop default).
+
+A sale does **not** block pre-order: a sold-out size that is on sale (native
+sale price or active campaign) is still offered, and the pre-order is placed at
+the sale price. This is store policy, centralised in
+`DSB_SM_Preorders::allow_preorder_on_sale()` (returns `true`); flip it to
+restore the old "paused during sale" behaviour, and the `"blocked": "sale"`
+state starts occurring again.
 
 Checked at add-to-cart (classic and Store API), cart updates, checkout and
 order creation. WooCommerce's own backorder setting can never open a sold-out

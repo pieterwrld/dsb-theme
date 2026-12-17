@@ -320,7 +320,7 @@ final class DSB_SM_Preorders {
 		if ( $is_variation && self::variation_excluded( $product ) ) {
 			return 'disabled';
 		}
-		if ( self::sale_active( $product ) ) {
+		if ( self::sale_blocks( $product ) ) {
 			return 'sale';
 		}
 		if ( ! self::is_orderable( $product, $parent ) ) {
@@ -338,6 +338,22 @@ final class DSB_SM_Preorders {
 			return true;
 		}
 		return class_exists( 'DSB_SM_Sales' ) && DSB_SM_Sales::item_in_active_campaign( $product->get_id() );
+	}
+
+	/**
+	 * Store policy: a sold-out size that is on sale may still be offered as a
+	 * pre-order. Pre-order is opt-in per product and per size, so the owner's
+	 * switch is the only control; a sale (native price or campaign) no longer
+	 * blocks it, and the pre-order is placed at the sale price. Kept as one
+	 * predicate so the rule and every dashboard report stay in step.
+	 */
+	public static function allow_preorder_on_sale(): bool {
+		return true;
+	}
+
+	/** Whether a sale is currently a reason a sold-out size cannot be pre-ordered (policy-aware). */
+	public static function sale_blocks( WC_Product $product ): bool {
+		return ! self::allow_preorder_on_sale() && self::sale_active( $product );
 	}
 
 	/** Rule 5: published (parent too) and purchasable at a price. */
@@ -1413,16 +1429,16 @@ final class DSB_SM_Preorders {
 					: __( 'In werkdagen. Er is nog geen standaard pre-orderlevertijd ingesteld: zonder levertijd (hier, per maat of in Winkelinstellingen) kan niemand een pre-order plaatsen.', 'dsb-store-manager' ),
 			)
 		);
-		echo '<p class="form-field dsb-po-rule"><span>' . esc_html__( 'Een uitverkochte maat wordt als pre-order aangeboden zodra pre-order aan staat voor het product, de maat niet los is uitgezet, er geen sale op die maat actief is en er een levertijd bekend is. Een pre-order verlaagt de voorraad niet.', 'dsb-store-manager' ) . '</span></p>';
+		echo '<p class="form-field dsb-po-rule"><span>' . esc_html__( 'Een uitverkochte maat wordt als pre-order aangeboden zodra pre-order aan staat voor het product, de maat niet los is uitgezet en er een levertijd bekend is. Dit geldt ook tijdens een sale: de pre-order loopt dan tegen de sale-prijs. Een pre-order verlaagt de voorraad niet.', 'dsb-store-manager' ) . '</span></p>';
 
 		$campaign = class_exists( 'DSB_SM_Sales' ) ? DSB_SM_Sales::campaign_for_product( $product->get_id(), array( 'active', 'scheduled' ) ) : null;
 		if ( $campaign && self::product_switch( $product->get_id() ) ) {
 			$text = 'active' === $campaign->status
 				/* translators: %s: campaign name */
-				? sprintf( __( 'Dit product zit in de lopende sale-campagne "%s". Zolang de korting geldt, zijn pre-orders gepauzeerd. Je instelling blijft bewaard en werkt weer zodra de sale voorbij is.', 'dsb-store-manager' ), $campaign->name )
+				? sprintf( __( 'Dit product zit in de lopende sale-campagne "%s". Uitverkochte maten blijven als pre-order te bestellen tegen de sale-prijs.', 'dsb-store-manager' ), $campaign->name )
 				/* translators: 1: campaign name, 2: start date and time */
-				: sprintf( __( 'Dit product staat in de geplande sale-campagne "%1$s" (vanaf %2$s). Zolang die korting geldt, zijn pre-orders gepauzeerd. Je instelling blijft bewaard en werkt daarna weer.', 'dsb-store-manager' ), $campaign->name, DSB_SM_Sales::human( $campaign->starts_at ) );
-			printf( '<p class="form-field dsb-po-warning"><span>%s</span></p>', esc_html( $text ) );
+				: sprintf( __( 'Dit product staat in de geplande sale-campagne "%1$s" (vanaf %2$s). Uitverkochte maten blijven dan als pre-order te bestellen tegen de sale-prijs.', 'dsb-store-manager' ), $campaign->name, DSB_SM_Sales::human( $campaign->starts_at ) );
+			printf( '<p class="form-field dsb-po-rule"><span>%s</span></p>', esc_html( $text ) );
 		}
 		echo '</div>';
 
@@ -1732,7 +1748,7 @@ final class DSB_SM_Preorders {
 			if ( null === self::lead_time( $item ) ) {
 				++$missing;
 			}
-			if ( self::sale_active( $item ) ) {
+			if ( self::sale_blocks( $item ) ) {
 				++$blocked;
 			}
 		}

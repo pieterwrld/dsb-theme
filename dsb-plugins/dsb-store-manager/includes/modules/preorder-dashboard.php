@@ -361,7 +361,7 @@ final class DSB_SM_Preorder_Admin {
 						case 'orderable':
 							return 'preorder' === DSB_SM_Preorders::evaluate( $item )['status'];
 						case 'blocked_sale':
-							return DSB_SM_Preorders::sale_active( $item );
+							return DSB_SM_Preorders::sale_blocks( $item );
 						default:
 							return null === DSB_SM_Preorders::lead_time( $item );
 					}
@@ -389,7 +389,7 @@ final class DSB_SM_Preorder_Admin {
 
 		DSB_SM_Admin::header(
 			__( 'Pre-orders', 'dsb-store-manager' ),
-			__( 'Bepaal per maat of een uitverkochte maat besteld kan worden. Dat kan alleen als het product én de maat pre-orders toestaan, de maat echt uitverkocht is, er geen sale op zit en er een levertijd is.', 'dsb-store-manager' ),
+			__( 'Bepaal per maat of een uitverkochte maat besteld kan worden. Dat kan zodra het product én de maat pre-orders toestaan, de maat echt uitverkocht is en er een levertijd is — ook tijdens een sale, dan tegen de sale-prijs.', 'dsb-store-manager' ),
 			array(
 				array(
 					'label' => __( 'Sale Manager', 'dsb-store-manager' ),
@@ -447,8 +447,12 @@ final class DSB_SM_Preorder_Admin {
 			array( __( 'Producten met pre-order', 'dsb-store-manager' ), $s['products'], __( 'Pre-order aan op productniveau', 'dsb-store-manager' ), '', array( 'po' => 'allowed' ) ),
 			array( __( 'Maten met pre-order', 'dsb-store-manager' ), $s['variations'], __( 'Maten die pre-orders toestaan', 'dsb-store-manager' ), '', array( 'po' => 'allowed' ) ),
 			array( __( 'Zonder levertijd', 'dsb-store-manager' ), $s['missing_lead_time'], __( 'Niet te bestellen tot er een levertijd is', 'dsb-store-manager' ), $s['missing_lead_time'] > 0 ? 'bad' : '', array( 'po' => 'no_lead' ) ),
-			array( __( 'Geblokkeerd door sale', 'dsb-store-manager' ), $s['blocked_by_sale'], __( 'Pre-order staat stil zolang de korting loopt', 'dsb-store-manager' ), $s['blocked_by_sale'] > 0 ? 'warn' : '', array( 'po' => 'blocked_sale' ) ),
 		);
+		// A sale no longer pauses pre-order, so this tile only applies if the
+		// policy is ever changed back (then blocked_by_sale starts counting again).
+		if ( ! DSB_SM_Preorders::allow_preorder_on_sale() ) {
+			$cards[] = array( __( 'Geblokkeerd door sale', 'dsb-store-manager' ), $s['blocked_by_sale'], __( 'Pre-order staat stil zolang de korting loopt', 'dsb-store-manager' ), $s['blocked_by_sale'] > 0 ? 'warn' : '', array( 'po' => 'blocked_sale' ) );
+		}
 		echo '<div class="dsb-stats dsb-stats--fit">';
 		foreach ( $cards as $card ) {
 			printf(
@@ -517,19 +521,17 @@ final class DSB_SM_Preorder_Admin {
 			),
 			__( 'Voorraad', 'dsb-store-manager' )
 		);
-		DSB_SM_UI::select(
-			'po',
-			$f['po'],
-			array(
-				''             => __( 'Alles', 'dsb-store-manager' ),
-				'allowed'      => __( 'Toegestaan', 'dsb-store-manager' ),
-				'orderable'    => __( 'Nu te bestellen', 'dsb-store-manager' ),
-				'blocked_sale' => __( 'Geblokkeerd (sale)', 'dsb-store-manager' ),
-				'no_lead'      => __( 'Geen levertijd', 'dsb-store-manager' ),
-				'off'          => __( 'Uit', 'dsb-store-manager' ),
-			),
-			__( 'Pre-order', 'dsb-store-manager' )
+		$po_options = array(
+			''          => __( 'Alles', 'dsb-store-manager' ),
+			'allowed'   => __( 'Toegestaan', 'dsb-store-manager' ),
+			'orderable' => __( 'Nu te bestellen', 'dsb-store-manager' ),
+			'no_lead'   => __( 'Geen levertijd', 'dsb-store-manager' ),
+			'off'       => __( 'Uit', 'dsb-store-manager' ),
 		);
+		if ( ! DSB_SM_Preorders::allow_preorder_on_sale() ) {
+			$po_options['blocked_sale'] = __( 'Geblokkeerd (sale)', 'dsb-store-manager' );
+		}
+		DSB_SM_UI::select( 'po', $f['po'], $po_options, __( 'Pre-order', 'dsb-store-manager' ) );
 		echo '<div class="dsb-po-filters__actions"><button type="submit" class="dsb-btn dsb-btn--primary">' . esc_html__( 'Filteren', 'dsb-store-manager' ) . '</button>';
 		if ( self::url_args( array_merge( $f, array( 'paged' => 1 ) ) ) ) {
 			echo '<a class="dsb-btn dsb-btn--quiet" href="' . esc_url( DSB_SM_Admin::url( self::PAGE ) ) . '">' . esc_html__( 'Wissen', 'dsb-store-manager' ) . '</a>';
@@ -946,7 +948,7 @@ final class DSB_SM_Preorder_Admin {
 						++$plan['changes'];
 					}
 					// What the rule will say once the flags are on.
-					if ( DSB_SM_Preorders::sale_active( $item ) ) {
+					if ( DSB_SM_Preorders::sale_blocks( $item ) ) {
 						++$plan['blocked_sale'];
 					} elseif ( null === DSB_SM_Preorders::lead_time( $item ) ) {
 						++$plan['no_lead'];
