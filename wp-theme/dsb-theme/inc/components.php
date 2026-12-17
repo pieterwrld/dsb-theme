@@ -324,7 +324,7 @@ function dsb_product_card_html( array $product, array $o = array() ): string {
 	$primary   = $images[0] ?? null;
 	$secondary = $images[1] ?? null;
 	$href      = dsb_product_url( $product );
-	$sold_out  = array_key_exists( 'sold_out', $o ) && null !== $o['sold_out'] ? (bool) $o['sold_out'] : ( false === ( $product['is_in_stock'] ?? true ) );
+	$sold_out  = array_key_exists( 'sold_out', $o ) && null !== $o['sold_out'] ? (bool) $o['sold_out'] : dsb_is_sold_out( $product );
 	$sizes_px  = '(max-width: 640px) 48vw, (max-width: 1024px) 32vw, 23vw';
 
 	$h  = '<article class="' . esc_attr( dsb_cx( 'group', $o['class'] ?? '' ) ) . '">';
@@ -379,7 +379,7 @@ function dsb_product_card_html( array $product, array $o = array() ): string {
 	$h .= '<h3 class="clamp-2 mt-1 text-[13.5px] font-medium leading-snug text-[#0a0a0a] transition-colors duration-300 group-hover:text-[var(--color-muted)]">' . esc_html( $name ) . '</h3>';
 	$h .= '<div class="mt-2 flex items-baseline gap-2">';
 	if ( $no_price ) {
-		$h .= '<span class="text-[13px] font-semibold text-[var(--color-muted)]">Prijs op aanvraag</span>';
+		$h .= '<span class="text-[13px] font-semibold text-[var(--color-muted)]">' . ( $sold_out ? 'Uitverkocht' : 'Prijs op aanvraag' ) . '</span>';
 	} else {
 		$h .= '<span class="num text-[14px] font-bold text-[#0a0a0a]">€' . esc_html( $price['current'] ) . '</span>';
 		if ( $price['original'] ) {

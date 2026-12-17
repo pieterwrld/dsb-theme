@@ -21,6 +21,7 @@ $no_price = $ctx['no_price'];
 $name     = $ctx['name'];
 $brand    = $ctx['brand'];
 $st       = dsb_pdp_state( $ctx, $ctx['selected'] );
+$sold_out = dsb_is_sold_out( $product );
 $images   = array_values( (array) ( $product['images'] ?? array() ) );
 
 $data = array(
@@ -79,7 +80,7 @@ $data = array(
 			<?php /* Price. Mono numerals so digits line up and read as data. */ ?>
 			<div>
 				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-					<span class="<?php echo esc_attr( $no_price ? 'text-[20px] font-semibold leading-none' : 'price-xl text-[28px] font-semibold leading-none' ); ?>"><?php echo $no_price ? 'Prijs op aanvraag' : '€&nbsp;' . esc_html( $price['current'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+					<span class="<?php echo esc_attr( $no_price ? 'text-[20px] font-semibold leading-none' : 'price-xl text-[28px] font-semibold leading-none' ); ?>"><?php echo $no_price ? ( $sold_out ? 'Uitverkocht' : 'Prijs op aanvraag' ) : '€&nbsp;' . esc_html( $price['current'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 					<?php if ( ! $no_price && $price['original'] ) : ?>
 						<span class="num text-[15px] leading-none text-muted line-through">€&nbsp;<?php echo esc_html( $price['original'] ); ?></span>
 					<?php endif; ?>

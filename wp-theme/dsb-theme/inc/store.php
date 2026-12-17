@@ -452,6 +452,17 @@ function dsb_is_priceless( array $product ): bool {
 	return (int) ( $product['prices']['price'] ?? 0 ) <= 0;
 }
 
+/**
+ * True when a product cannot be bought and should read "Uitverkocht": out of
+ * stock, or a variable product with no sellable variations. WooCommerce reports
+ * the latter as is_in_stock:true but is_purchasable:false with price "0", so a
+ * stock-only check misses it and it falls through to "Prijs op aanvraag".
+ */
+function dsb_is_sold_out( array $product ): bool {
+	return false === ( $product['is_in_stock'] ?? true )
+		|| false === ( $product['is_purchasable'] ?? true );
+}
+
 /** ['current' => '119,95', 'original' => '239,95'|null, 'discount' => 50|null]. */
 function dsb_price( array $product ): array {
 	$p       = (array) ( $product['prices'] ?? array() );
