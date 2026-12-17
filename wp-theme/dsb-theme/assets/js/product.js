@@ -293,8 +293,8 @@
   function sizeTone(status, on) {
     if (status === "in_stock") {
       return on
-        ? "border-foreground bg-foreground text-background"
-        : "border-[var(--color-border-custom)] bg-background hover:border-foreground";
+        ? "border-[var(--color-success-deep)] bg-[var(--color-success-deep)] text-white"
+        : "border-[var(--color-instock-line)] bg-[var(--color-instock-bg)] text-[var(--color-instock)] hover:border-[var(--color-success-deep)]";
     }
     if (status === "preorder") {
       return on

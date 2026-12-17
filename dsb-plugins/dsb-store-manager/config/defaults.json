@@ -944,7 +944,32 @@
 						"value": "accessoires"
 					},
 					"gender_filter": false,
-					"children": []
+					"children": [
+						{
+							"label": "Petten",
+							"link": {
+								"type": "category",
+								"value": "cap"
+							},
+							"gender_filter": false
+						},
+						{
+							"label": "Mutsen",
+							"link": {
+								"type": "category",
+								"value": "mutsen"
+							},
+							"gender_filter": false
+						},
+						{
+							"label": "Tassen",
+							"link": {
+								"type": "collection",
+								"value": "tassen"
+							},
+							"gender_filter": false
+						}
+					]
 				}
 			],
 			"dames": [
@@ -1091,7 +1116,32 @@
 						"value": "accessoires"
 					},
 					"gender_filter": false,
-					"children": []
+					"children": [
+						{
+							"label": "Petten",
+							"link": {
+								"type": "category",
+								"value": "cap"
+							},
+							"gender_filter": false
+						},
+						{
+							"label": "Mutsen",
+							"link": {
+								"type": "category",
+								"value": "mutsen"
+							},
+							"gender_filter": false
+						},
+						{
+							"label": "Tassen",
+							"link": {
+								"type": "collection",
+								"value": "tassen"
+							},
+							"gender_filter": false
+						}
+					]
 				}
 			],
 			"common": [
@@ -1239,8 +1289,10 @@
 			"title": "Accessoires",
 			"subtitle": "Petten, mutsen en de details die het verschil maken.",
 			"categories": [
-				"accessoires",
-				"mutsen"
+				"cap",
+				"mutsen",
+				"tassen",
+				"dames-tassen"
 			],
 			"brands": [],
 			"enabled": true

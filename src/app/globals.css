@@ -45,6 +45,13 @@
   --color-preorder-bg: #fdf7e6;
   --color-preorder-line: #e9d49a;
 
+  /* In stock, as a size's own wash — the green twin of the pre-order amber, so
+     the sizes a shopper can have today stand out beside the ones on order and
+     never read as "plain". The number stays deep green (6.3:1 on the tint). */
+  --color-instock: #0b7a3c;
+  --color-instock-bg: #ecf8f0;
+  --color-instock-line: #c3e6d1;
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

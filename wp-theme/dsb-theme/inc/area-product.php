@@ -606,7 +606,9 @@ function dsb_pdp_state( array $ctx, ?string $selected_name ): array {
 /** The tone of one size button (SizeSelector). */
 function dsb_pdp_size_tone( string $status, bool $selected ): string {
 	if ( 'in_stock' === $status ) {
-		return $selected ? 'border-foreground bg-foreground text-background' : 'border-[var(--color-border-custom)] bg-background hover:border-foreground';
+		return $selected
+			? 'border-[var(--color-success-deep)] bg-[var(--color-success-deep)] text-white'
+			: 'border-[var(--color-instock-line)] bg-[var(--color-instock-bg)] text-[var(--color-instock)] hover:border-[var(--color-success-deep)]';
 	}
 	if ( 'preorder' === $status ) {
 		return $selected
