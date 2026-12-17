@@ -513,7 +513,11 @@ final class DSB_SM_Preorders {
 			$v = (string) time();
 			update_option( self::VERSION_KEY, $v, true );
 		}
-		return (string) $v;
+		// Fold in the plugin version so a code release (which can change
+		// eligibility logic) invalidates the per-product pre-order cache on its
+		// own, without waiting for a settings save or the transient's TTL.
+		$code = defined( 'DSB_SM_VERSION' ) ? DSB_SM_VERSION : '';
+		return $code . ':' . (string) $v;
 	}
 
 	/** Invalidates every cached summary at once (campaigns, shop defaults). */
