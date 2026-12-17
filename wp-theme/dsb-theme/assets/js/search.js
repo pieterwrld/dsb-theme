@@ -168,7 +168,15 @@
       const cards = Array.isArray(data.cards) ? data.cards : [];
       if (loading) loading.hidden = true;
       if (cards.length) {
-        if (resultsGrid) resultsGrid.innerHTML = cards.join("");
+        if (resultsGrid) {
+          resultsGrid.innerHTML = cards.join("");
+          /* These cards are injected on an explicit search, so load their
+             images at once instead of lazily — results should not flash in. */
+          resultsGrid.querySelectorAll('img[loading="lazy"]').forEach((img) => {
+            img.loading = "eager";
+            if (img.dataset && img.dataset.src && !img.src) img.src = img.dataset.src;
+          });
+        }
         if (emptyBox) emptyBox.hidden = true;
       } else {
         if (resultsGrid) resultsGrid.innerHTML = "";
