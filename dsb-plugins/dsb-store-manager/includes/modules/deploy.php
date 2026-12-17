@@ -1221,6 +1221,12 @@ final class DSB_SM_Deploy {
 
 	private static function flush_caches(): void {
 		update_option( 'dsb_theme_cache_v', (int) get_option( 'dsb_theme_cache_v', 1 ) + 1, true );
+		// A deploy can change pre-order eligibility logic, so invalidate the
+		// per-product pre-order Store API cache (otherwise stale results linger
+		// up to an hour).
+		if ( class_exists( 'DSB_SM_Preorders' ) ) {
+			DSB_SM_Preorders::bump_version();
+		}
 		do_action( 'litespeed_purge_all' );
 		if ( function_exists( 'dsb_sm_storefront_changed' ) ) {
 			dsb_sm_storefront_changed( array( 'dsb-config' ) );
