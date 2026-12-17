@@ -968,7 +968,24 @@
 						"value": "kleding"
 					},
 					"gender_filter": false,
-					"children": []
+					"children": [
+						{
+							"label": "Jassen",
+							"link": {
+								"type": "category",
+								"value": "jassen"
+							},
+							"gender_filter": false
+						},
+						{
+							"label": "Essentials FOG",
+							"link": {
+								"type": "category",
+								"value": "essentials-fog"
+							},
+							"gender_filter": false
+						}
+					]
 				},
 				{
 					"label": "Accessoires",
@@ -1140,7 +1157,24 @@
 						"value": "kleding"
 					},
 					"gender_filter": false,
-					"children": []
+					"children": [
+						{
+							"label": "Jassen",
+							"link": {
+								"type": "category",
+								"value": "jassen"
+							},
+							"gender_filter": false
+						},
+						{
+							"label": "Essentials FOG",
+							"link": {
+								"type": "category",
+								"value": "essentials-fog"
+							},
+							"gender_filter": false
+						}
+					]
 				},
 				{
 					"label": "Accessoires",
