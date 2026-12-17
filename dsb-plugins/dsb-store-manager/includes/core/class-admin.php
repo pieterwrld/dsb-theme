@@ -101,8 +101,12 @@ final class DSB_SM_Admin {
 			return;
 		}
 		wp_enqueue_media();
-		wp_enqueue_style( 'dsb-sm-admin', DSB_SM_URL . 'assets/admin.css', array(), DSB_SM_VERSION );
-		wp_enqueue_script( 'dsb-sm-admin', DSB_SM_URL . 'assets/admin.js', array(), DSB_SM_VERSION, true );
+		// Version by file mtime so a deployed CSS/JS change always busts the
+		// browser and LiteSpeed cache; the static plugin version never moves.
+		$css_ver = (string) ( @filemtime( DSB_SM_DIR . 'assets/admin.css' ) ?: DSB_SM_VERSION ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$js_ver  = (string) ( @filemtime( DSB_SM_DIR . 'assets/admin.js' ) ?: DSB_SM_VERSION ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		wp_enqueue_style( 'dsb-sm-admin', DSB_SM_URL . 'assets/admin.css', array(), $css_ver );
+		wp_enqueue_script( 'dsb-sm-admin', DSB_SM_URL . 'assets/admin.js', array(), $js_ver, true );
 
 		// WooCommerce's product search field (select2 with AJAX), used by product pickers.
 		if ( wp_script_is( 'wc-enhanced-select', 'registered' ) ) {

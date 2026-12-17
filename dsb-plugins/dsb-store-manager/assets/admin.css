@@ -260,3 +260,20 @@ a.dsb-stat:hover { border-color: var(--dsb-line-strong); transform: translateY(-
 .dsb-order-pins .dsb-sort__thumb { width: 46px; height: 46px; }
 .dsb-order-pins .dsb-sort__meta { color: var(--dsb-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .dsb-order-empty { color: var(--dsb-muted); margin: 0; }
+
+/* Volgorde editor: full product list, filter, drag/reorder, live save ---- */
+.dsb-order-editor { padding-bottom: 76px; }
+.dsb-order-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--dsb-soft); color: var(--dsb-muted); font-size: 13px; }
+.dsb-order-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.dsb-order-filter { flex: 1 1 220px; max-width: 340px; height: 38px; padding: 0 12px; border: 1px solid var(--dsb-line); border-radius: 10px; background: #fff; font-size: 14px; }
+.dsb-order-filter:focus { outline: 2px solid var(--dsb-accent); outline-offset: 1px; border-color: var(--dsb-accent); }
+.dsb-order-count { color: var(--dsb-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dsb-order-list .dsb-sort__list { gap: 6px; }
+.dsb-order-pos { flex: 0 0 auto; min-width: 24px; text-align: right; color: var(--dsb-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dsb-order-list .dsb-sort__thumb { width: 44px; height: 44px; }
+.dsb-order-list .dsb-sort__meta { color: var(--dsb-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dsb-sort__tag { flex: 0 0 auto; font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: #a3341f; background: #fbeae6; border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+@media (max-width: 680px) {
+  .dsb-order-list .dsb-sort__meta { display: none; }
+  .dsb-order-pos { min-width: 18px; }
+}

@@ -177,6 +177,17 @@
     });
   }
 
+  // Keep the visible position numbers (1,2,3…) in step with the DOM order.
+  function renumberPositions(list) {
+    if (!list) return;
+    var n = 0;
+    Array.prototype.forEach.call(list.children, function (el) {
+      if (!el.matches || !el.matches("[data-dsb-sort-item]")) return;
+      var badge = el.querySelector(".dsb-order-pos");
+      if (badge) badge.textContent = String(++n);
+    });
+  }
+
   function announce(text) {
     var live = document.getElementById("dsb-live");
     if (!live) {
@@ -195,12 +206,19 @@
       e.preventDefault();
       var item = move.closest("[data-dsb-sort-item]");
       var list = item.parentElement;
-      if (move.getAttribute("data-dsb-move") === "up" && item.previousElementSibling) {
+      var dir = move.getAttribute("data-dsb-move");
+      if (dir === "up" && item.previousElementSibling) {
         list.insertBefore(item, item.previousElementSibling);
-      } else if (move.getAttribute("data-dsb-move") === "down" && item.nextElementSibling) {
+      } else if (dir === "down" && item.nextElementSibling) {
         list.insertBefore(item.nextElementSibling, item);
+      } else if (dir === "top" && list.firstElementChild !== item) {
+        list.insertBefore(item, list.firstElementChild);
+        item.scrollIntoView({ block: "nearest" });
+      } else if (dir === "bottom" && list.lastElementChild !== item) {
+        list.appendChild(item);
       }
       renumber(list);
+      renumberPositions(list);
       move.focus();
       announce(t("moved", "Volgorde aangepast."));
       markDirty(item.closest("[data-dsb-form]"));
@@ -278,6 +296,7 @@
     if (!dragging) return;
     dragging.classList.remove("is-dragging");
     renumber(dragging.parentElement);
+    renumberPositions(dragging.parentElement);
     markDirty(dragging.closest("[data-dsb-form]"));
     dragging = null;
   });
@@ -350,5 +369,70 @@
         window.jQuery(document.body).trigger("wc-enhanced-select-init");
       }, 0);
     }
+  });
+
+  /* ---------------------------------------------------------------- */
+  /* Volgorde — live save (fetch, no page reload)                       */
+  /* ---------------------------------------------------------------- */
+
+  function orderSave(form, reset) {
+    if (!cfg.ajax) return false; // no endpoint known → let the form submit the classic way
+    var saveBtns = form.querySelectorAll("[data-dsb-order-save], [data-dsb-order-reset]");
+    var label = form.querySelector("[data-dsb-dirty-label]");
+    var bar = form.querySelector("[data-dsb-savebar]");
+    saveBtns.forEach(function (b) { b.disabled = true; });
+    if (bar) bar.classList.remove("is-dirty");
+    if (label) label.textContent = t("saving", "Bezig met opslaan…");
+
+    var body = new FormData();
+    body.append("action", "dsb_sm_order_ajax");
+    body.append("nonce", cfg.nonce || "");
+    body.append("context", form.getAttribute("data-context") || "");
+    if (reset) {
+      body.append("reset", "1");
+    } else {
+      form.querySelectorAll('[data-dsb-sort-list] input[name="pins[]"]').forEach(function (inp) {
+        body.append("pins[]", inp.value);
+      });
+    }
+
+    fetch(cfg.ajax, { method: "POST", credentials: "same-origin", body: body })
+      .then(function (r) { return r.json().catch(function () { return null; }); })
+      .then(function (res) {
+        saveBtns.forEach(function (b) { b.disabled = false; });
+        if (res && res.success) {
+          form.dataset.dsbDirty = "0";
+          if (bar) bar.classList.remove("is-dirty");
+          if (label) label.textContent = (res.data && res.data.message) || t("saved", "Opgeslagen ✓");
+          if (reset) window.setTimeout(function () { window.location.reload(); }, 700);
+        } else {
+          if (bar) bar.classList.add("is-dirty");
+          if (label) label.textContent = (res && res.data && res.data.message) || t("save_error", "Opslaan mislukt. Probeer opnieuw.");
+        }
+      })
+      .catch(function () {
+        saveBtns.forEach(function (b) { b.disabled = false; });
+        if (bar) bar.classList.add("is-dirty");
+        if (label) label.textContent = t("save_error", "Opslaan mislukt. Controleer je verbinding.");
+      });
+    return true;
+  }
+
+  // Save: the button is type=submit, so this also catches Enter. Classic POST
+  // stays the fallback when JS or the AJAX endpoint is unavailable.
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (!form.matches || !form.matches("[data-dsb-order-form]")) return;
+    if (e.defaultPrevented) return;
+    if (orderSave(form, false)) e.preventDefault();
+  });
+
+  // Reset: a plain button (no classic submit), guarded by data-dsb-confirm,
+  // which runs first and cancels this click if the user says no.
+  document.addEventListener("click", function (e) {
+    var reset = e.target.closest && e.target.closest("[data-dsb-order-reset]");
+    if (!reset || e.defaultPrevented) return;
+    var form = reset.closest("[data-dsb-order-form]");
+    if (form) orderSave(form, true);
   });
 })();

@@ -29,7 +29,11 @@ final class DSB_SM_Ordering {
 	public static function init(): void {
 		DSB_SM_Admin::register_page( self::PAGE, array( self::class, 'render' ) );
 		add_action( 'admin_post_dsb_sm_order_save', array( self::class, 'handle_save' ) );
+		add_action( 'wp_ajax_dsb_sm_order_ajax', array( self::class, 'ajax_save' ) );
 	}
+
+	/** How many products one context shows in the editor at once. */
+	public const MAX_ITEMS = 300;
 
 	/* ------------------------------------------------------------------ */
 	/* Storage                                                              */
@@ -83,6 +87,112 @@ final class DSB_SM_Ordering {
 			return $m[1] . ':' . $m[2];
 		}
 		return '';
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Resolving a context to its actual products                           */
+	/* ------------------------------------------------------------------ */
+
+	/** A collection's definition from config, by slug. */
+	private static function collection_def( string $slug ): array {
+		foreach ( (array) DSB_SM_Settings::get( 'collections' ) as $col ) {
+			if ( is_array( $col ) && ( $col['slug'] ?? '' ) === $slug ) {
+				return $col;
+			}
+		}
+		return array();
+	}
+
+	/**
+	 * Every product id in a context, newest-first — the storefront's own base
+	 * order, before pins are applied. Catalogue-hidden products are left out,
+	 * so the editor shows what the shop shows.
+	 *
+	 * @return int[]
+	 */
+	private static function query_ids( string $kind, string $slug, int $limit ): array {
+		if ( '' === $slug ) {
+			return array();
+		}
+		// Match the storefront: exclude products hidden from the catalogue.
+		$tax = array(
+			'relation' => 'AND',
+			array(
+				'taxonomy' => 'product_visibility',
+				'field'    => 'name',
+				'terms'    => array( 'exclude-from-catalog' ),
+				'operator' => 'NOT IN',
+			),
+		);
+
+		if ( 'brand' === $kind ) {
+			$tax[] = array( 'taxonomy' => 'product_brand', 'field' => 'slug', 'terms' => array( $slug ) );
+		} elseif ( 'category' === $kind ) {
+			$tax[] = array( 'taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => array( $slug ) );
+		} elseif ( 'collection' === $kind ) {
+			$col  = self::collection_def( $slug );
+			$cats = array_values( array_filter( array_map( 'strval', (array) ( $col['categories'] ?? array() ) ), 'strlen' ) );
+			$brs  = array_values( array_filter( array_map( 'strval', (array) ( $col['brands'] ?? array() ) ), 'strlen' ) );
+			$any  = array( 'relation' => 'OR' );
+			if ( $cats ) {
+				$any[] = array( 'taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => $cats );
+			}
+			if ( $brs ) {
+				$any[] = array( 'taxonomy' => 'product_brand', 'field' => 'slug', 'terms' => $brs );
+			}
+			if ( count( $any ) < 2 ) {
+				return array();
+			}
+			$tax[] = $any;
+		} else {
+			return array();
+		}
+
+		$query = new WP_Query(
+			array(
+				'post_type'              => 'product',
+				'post_status'            => 'publish',
+				'fields'                 => 'ids',
+				'posts_per_page'         => $limit,
+				'orderby'                => 'date',
+				'order'                  => 'DESC',
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'tax_query'              => $tax, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			)
+		);
+		return array_map( 'intval', $query->posts );
+	}
+
+	/**
+	 * The products to show in the editor, in the exact order the storefront
+	 * renders them: pinned first (saved order, pins that still exist), then the
+	 * rest newest-first. Mirrors dsb_col_apply_manual_order() in the theme.
+	 *
+	 * @return array{ids:int[], capped:bool}
+	 */
+	public static function context_products( string $key ): array {
+		list( $kind, $slug ) = array_pad( explode( ':', $key, 2 ), 2, '' );
+		$all = self::query_ids( (string) $kind, (string) $slug, self::MAX_ITEMS + 1 );
+		$capped = count( $all ) > self::MAX_ITEMS;
+		$all    = array_slice( $all, 0, self::MAX_ITEMS );
+
+		$have  = array_flip( $all );
+		$front = array();
+		foreach ( self::for_context( $key ) as $pid ) {
+			if ( isset( $have[ $pid ] ) && ! in_array( $pid, $front, true ) ) {
+				$front[] = $pid;
+			}
+		}
+		$frontHave = array_flip( $front );
+		$tail      = array();
+		foreach ( $all as $pid ) {
+			if ( ! isset( $frontHave[ $pid ] ) ) {
+				$tail[] = $pid;
+			}
+		}
+		return array( 'ids' => array_merge( $front, $tail ), 'capped' => $capped );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -259,13 +369,15 @@ final class DSB_SM_Ordering {
 	}
 
 	private static function render_editor( string $key, array $contexts ): void {
-		$label = self::label_for( $key, $contexts );
-		$pins  = self::for_context( $key );
+		$label   = self::label_for( $key, $contexts );
+		$resolved = self::context_products( $key );
+		$ids     = $resolved['ids'];
+		$total   = count( $ids );
 
 		DSB_SM_Admin::header(
 			/* translators: %s: context name */
 			sprintf( __( 'Volgorde · %s', 'dsb-store-manager' ), $label ),
-			__( 'Sleep producten in de volgorde die je wilt. Bovenaan staat vooraan in de webshop. Verwijder je alles, dan geldt weer de standaardvolgorde.', 'dsb-store-manager' ),
+			__( 'Sleep de producten in de volgorde die je wilt, of gebruik de pijlen. Bovenaan staat vooraan in de webshop. Klik op "Volgorde opslaan" — de webshop toont het meteen.', 'dsb-store-manager' ),
 			array(
 				array(
 					'label' => __( '← Terug naar overzicht', 'dsb-store-manager' ),
@@ -279,44 +391,61 @@ final class DSB_SM_Ordering {
 			)
 		);
 
-		echo '<form class="dsb-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-dsb-form>';
+		if ( ! $total ) {
+			DSB_SM_UI::empty_state(
+				__( 'Geen producten gevonden', 'dsb-store-manager' ),
+				__( 'In deze collectie, dit merk of deze categorie staan nog geen zichtbare producten.', 'dsb-store-manager' )
+			);
+			return;
+		}
+
+		echo '<form class="dsb-form dsb-order-editor" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-dsb-form data-dsb-order-form data-context="' . esc_attr( $key ) . '">';
 		echo '<input type="hidden" name="action" value="dsb_sm_order_save">';
 		echo '<input type="hidden" name="context" value="' . esc_attr( $key ) . '">';
 		wp_nonce_field( 'dsb_sm_order_save' );
 
 		DSB_SM_UI::card_open(
-			__( 'Vastgezette producten', 'dsb-store-manager' ),
-			__( 'Deze producten staan vooraan, in deze volgorde. Alle andere producten volgen daarna op nieuwste-eerst.', 'dsb-store-manager' )
+			__( 'Producten in deze volgorde', 'dsb-store-manager' ),
+			__( 'Deze lijst is de volgorde in de webshop. Zoek met het filter, sleep met ⠿ of gebruik ↑ ⤒ ↓. Nieuwe producten verschijnen vanzelf onderaan tot je ze verplaatst.', 'dsb-store-manager' )
 		);
 
-		if ( $pins ) {
-			echo '<div class="dsb-sort dsb-order-pins" data-dsb-sort><ol class="dsb-sort__list" data-dsb-sort-list>';
-			foreach ( $pins as $id ) {
-				self::pin_item( (int) $id );
-			}
-			echo '</ol></div>';
-		} else {
-			echo '<p class="dsb-order-empty">' . esc_html__( 'Nog geen producten vastgezet. Zoek hieronder producten om ze vooraan te zetten.', 'dsb-store-manager' ) . '</p>';
+		if ( ! empty( $resolved['capped'] ) ) {
+			echo '<p class="dsb-order-note">' . esc_html(
+				sprintf(
+					/* translators: %d: maximum number of products shown */
+					__( 'Alleen de eerste %d producten zijn hier te ordenen; de rest volgt automatisch op nieuwste-eerst.', 'dsb-store-manager' ),
+					self::MAX_ITEMS
+				)
+			) . '</p>';
 		}
-		DSB_SM_UI::card_close();
 
-		DSB_SM_UI::card_open(
-			__( 'Producten toevoegen', 'dsb-store-manager' ),
-			__( 'Zoek op naam en kies één of meer producten. Ze verschijnen onderaan de lijst zodra je opslaat — daarna kun je ze naar boven slepen.', 'dsb-store-manager' )
-		);
-		dsb_sm_product_search_field( 'add', array(), __( 'Zoek producten om toe te voegen', 'dsb-store-manager' ), true );
+		echo '<div class="dsb-order-toolbar">';
+		echo '<input type="search" class="dsb-order-filter" data-dsb-filter placeholder="' . esc_attr__( 'Filter op productnaam…', 'dsb-store-manager' ) . '" aria-label="' . esc_attr__( 'Filter op productnaam', 'dsb-store-manager' ) . '">';
+		echo '<span class="dsb-order-count">' . esc_html( sprintf( _n( '%d product', '%d producten', $total, 'dsb-store-manager' ), $total ) ) . '</span>';
+		echo '</div>';
+
+		if ( function_exists( '_prime_post_caches' ) ) {
+			_prime_post_caches( $ids, false, true ); // fewer queries for a large category
+		}
+
+		echo '<div class="dsb-sort dsb-order-list" data-dsb-sort data-dsb-filter-scope><ol class="dsb-sort__list" data-dsb-sort-list>';
+		$pos = 0;
+		foreach ( $ids as $id ) {
+			self::pin_item( (int) $id, ++$pos );
+		}
+		echo '</ol></div>';
 		DSB_SM_UI::card_close();
 
 		echo '<div class="dsb-savebar" data-dsb-savebar><span class="dsb-savebar__state" data-dsb-dirty-label>'
 			. esc_html__( 'Alles is opgeslagen', 'dsb-store-manager' ) . '</span>';
-		echo '<button type="submit" name="reset" value="1" class="dsb-btn dsb-btn--ghost" data-dsb-confirm="' . esc_attr__( 'Weet je zeker dat je de volgorde wilt wissen? De standaardvolgorde komt dan terug.', 'dsb-store-manager' ) . '">'
-			. esc_html__( 'Volgorde wissen', 'dsb-store-manager' ) . '</button>';
-		echo '<button type="submit" class="dsb-btn dsb-btn--primary">' . esc_html__( 'Volgorde opslaan', 'dsb-store-manager' ) . '</button>';
+		echo '<button type="button" name="reset" value="1" class="dsb-btn dsb-btn--ghost" data-dsb-order-reset data-dsb-confirm="' . esc_attr__( 'Weet je zeker dat je de volgorde wilt wissen? De standaardvolgorde (nieuwste eerst) komt dan terug.', 'dsb-store-manager' ) . '">'
+			. esc_html__( 'Standaardvolgorde herstellen', 'dsb-store-manager' ) . '</button>';
+		echo '<button type="submit" class="dsb-btn dsb-btn--primary" data-dsb-order-save>' . esc_html__( 'Volgorde opslaan', 'dsb-store-manager' ) . '</button>';
 		echo '</div></form>';
 	}
 
-	/** One draggable pinned product. No data-dsb-order input: DOM order is the order. */
-	private static function pin_item( int $id ): void {
+	/** One draggable product row. DOM order of the pins[] inputs is the order. */
+	private static function pin_item( int $id, int $pos = 0 ): void {
 		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $id ) : null;
 		$name    = $product ? $product->get_name() : sprintf( __( 'Product #%d (niet gevonden)', 'dsb-store-manager' ), $id );
 		$thumb   = '';
@@ -324,11 +453,13 @@ final class DSB_SM_Ordering {
 			$img   = $product->get_image_id() ? wp_get_attachment_image_url( (int) $product->get_image_id(), 'thumbnail' ) : '';
 			$thumb = $img ?: ( function_exists( 'wc_placeholder_img_src' ) ? wc_placeholder_img_src( 'thumbnail' ) : '' );
 		}
-		$price = $product ? wp_strip_all_tags( $product->get_price_html() ) : '';
+		$price   = $product ? wp_strip_all_tags( $product->get_price_html() ) : '';
+		$in_stock = $product ? $product->is_in_stock() : true;
 
-		echo '<li class="dsb-sort__item" data-dsb-sort-item>';
+		echo '<li class="dsb-sort__item" data-dsb-sort-item data-dsb-filter-item>';
 		echo '<div class="dsb-sort__bar">';
 		echo '<span class="dsb-sort__handle" data-dsb-drag draggable="true" title="' . esc_attr__( 'Sleep om te verplaatsen', 'dsb-store-manager' ) . '" aria-hidden="true">⠿</span>';
+		echo '<span class="dsb-order-pos" aria-hidden="true">' . (int) $pos . '</span>';
 		if ( $thumb ) {
 			echo '<img class="dsb-sort__thumb" src="' . esc_url( $thumb ) . '" alt="" loading="lazy">';
 		}
@@ -336,10 +467,13 @@ final class DSB_SM_Ordering {
 		if ( '' !== $price ) {
 			echo '<span class="dsb-sort__meta">' . esc_html( $price ) . '</span>';
 		}
+		if ( ! $in_stock ) {
+			echo '<span class="dsb-sort__tag">' . esc_html__( 'Uitverkocht', 'dsb-store-manager' ) . '</span>';
+		}
 		echo '<span class="dsb-sort__tools">';
+		echo '<button type="button" class="dsb-icon-btn" data-dsb-move="top" aria-label="' . esc_attr__( 'Naar boven', 'dsb-store-manager' ) . '" title="' . esc_attr__( 'Zet vooraan', 'dsb-store-manager' ) . '">⤒</button>';
 		echo '<button type="button" class="dsb-icon-btn" data-dsb-move="up" aria-label="' . esc_attr__( 'Omhoog', 'dsb-store-manager' ) . '">↑</button>';
 		echo '<button type="button" class="dsb-icon-btn" data-dsb-move="down" aria-label="' . esc_attr__( 'Omlaag', 'dsb-store-manager' ) . '">↓</button>';
-		echo '<button type="button" class="dsb-icon-btn dsb-icon-btn--danger" data-dsb-remove aria-label="' . esc_attr__( 'Verwijderen', 'dsb-store-manager' ) . '">✕</button>';
 		echo '</span></div>';
 		echo '<input type="hidden" name="pins[]" value="' . (int) $id . '">';
 		echo '</li>';
@@ -374,15 +508,9 @@ final class DSB_SM_Ordering {
 			exit;
 		}
 
-		$pins = isset( $_POST['pins'] ) && is_array( $_POST['pins'] ) ? array_map( 'absint', wp_unslash( $_POST['pins'] ) ) : array();
-		$add  = isset( $_POST['add'] ) && is_array( $_POST['add'] ) ? array_map( 'absint', wp_unslash( $_POST['add'] ) ) : array();
-
-		$final = array();
-		foreach ( array_merge( $pins, $add ) as $id ) {
-			if ( $id > 0 && ! in_array( $id, $final, true ) && 'product' === get_post_type( $id ) ) {
-				$final[] = $id;
-			}
-		}
+		$pins  = isset( $_POST['pins'] ) && is_array( $_POST['pins'] ) ? wp_unslash( $_POST['pins'] ) : array();
+		$add   = isset( $_POST['add'] ) && is_array( $_POST['add'] ) ? wp_unslash( $_POST['add'] ) : array();
+		$final = self::validate_products( array_merge( (array) $pins, (array) $add ) );
 
 		self::set( $key, $final );
 		DSB_SM_Log::add(
@@ -394,6 +522,82 @@ final class DSB_SM_Ordering {
 		DSB_SM_Admin::notice( __( 'Volgorde opgeslagen. De webshop laat het zien zodra hij is bijgewerkt.', 'dsb-store-manager' ), 'success' );
 		wp_safe_redirect( $back );
 		exit;
+	}
+
+	/**
+	 * Live save from the editor (fetch, no reload). Shares all validation with
+	 * handle_save(); returns JSON the admin.js shows inline.
+	 */
+	public static function ajax_save(): void {
+		if ( ! current_user_can( DSB_SM_Admin::CAP ) ) {
+			wp_send_json_error( array( 'message' => __( 'Je hebt geen toegang om dit op te slaan.', 'dsb-store-manager' ) ), 403 );
+		}
+		if ( ! check_ajax_referer( 'wp_rest', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Beveiligingscontrole mislukt. Ververs de pagina en probeer opnieuw.', 'dsb-store-manager' ) ), 400 );
+		}
+
+		$contexts = self::contexts();
+		$key      = isset( $_POST['context'] ) ? self::clean_key( sanitize_text_field( wp_unslash( $_POST['context'] ) ) ) : '';
+		if ( '' === $key || ! self::offered( $key, $contexts ) ) {
+			wp_send_json_error( array( 'message' => __( 'Onbekende context.', 'dsb-store-manager' ) ), 400 );
+		}
+
+		if ( ! empty( $_POST['reset'] ) ) {
+			self::set( $key, array() );
+			DSB_SM_Log::add( 'ordering', sprintf( __( 'Volgorde gewist: %s', 'dsb-store-manager' ), self::label_for( $key, $contexts ) ), array( 'context' => $key ) );
+			wp_send_json_success( array( 'count' => 0, 'message' => __( 'Standaardvolgorde hersteld. De webshop is bijgewerkt.', 'dsb-store-manager' ) ) );
+		}
+
+		$pins  = isset( $_POST['pins'] ) && is_array( $_POST['pins'] ) ? wp_unslash( $_POST['pins'] ) : array();
+		$final = self::validate_products( (array) $pins );
+		self::set( $key, $final );
+		DSB_SM_Log::add(
+			'ordering',
+			/* translators: 1: context name, 2: number of products */
+			sprintf( __( 'Volgorde bijgewerkt: %1$s (%2$d producten)', 'dsb-store-manager' ), self::label_for( $key, $contexts ), count( $final ) ),
+			array( 'context' => $key, 'count' => count( $final ) )
+		);
+		wp_send_json_success(
+			array(
+				'count'   => count( $final ),
+				'message' => __( 'Volgorde opgeslagen. De webshop is bijgewerkt.', 'dsb-store-manager' ),
+			)
+		);
+	}
+
+	/**
+	 * Keep only real, published products, de-duplicated, in the given order.
+	 * One query for the whole set, so a 300-item save stays cheap.
+	 *
+	 * @param array $raw Mixed ids from the request.
+	 * @return int[]
+	 */
+	private static function validate_products( array $raw ): array {
+		$raw = array_values( array_unique( array_filter( array_map( 'absint', $raw ) ) ) );
+		if ( ! $raw ) {
+			return array();
+		}
+		$query = new WP_Query(
+			array(
+				'post_type'              => 'product',
+				'post_status'            => 'publish',
+				'post__in'               => $raw,
+				'fields'                 => 'ids',
+				'posts_per_page'         => count( $raw ),
+				'orderby'                => 'post__in',
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+		$valid = array_flip( array_map( 'intval', $query->posts ) );
+		$out   = array();
+		foreach ( $raw as $id ) {
+			if ( isset( $valid[ $id ] ) ) {
+				$out[] = $id;
+			}
+		}
+		return $out;
 	}
 }
 
