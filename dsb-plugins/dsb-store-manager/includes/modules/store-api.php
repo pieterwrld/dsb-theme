@@ -70,6 +70,7 @@ final class DSB_SM_Store_API {
 			'preorders'       => (bool) $summary['preorders'],
 			'lead_time'       => $summary['lead_time'],
 			'status'          => (string) $summary['status'],
+			'price'           => isset( $summary['price'] ) && null !== $summary['price'] ? (int) $summary['price'] : null,
 			'variations'      => array_map(
 				static fn( array $row ) => array(
 					'id'        => (int) $row['id'],
@@ -91,6 +92,7 @@ final class DSB_SM_Store_API {
 			'preorders'       => false,
 			'lead_time'       => null,
 			'status'          => 'in_stock',
+			'price'           => null,
 			'variations'      => array(),
 			'reference_price' => null,
 			'campaign'        => null,
@@ -157,6 +159,12 @@ final class DSB_SM_Store_API {
 				'description' => __( 'in_stock als er een maat op voorraad is, anders preorder als er een pre-ordermaat is, anders sold_out.', 'dsb-store-manager' ),
 				'type'        => 'string',
 				'enum'        => array( 'in_stock', 'preorder', 'sold_out' ),
+				'context'     => array( 'view', 'edit' ),
+				'readonly'    => true,
+			),
+			'price'           => array(
+				'description' => __( 'Laagste prijs (minor units) van een bestelbare maat; de "vanaf"-prijs waarmee een volledig uitverkocht pre-orderproduct toch geprijsd wordt. Null als er geen is.', 'dsb-store-manager' ),
+				'type'        => array( 'integer', 'null' ),
 				'context'     => array( 'view', 'edit' ),
 				'readonly'    => true,
 			),

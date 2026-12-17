@@ -379,15 +379,17 @@ function dsb_col_browse_item( array $p, int $rank, ?array $index, array $groups 
 		$in = dsb_col_unique_sorted( $index[ (int) ( $p['id'] ?? 0 ) ] ?? array() );
 	}
 
-	if ( $price <= 0 ) {
-		// No sellable price: "Uitverkocht" when it can't be bought (a variable
-		// product with no live variations), only "unpriced" (price on request)
-		// when it genuinely still is purchasable.
-		$status = dsb_is_sold_out( $p ) ? 'sold_out' : 'unpriced';
-	} elseif ( $in ) {
+	if ( $in ) {
 		$status = 'in_stock';
 	} elseif ( $pre ) {
+		// Orderable as a pre-order wins over a 0 parent price: an all-sold-out
+		// pre-order product aggregates to price 0 but is still buyable.
 		$status = 'preorder';
+	} elseif ( $price <= 0 ) {
+		// No sellable price and nothing orderable: "Uitverkocht" when it can't
+		// be bought (a variable product with no live variations), only
+		// "unpriced" (price on request) when it genuinely still is purchasable.
+		$status = dsb_is_sold_out( $p ) ? 'sold_out' : 'unpriced';
 	} elseif ( $variable && ( null !== $index || $ext ) ) {
 		$status = 'sold_out';
 	} else {

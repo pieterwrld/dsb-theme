@@ -555,6 +555,7 @@ final class DSB_SM_Preorders {
 
 		$enabled = self::product_enabled( $product );
 		$rows    = array();
+		$orderable_prices = array();
 
 		if ( $product->is_type( 'variable' ) ) {
 			foreach ( $product->get_children() as $child_id ) {
@@ -572,6 +573,16 @@ final class DSB_SM_Preorders {
 					'lead_time' => 'preorder' === $eval['status'] ? $eval['lead'] : null,
 					'blocked'   => 'sold_out' === $eval['status'] ? $eval['blocked'] : null,
 				);
+				// Keep the display price of every size a customer can actually buy
+				// (in stock or pre-order). When every size is sold out, WooCommerce
+				// leaves the variable parent's price at 0, so the storefront needs
+				// this to price a pre-order product instead of hiding it.
+				if ( in_array( $eval['status'], array( 'in_stock', 'preorder' ), true ) ) {
+					$disp = wc_get_price_to_display( $variation );
+					if ( is_numeric( $disp ) && (float) $disp > 0 ) {
+						$orderable_prices[] = (float) $disp;
+					}
+				}
 			}
 			usort(
 				$rows,
@@ -584,11 +595,18 @@ final class DSB_SM_Preorders {
 			$status = self::evaluate( $product )['status'];
 		}
 
+		// Minor units (cents), matching the Store API's price fields, so the
+		// storefront can format it with the product's currency_minor_unit.
+		$price = $orderable_prices
+			? (int) round( min( $orderable_prices ) * ( 10 ** wc_get_price_decimals() ) )
+			: null;
+
 		return array(
 			'data' => array(
 				'preorders'  => $enabled,
 				'lead_time'  => $enabled ? self::product_lead_time( $product ) : null,
 				'status'     => $status,
+				'price'      => $price,
 				'variations' => $rows,
 			),
 			'ttl'  => max( 60, min( HOUR_IN_SECONDS, $boundary - $now ) ),

@@ -72,6 +72,8 @@ schema, so it appears on `/wc/store/v1/products` and `/products/<id>` as
 {
   "preorders": true,
   "lead_time": { "min": 7, "max": 10 } | null,
+  "status": "in_stock" | "preorder" | "sold_out",
+  "price": 9995 | null,
   "variations": [
     { "id": 15257, "size": "39", "status": "in_stock" | "preorder" | "sold_out",
       "stock": 1 | null, "lead_time": { "min": 7, "max": 10 } | null,
@@ -86,6 +88,11 @@ schema, so it appears on `/wc/store/v1/products` and `/products/<id>` as
   the storefront can show exactly the sizes that exist. Attribute terms without
   a variation are not sizes.
 - `stock` is only given when stock is managed and at or below 5; otherwise null.
+- `price` (minor units) is the lowest display price among a product's orderable
+  (in-stock or pre-order) sizes, or null. When **every** size is sold out,
+  WooCommerce leaves the variable parent's own price at 0; the storefront falls
+  back to this "vanaf" price so a pre-order product is still priced and buyable
+  instead of collapsing to "Prijs op aanvraag"/"Vraag beschikbaarheid".
 - `reference_price` (minor units) is the lowest price of the last 30 days
   before the current reduction (EU price indication rule). The storefront shows
   it as the struck-through price when present.

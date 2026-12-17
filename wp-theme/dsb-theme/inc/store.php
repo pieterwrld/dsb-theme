@@ -449,7 +449,14 @@ function dsb_format_minor( $minor, int $unit = 2 ): string {
  * no published variations reports "0", and € 0,00 reads as a giveaway.
  */
 function dsb_is_priceless( array $product ): bool {
-	return (int) ( $product['prices']['price'] ?? 0 ) <= 0;
+	if ( (int) ( $product['prices']['price'] ?? 0 ) > 0 ) {
+		return false;
+	}
+	// A pre-order product whose every size is sold out aggregates to a parent
+	// price of 0 in WooCommerce, yet it is still orderable at its variations'
+	// real price. The DSB extension carries that "vanaf" price, so the product
+	// is not priceless.
+	return (int) ( $product['extensions']['dsb']['price'] ?? 0 ) <= 0;
 }
 
 /**
@@ -465,8 +472,23 @@ function dsb_is_sold_out( array $product ): bool {
 
 /** ['current' => '119,95', 'original' => '239,95'|null, 'discount' => 50|null]. */
 function dsb_price( array $product ): array {
-	$p       = (array) ( $product['prices'] ?? array() );
-	$unit    = (int) ( $p['currency_minor_unit'] ?? 2 );
+	$p    = (array) ( $product['prices'] ?? array() );
+	$unit = (int) ( $p['currency_minor_unit'] ?? 2 );
+
+	// All-sold-out pre-order products report a parent price of 0; fall back to
+	// the DSB extension's lowest orderable ("vanaf") price so they still show
+	// a price rather than collapsing to "Prijs op aanvraag".
+	if ( (int) ( $p['price'] ?? 0 ) <= 0 ) {
+		$ext_price = (int) ( $product['extensions']['dsb']['price'] ?? 0 );
+		if ( $ext_price > 0 ) {
+			return array(
+				'current'  => dsb_format_minor( $ext_price, $unit ),
+				'original' => null,
+				'discount' => null,
+			);
+		}
+	}
+
 	$current = dsb_format_minor( $p['price'] ?? 0, $unit );
 	$regular = (int) ( $p['regular_price'] ?? 0 );
 	$sale    = (int) ( $p['sale_price'] ?? 0 );
