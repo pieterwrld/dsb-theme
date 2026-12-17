@@ -380,7 +380,10 @@ function dsb_col_browse_item( array $p, int $rank, ?array $index, array $groups 
 	}
 
 	if ( $price <= 0 ) {
-		$status = 'unpriced';
+		// No sellable price: "Uitverkocht" when it can't be bought (a variable
+		// product with no live variations), only "unpriced" (price on request)
+		// when it genuinely still is purchasable.
+		$status = dsb_is_sold_out( $p ) ? 'sold_out' : 'unpriced';
 	} elseif ( $in ) {
 		$status = 'in_stock';
 	} elseif ( $pre ) {
