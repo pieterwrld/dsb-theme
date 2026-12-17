@@ -245,3 +245,18 @@ a.dsb-stat:hover { border-color: var(--dsb-line-strong); transform: translateY(-
 @media (prefers-reduced-motion: reduce) {
   .dsb *, .dsb *::before, .dsb *::after { transition: none !important; animation: none !important; }
 }
+
+/* Volgorde (manual product order) --------------------------------------- */
+.dsb-order-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.dsb-order-card { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 1px solid var(--dsb-line); border-radius: 12px; background: #fff; text-decoration: none; color: var(--dsb-ink); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.dsb-order-card:hover { border-color: var(--dsb-line-strong); box-shadow: 0 8px 24px rgba(20,18,16,.08); transform: translateY(-1px); }
+.dsb-order-card:focus-visible { outline: 2px solid var(--dsb-accent); outline-offset: 2px; }
+.dsb-order-card__name { font-weight: 650; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsb-order-card__empty { color: var(--dsb-muted); font-size: 12px; }
+.dsb-order-card__go { color: var(--dsb-muted); font-size: 16px; flex: 0 0 auto; }
+.dsb-order-card:hover .dsb-order-card__go { color: var(--dsb-accent); }
+.dsb-order-pins { margin: 0; }
+.dsb-order-pins .dsb-sort__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dsb-order-pins .dsb-sort__thumb { width: 46px; height: 46px; }
+.dsb-order-pins .dsb-sort__meta { color: var(--dsb-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dsb-order-empty { color: var(--dsb-muted); margin: 0; }

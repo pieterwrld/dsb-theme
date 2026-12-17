@@ -677,6 +677,39 @@
 					"value": "bestsellers"
 				}
 			}
+		},
+		"spotlight": {
+			"title": "Van elke kant bekeken.",
+			"title_em": "elke kant",
+			"text": "Bij elk model vind je meerdere foto’s en precies de maten die er zijn. Zo weet je wat je krijgt voordat je bestelt.",
+			"cta_label": "Shop de collectie"
+		},
+		"comparison": {
+			"title": "Daarom shop je bij DSB",
+			"text": "De items die je zoekt, scherpe prijzen en service waarop je kunt rekenen.",
+			"col_us": "DripStoreBro",
+			"col_them": "Vaak elders",
+			"cta_label": "Stel je vraag",
+			"footnote": "Vergeleken met voorwaarden die je vaak bij webshops tegenkomt. Geen uitspraak over een specifieke winkel.",
+			"rows": [
+				{ "label": "Prijs", "us": "De populairste modellen, scherp geprijsd", "them": "Vaak de volle adviesprijs" },
+				{ "label": "Levering", "us": "", "them": "Meestal een paar werkdagen wachten" },
+				{ "label": "Verzendkosten", "us": "", "them": "Vaak pas gratis vanaf een bedrag" },
+				{ "label": "Voorraad", "us": "Per maat zie je of het op voorraad is", "them": "Pas na het bestellen duidelijkheid" },
+				{ "label": "Collectie", "us": "Zorgvuldig geselecteerd, geen ruis", "them": "Eindeloos scrollen door hetzelfde" },
+				{ "label": "Service", "us": "Persoonlijk, direct via WhatsApp", "them": "Contactformulier en afwachten" }
+			]
+		},
+		"steps": {
+			"eyebrow": "Service",
+			"title": "Van bestelling tot voordeur",
+			"text": "Eenvoudig bestellen, veilig betalen en snel in huis.",
+			"items": [
+				{ "label": "Kies jouw favoriet", "text": "Selecteer je favoriete model en beschikbare maat." },
+				{ "label": "Bestel eenvoudig online", "text": "Reken veilig af met jouw gewenste betaalmethode." },
+				{ "label": "Snel en gratis bezorgd", "text": "" },
+				{ "label": "Wij staan voor je klaar", "text": "Vragen over je bestelling? Onze klantenservice helpt je graag." }
+			]
 		}
 	},
 	"faq": {

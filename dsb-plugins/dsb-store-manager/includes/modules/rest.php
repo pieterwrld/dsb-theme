@@ -88,6 +88,12 @@ final class DSB_SM_Rest {
 		$data['updated_at']     = (int) get_option( DSB_SM_Settings::PREFIX . 'updated_at', 0 );
 		$data['plugin_version'] = DSB_SM_VERSION;
 
+		// The manual product order lives outside the settings areas (its keys are
+		// dynamic, one per context), so it is added here as plain id lists.
+		if ( class_exists( 'DSB_SM_Ordering' ) ) {
+			$data['ordering'] = DSB_SM_Ordering::map();
+		}
+
 		set_transient( self::TRANSIENT, $data, HOUR_IN_SECONDS );
 		return $data;
 	}

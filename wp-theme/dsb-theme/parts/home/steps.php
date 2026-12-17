@@ -6,12 +6,33 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$dsb_steps = array(
-	array( 'shoe', 'Kies jouw favoriet', 'Selecteer je favoriete model en beschikbare maat.' ),
-	array( 'card', 'Bestel eenvoudig online', 'Reken veilig af met jouw gewenste betaalmethode.' ),
-	array( 'truck', dsb_c( 'commerce.free_shipping' ) ? 'Snel en gratis bezorgd' : 'Snel bezorgd', dsb_copy( 'ship_today' ) . ' ' . dsb_copy( 'delivery_window' ) ),
-	array( 'chat', 'Wij staan voor je klaar', 'Vragen over je bestelling? Onze klantenservice helpt je graag.' ),
-);
+$dsb_st          = (array) dsb_c( 'homepage.steps', array() );
+$dsb_icons_order = array( 'shoe', 'card', 'truck', 'chat' );
+/* The delivery step's text stays tied to the shipping settings when empty. */
+$dsb_text_auto   = array( 2 => trim( dsb_copy( 'ship_today' ) . ' ' . dsb_copy( 'delivery_window' ) ) );
+$dsb_steps       = array();
+foreach ( (array) ( $dsb_st['items'] ?? array() ) as $dsb_i => $dsb_it ) {
+	if ( ! is_array( $dsb_it ) || ! isset( $dsb_icons_order[ $dsb_i ] ) ) {
+		continue;
+	}
+	$dsb_txt = (string) ( $dsb_it['text'] ?? '' );
+	if ( '' === $dsb_txt && isset( $dsb_text_auto[ $dsb_i ] ) ) {
+		$dsb_txt = $dsb_text_auto[ $dsb_i ];
+	}
+	$dsb_steps[] = array( $dsb_icons_order[ $dsb_i ], (string) ( $dsb_it['label'] ?? '' ), $dsb_txt );
+}
+if ( ! $dsb_steps ) {
+	$dsb_steps = array(
+		array( 'shoe', 'Kies jouw favoriet', 'Selecteer je favoriete model en beschikbare maat.' ),
+		array( 'card', 'Bestel eenvoudig online', 'Reken veilig af met jouw gewenste betaalmethode.' ),
+		array( 'truck', dsb_c( 'commerce.free_shipping' ) ? 'Snel en gratis bezorgd' : 'Snel bezorgd', trim( dsb_copy( 'ship_today' ) . ' ' . dsb_copy( 'delivery_window' ) ) ),
+		array( 'chat', 'Wij staan voor je klaar', 'Vragen over je bestelling? Onze klantenservice helpt je graag.' ),
+	);
+}
+
+$dsb_eyebrow    = (string) ( '' !== (string) ( $dsb_st['eyebrow'] ?? '' ) ? $dsb_st['eyebrow'] : 'Service' );
+$dsb_title_html = dsb_em_title_html( (string) ( '' !== (string) ( $dsb_st['title'] ?? '' ) ? $dsb_st['title'] : 'Van bestelling tot voordeur' ) );
+$dsb_intro      = (string) ( '' !== (string) ( $dsb_st['text'] ?? '' ) ? $dsb_st['text'] : 'Eenvoudig bestellen, veilig betalen en snel in huis.' );
 
 /* A sneaker, not a cursor: this step is "pick your pair". */
 $dsb_icons = array(
@@ -25,9 +46,9 @@ $dsb_last  = count( $dsb_steps ) - 1;
 <section class="bg-[var(--color-surface)] py-20 md:py-24">
 	<div class="shell">
 		<div class="reveal-quiet max-w-xl">
-			<p class="eyebrow eyebrow-rule mb-4 text-[var(--color-muted)]">Service</p>
-			<h2 class="display display-md text-[#0a0a0a]">Van bestelling tot <span class="tone-em">voordeur</span></h2>
-			<p class="mt-4 text-[14.5px] leading-relaxed text-[var(--color-muted)]">Eenvoudig bestellen, veilig betalen en snel in huis.</p>
+			<p class="eyebrow eyebrow-rule mb-4 text-[var(--color-muted)]"><?php echo esc_html( $dsb_eyebrow ); ?></p>
+			<h2 class="display display-md text-[#0a0a0a]"><?php echo $dsb_title_html; // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
+			<p class="mt-4 text-[14.5px] leading-relaxed text-[var(--color-muted)]"><?php echo esc_html( $dsb_intro ); ?></p>
 		</div>
 
 		<div class="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">

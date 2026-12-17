@@ -21,6 +21,7 @@ final class DSB_SM_Homepage_Page {
 		DSB_SM_Admin::register_saver( 'home_reviews_sale', array( self::class, 'save_reviews_sale' ) );
 		DSB_SM_Admin::register_saver( 'home_faq', array( self::class, 'save_faq' ) );
 		DSB_SM_Admin::register_saver( 'home_final', array( self::class, 'save_final' ) );
+		DSB_SM_Admin::register_saver( 'home_extra', array( self::class, 'save_extra' ) );
 	}
 
 	public static function tabs(): array {
@@ -33,6 +34,7 @@ final class DSB_SM_Homepage_Page {
 			'reviews-sale' => __( 'Reviews & sale', 'dsb-store-manager' ),
 			'faq'          => __( 'FAQ', 'dsb-store-manager' ),
 			'afsluiter'    => __( 'Afsluiter', 'dsb-store-manager' ),
+			'extra'        => __( 'Extra secties', 'dsb-store-manager' ),
 		);
 	}
 
@@ -88,6 +90,9 @@ final class DSB_SM_Homepage_Page {
 				break;
 			case 'afsluiter':
 				self::render_final();
+				break;
+			case 'extra':
+				self::render_extra();
 				break;
 			default:
 				self::render_hero();
@@ -828,6 +833,131 @@ final class DSB_SM_Homepage_Page {
 			'cta_primary'   => dsb_sm_sanitize_cta( $input['cta_primary'] ?? array(), (array) $def['cta_primary'] ),
 			'cta_secondary' => dsb_sm_sanitize_cta( $input['cta_secondary'] ?? array(), (array) $def['cta_secondary'] ),
 		);
+		dsb_sm_warn_dropped_links();
+		return array( 'homepage' => $home );
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Extra sections: spotlight, comparison, steps                         */
+	/* ------------------------------------------------------------------ */
+
+	private static function render_extra(): void {
+		$home = (array) DSB_SM_Settings::get( 'homepage' );
+		$def  = (array) DSB_SM_Settings::default( 'homepage' );
+		$sp   = (array) ( $home['spotlight'] ?? $def['spotlight'] ?? array() );
+		$cp   = (array) ( $home['comparison'] ?? $def['comparison'] ?? array() );
+		$st   = (array) ( $home['steps'] ?? $def['steps'] ?? array() );
+
+		DSB_SM_Admin::form_open( 'home_extra', self::PAGE, 'extra' );
+
+		/* Spotlight — the rotating shoe. */
+		DSB_SM_UI::card_open( __( 'Uitgelicht model', 'dsb-store-manager' ), __( 'De sectie met de schoen die ronddraait. De datums ernaast komen automatisch uit je winkelinstellingen.', 'dsb-store-manager' ) );
+		DSB_SM_UI::grid_open( 2 );
+		DSB_SM_UI::text( 'dsb[spotlight][title]', $sp['title'] ?? '', __( 'Titel', 'dsb-store-manager' ), array( 'maxlength' => 80 ) );
+		DSB_SM_UI::text( 'dsb[spotlight][title_em]', $sp['title_em'] ?? '', __( 'Woorden in de titel die cursief/bordeaux mogen', 'dsb-store-manager' ), array( 'maxlength' => 40, 'help' => __( 'Bijv. “elke kant”. Laat leeg om het laatste woord te accentueren.', 'dsb-store-manager' ) ) );
+		DSB_SM_UI::textarea( 'dsb[spotlight][text]', $sp['text'] ?? '', __( 'Tekst', 'dsb-store-manager' ), array( 'rows' => 3, 'maxlength' => 260, 'wide' => true ) );
+		DSB_SM_UI::text( 'dsb[spotlight][cta_label]', $sp['cta_label'] ?? '', __( 'Knoptekst', 'dsb-store-manager' ), array( 'maxlength' => 40 ) );
+		DSB_SM_UI::grid_close();
+		DSB_SM_UI::card_close();
+
+		/* Comparison table. */
+		DSB_SM_UI::card_open( __( 'Vergelijking', 'dsb-store-manager' ), __( 'Waarom klanten bij jou kopen, in twee kolommen. Vergelijk eerlijk met “wat je vaak elders tegenkomt”, nooit met een specifieke winkel.', 'dsb-store-manager' ) );
+		DSB_SM_UI::grid_open( 2 );
+		DSB_SM_UI::text( 'dsb[comparison][title]', $cp['title'] ?? '', __( 'Titel', 'dsb-store-manager' ), array( 'maxlength' => 80 ) );
+		DSB_SM_UI::textarea( 'dsb[comparison][text]', $cp['text'] ?? '', __( 'Introductie', 'dsb-store-manager' ), array( 'rows' => 2, 'maxlength' => 200, 'wide' => true ) );
+		DSB_SM_UI::text( 'dsb[comparison][col_us]', $cp['col_us'] ?? '', __( 'Kop linkerkolom (jouw winkel)', 'dsb-store-manager' ), array( 'maxlength' => 40 ) );
+		DSB_SM_UI::text( 'dsb[comparison][col_them]', $cp['col_them'] ?? '', __( 'Kop rechterkolom', 'dsb-store-manager' ), array( 'maxlength' => 40 ) );
+		DSB_SM_UI::text( 'dsb[comparison][cta_label]', $cp['cta_label'] ?? '', __( 'Knoptekst (WhatsApp)', 'dsb-store-manager' ), array( 'maxlength' => 40 ) );
+		DSB_SM_UI::textarea( 'dsb[comparison][footnote]', $cp['footnote'] ?? '', __( 'Voetnoot', 'dsb-store-manager' ), array( 'rows' => 2, 'maxlength' => 240, 'wide' => true ) );
+		DSB_SM_UI::grid_close();
+		echo '<div style="height:16px"></div>';
+		echo '<p class="description" style="margin:0 0 10px">' . esc_html__( 'Laat bij Levering en Verzendkosten de kolom van jouw winkel leeg om daar automatisch je bezorg- en verzendtekst uit de instellingen te tonen.', 'dsb-store-manager' ) . '</p>';
+		$cp_rows = (array) ( $cp['rows'] ?? array() );
+		$cp_def  = (array) ( $def['comparison']['rows'] ?? array() );
+		foreach ( $cp_def as $i => $drow ) {
+			$row = (array) ( $cp_rows[ $i ] ?? $drow );
+			DSB_SM_UI::grid_open( 3 );
+			DSB_SM_UI::text( 'dsb[comparison][rows][' . $i . '][label]', $row['label'] ?? '', __( 'Onderwerp', 'dsb-store-manager' ), array( 'maxlength' => 40 ) );
+			DSB_SM_UI::text( 'dsb[comparison][rows][' . $i . '][us]', $row['us'] ?? '', __( 'Bij jou', 'dsb-store-manager' ), array( 'maxlength' => 120 ) );
+			DSB_SM_UI::text( 'dsb[comparison][rows][' . $i . '][them]', $row['them'] ?? '', __( 'Vaak elders', 'dsb-store-manager' ), array( 'maxlength' => 120 ) );
+			DSB_SM_UI::grid_close();
+		}
+		DSB_SM_UI::card_close();
+
+		/* Steps. */
+		DSB_SM_UI::card_open( __( 'Van bestelling tot voordeur', 'dsb-store-manager' ), __( 'Vier stappen. De iconen (schoen, kaart, vrachtwagen, chat) staan vast.', 'dsb-store-manager' ) );
+		DSB_SM_UI::grid_open( 2 );
+		DSB_SM_UI::text( 'dsb[steps][eyebrow]', $st['eyebrow'] ?? '', __( 'Bovenkopje', 'dsb-store-manager' ), array( 'maxlength' => 40 ) );
+		DSB_SM_UI::text( 'dsb[steps][title]', $st['title'] ?? '', __( 'Titel', 'dsb-store-manager' ), array( 'maxlength' => 80 ) );
+		DSB_SM_UI::textarea( 'dsb[steps][text]', $st['text'] ?? '', __( 'Introductie', 'dsb-store-manager' ), array( 'rows' => 2, 'maxlength' => 200, 'wide' => true ) );
+		DSB_SM_UI::grid_close();
+		echo '<div style="height:16px"></div>';
+		echo '<p class="description" style="margin:0 0 10px">' . esc_html__( 'Laat de tekst bij de bezorgstap leeg om daar automatisch je bezorgbelofte uit de instellingen te tonen.', 'dsb-store-manager' ) . '</p>';
+		$st_items = (array) ( $st['items'] ?? array() );
+		$st_def   = (array) ( $def['steps']['items'] ?? array() );
+		foreach ( $st_def as $i => $ditem ) {
+			$item = (array) ( $st_items[ $i ] ?? $ditem );
+			DSB_SM_UI::grid_open( 2 );
+			DSB_SM_UI::text( 'dsb[steps][items][' . $i . '][label]', $item['label'] ?? '', sprintf( /* translators: %d: step number */ __( 'Stap %d — titel', 'dsb-store-manager' ), $i + 1 ), array( 'maxlength' => 48 ) );
+			DSB_SM_UI::text( 'dsb[steps][items][' . $i . '][text]', $item['text'] ?? '', __( 'Stap — tekst', 'dsb-store-manager' ), array( 'maxlength' => 160 ) );
+			DSB_SM_UI::grid_close();
+		}
+		DSB_SM_UI::card_close();
+
+		DSB_SM_Admin::form_close();
+	}
+
+	public static function save_extra( array $input ) {
+		$home = (array) DSB_SM_Settings::get( 'homepage' );
+		$def  = (array) DSB_SM_Settings::default( 'homepage' );
+
+		$sp  = (array) ( $input['spotlight'] ?? array() );
+		$spd = (array) ( $def['spotlight'] ?? array() );
+		$home['spotlight'] = array(
+			'title'     => self::text_or( $sp['title'] ?? '', $spd['title'] ?? '', 80 ),
+			'title_em'  => dsb_sm_text( $sp['title_em'] ?? '', 40 ),
+			'text'      => dsb_sm_textarea( $sp['text'] ?? '', 260 ),
+			'cta_label' => self::text_or( $sp['cta_label'] ?? '', $spd['cta_label'] ?? '', 40 ),
+		);
+
+		$cp   = (array) ( $input['comparison'] ?? array() );
+		$cpd  = (array) ( $def['comparison'] ?? array() );
+		$rows = array();
+		foreach ( (array) ( $cpd['rows'] ?? array() ) as $i => $drow ) {
+			$in     = (array) ( $cp['rows'][ $i ] ?? array() );
+			$rows[] = array(
+				'label' => self::text_or( $in['label'] ?? '', $drow['label'] ?? '', 40 ),
+				'us'    => dsb_sm_text( $in['us'] ?? '', 120 ),
+				'them'  => self::text_or( $in['them'] ?? '', $drow['them'] ?? '', 120 ),
+			);
+		}
+		$home['comparison'] = array(
+			'title'     => self::text_or( $cp['title'] ?? '', $cpd['title'] ?? '', 80 ),
+			'text'      => dsb_sm_textarea( $cp['text'] ?? '', 200 ),
+			'col_us'    => self::text_or( $cp['col_us'] ?? '', $cpd['col_us'] ?? '', 40 ),
+			'col_them'  => self::text_or( $cp['col_them'] ?? '', $cpd['col_them'] ?? '', 40 ),
+			'cta_label' => self::text_or( $cp['cta_label'] ?? '', $cpd['cta_label'] ?? '', 40 ),
+			'footnote'  => dsb_sm_textarea( $cp['footnote'] ?? '', 240 ),
+			'rows'      => $rows,
+		);
+
+		$st    = (array) ( $input['steps'] ?? array() );
+		$std   = (array) ( $def['steps'] ?? array() );
+		$items = array();
+		foreach ( (array) ( $std['items'] ?? array() ) as $i => $ditem ) {
+			$in      = (array) ( $st['items'][ $i ] ?? array() );
+			$items[] = array(
+				'label' => self::text_or( $in['label'] ?? '', $ditem['label'] ?? '', 48 ),
+				'text'  => dsb_sm_text( $in['text'] ?? '', 160 ),
+			);
+		}
+		$home['steps'] = array(
+			'eyebrow' => self::text_or( $st['eyebrow'] ?? '', $std['eyebrow'] ?? '', 40 ),
+			'title'   => self::text_or( $st['title'] ?? '', $std['title'] ?? '', 80 ),
+			'text'    => dsb_sm_textarea( $st['text'] ?? '', 200 ),
+			'items'   => $items,
+		);
+
 		dsb_sm_warn_dropped_links();
 		return array( 'homepage' => $home );
 	}

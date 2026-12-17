@@ -16,6 +16,21 @@ $dsb_all = dsb_link_href(
 		'value' => 'alle-producten',
 	)
 );
+
+$dsb_sp    = (array) dsb_c( 'homepage.spotlight', array() );
+$dsb_title = (string) ( '' !== (string) ( $dsb_sp['title'] ?? '' ) ? $dsb_sp['title'] : 'Van elke kant bekeken.' );
+$dsb_em    = (string) ( $dsb_sp['title_em'] ?? 'elke kant' );
+/* Accent the chosen fragment within the title; else accent the last word. */
+$dsb_pos = '' !== $dsb_em ? mb_strpos( $dsb_title, $dsb_em ) : false;
+if ( false !== $dsb_pos ) {
+	$dsb_title_html = esc_html( mb_substr( $dsb_title, 0, $dsb_pos ) )
+		. '<span class="tone-em">' . esc_html( $dsb_em ) . '</span>'
+		. esc_html( mb_substr( $dsb_title, $dsb_pos + mb_strlen( $dsb_em ) ) );
+} else {
+	$dsb_title_html = dsb_em_title_html( $dsb_title );
+}
+$dsb_text = (string) ( '' !== (string) ( $dsb_sp['text'] ?? '' ) ? $dsb_sp['text'] : 'Bij elk model vind je meerdere foto’s en precies de maten die er zijn. Zo weet je wat je krijgt voordat je bestelt.' );
+$dsb_cta  = (string) ( '' !== (string) ( $dsb_sp['cta_label'] ?? '' ) ? $dsb_sp['cta_label'] : 'Shop de collectie' );
 ?>
 <section class="relative overflow-hidden bg-[var(--color-bg-off)] py-20 md:py-28">
 	<div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.7] md:left-[66%] md:h-[760px] md:w-[760px]" style="background:radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 68%)"></div>
@@ -23,8 +38,8 @@ $dsb_all = dsb_link_href(
 	<div class="shell relative">
 		<div class="grid items-center gap-10 lg:grid-cols-[0.78fr_1.22fr] lg:gap-14">
 			<div class="reveal-quiet order-2 lg:order-1">
-				<h2 class="display display-lg text-[#0a0a0a]">Van <span class="tone-em">elke kant</span> bekeken.</h2>
-				<p class="mt-5 max-w-sm text-[14.5px] leading-relaxed text-[var(--color-muted)]">Bij elk model vind je meerdere foto’s en precies de maten die er zijn. Zo weet je wat je krijgt voordat je bestelt.</p>
+				<h2 class="display display-lg text-[#0a0a0a]"><?php echo $dsb_title_html; // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
+				<p class="mt-5 max-w-sm text-[14.5px] leading-relaxed text-[var(--color-muted)]"><?php echo esc_html( $dsb_text ); ?></p>
 
 				<div class="mt-8 grid max-w-sm grid-cols-2 gap-x-5 gap-y-4 border-t border-[var(--color-border-custom)] pt-6">
 					<div>
@@ -38,7 +53,7 @@ $dsb_all = dsb_link_href(
 				</div>
 
 				<?php if ( $dsb_all ) : ?>
-					<a href="<?php echo esc_url( $dsb_all ); ?>" class="btn btn--lg btn-dark mt-8">Shop de collectie<span class="btn__badge"><?php echo dsb_home_arrow_html(); // phpcs:ignore WordPress.Security.EscapeOutput ?></span></a>
+					<a href="<?php echo esc_url( $dsb_all ); ?>" class="btn btn--lg btn-dark mt-8"><?php echo esc_html( $dsb_cta ); ?><span class="btn__badge"><?php echo dsb_home_arrow_html(); // phpcs:ignore WordPress.Security.EscapeOutput ?></span></a>
 				<?php endif; ?>
 			</div>
 

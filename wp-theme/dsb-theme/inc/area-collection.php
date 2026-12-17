@@ -480,6 +480,50 @@ function dsb_col_build( array $products, ?array $index, array $groups ): array {
 }
 
 /**
+ * Lift the owner's pinned products to the front of a fetched set, in the order
+ * they pinned them (DSB Store Manager → Volgorde). Everything else keeps its
+ * original, newest-first order behind them. A product that was pinned but is
+ * not in this set is skipped — nothing is invented.
+ *
+ * The context key is "<kind>:<slug>"; it is a no-op for the shop, for an empty
+ * slug, or when no order is stored (or the plugin is absent, so dsb_c has no
+ * 'ordering' map). Order here becomes each item's `rank`, so both the first
+ * paint and the default "Aanbevolen" sort honour it.
+ *
+ * @param array[] $products Store API products (each with an 'id').
+ * @return array[]
+ */
+function dsb_col_apply_manual_order( array $products, string $kind, string $slug ): array {
+	if ( '' === $slug || ! in_array( $kind, array( 'collection', 'brand', 'category' ), true ) ) {
+		return $products;
+	}
+	$map = dsb_c( 'ordering', array() );
+	$pin = is_array( $map ) ? ( $map[ $kind . ':' . $slug ] ?? null ) : null;
+	if ( ! is_array( $pin ) || ! $pin ) {
+		return $products;
+	}
+
+	$rank = array();
+	foreach ( array_values( $pin ) as $pos => $pid ) {
+		$rank[ (int) $pid ] = $pos;
+	}
+
+	$front = array();
+	$tail  = array();
+	foreach ( $products as $product ) {
+		$id = (int) ( $product['id'] ?? 0 );
+		if ( $id > 0 && isset( $rank[ $id ] ) ) {
+			$front[ $rank[ $id ] ] = $product;
+		} else {
+			$tail[] = $product;
+		}
+	}
+	ksort( $front, SORT_NUMERIC );
+
+	return array_merge( array_values( $front ), $tail );
+}
+
+/**
  * The order of the first render ("Aanbevolen", no filter): what cannot be
  * ordered — sold out, or no price — sinks, the rest keeps the shop's order.
  *

@@ -27,6 +27,7 @@ final class DSB_SM_Admin {
 			'dsb-sm-homepage'    => __( 'Homepage', 'dsb-store-manager' ),
 			'dsb-sm-navigation'  => __( 'Navigatie', 'dsb-store-manager' ),
 			'dsb-sm-collections' => __( 'Collecties', 'dsb-store-manager' ),
+			'dsb-sm-ordering'    => __( 'Volgorde', 'dsb-store-manager' ),
 			'dsb-sm-preorders'   => __( 'Pre-orders', 'dsb-store-manager' ),
 			'dsb-sm-sales'       => __( 'Sale Manager', 'dsb-store-manager' ),
 			'dsb-sm-reviews'     => __( 'Reviews', 'dsb-store-manager' ),

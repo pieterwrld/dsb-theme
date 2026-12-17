@@ -50,6 +50,9 @@ dsb_col_set_description( $dsb_spec['subtitle'] ?? sprintf( 'Shop %s bij DripStor
 // Ask the API for this set directly: fetching the catalogue and filtering
 // here would silently drop everything past the first page.
 $dsb_products = dsb_all_products( $dsb_spec['query'] );
+// The owner's manual order (DSB Store Manager → Volgorde) leads; the rest
+// keeps its newest-first order behind it.
+$dsb_products = dsb_col_apply_manual_order( $dsb_products, (string) $dsb_spec['kind'], (string) $dsb_spec['slug'] );
 $dsb_data     = dsb_col_build( $dsb_products, dsb_size_index(), dsb_col_facet_groups( $dsb_spec, dsb_categories() ) );
 
 get_header();
