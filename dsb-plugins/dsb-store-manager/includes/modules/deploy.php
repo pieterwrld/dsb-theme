@@ -266,6 +266,26 @@ final class DSB_SM_Deploy {
 				),
 			)
 		);
+		register_rest_route(
+			'dsb/v1',
+			'/deploy/sections',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'rest_sections' ),
+				'permission_callback' => array( self::class, 'permission' ),
+				'args'                => array(
+					'set'   => array(
+						'type'    => 'object',
+						'default' => array(),
+					),
+					'order' => array(
+						'type'    => 'array',
+						'items'   => array( 'type' => 'string' ),
+						'default' => array(),
+					),
+				),
+			)
+		);
 	}
 
 	/** Key check for every deploy route. Failures are counted per address. */
@@ -307,6 +327,88 @@ final class DSB_SM_Deploy {
 
 	public static function rest_status(): WP_REST_Response {
 		return self::respond( self::status() );
+	}
+
+	/**
+	 * Turn homepage sections on/off and (optionally) reorder them — the same
+	 * thing the Secties tab does, but over the authenticated deploy channel so
+	 * the layout can be adjusted from the build tooling. Scoped to known
+	 * section ids only: it cannot touch prices, content or any other setting.
+	 */
+	public static function rest_sections( WP_REST_Request $request ): WP_REST_Response {
+		if ( ! class_exists( 'DSB_SM_Homepage_Page' ) ) {
+			return self::respond( array( 'ok' => false, 'message' => 'Homepage-module niet geladen.' ), 500 );
+		}
+		$known = array_keys( DSB_SM_Homepage_Page::sections() );
+		$set   = (array) $request->get_param( 'set' );
+		$order = array_values( array_filter( array_map( 'strval', (array) $request->get_param( 'order' ) ), static fn( $id ) => in_array( $id, $known, true ) ) );
+
+		$home     = (array) DSB_SM_Settings::get( 'homepage' );
+		$sections = array();
+		$seen     = array();
+		foreach ( (array) ( $home['sections'] ?? array() ) as $s ) {
+			$id = (string) ( $s['id'] ?? '' );
+			if ( '' === $id || isset( $seen[ $id ] ) ) {
+				continue;
+			}
+			$seen[ $id ]  = true;
+			$sections[ $id ] = array(
+				'id'      => $id,
+				'enabled' => ! empty( $s['enabled'] ),
+			);
+		}
+		/* Any known section missing from the stored list is added (disabled). */
+		foreach ( $known as $id ) {
+			if ( ! isset( $sections[ $id ] ) ) {
+				$sections[ $id ] = array( 'id' => $id, 'enabled' => false );
+			}
+		}
+		/* Apply the on/off changes. */
+		foreach ( $set as $id => $on ) {
+			$id = (string) $id;
+			if ( isset( $sections[ $id ] ) ) {
+				$sections[ $id ]['enabled'] = (bool) filter_var( $on, FILTER_VALIDATE_BOOLEAN );
+			}
+		}
+		/* Reorder: listed ids first in the given order, the rest after. */
+		if ( $order ) {
+			$ordered = array();
+			foreach ( $order as $id ) {
+				if ( isset( $sections[ $id ] ) ) {
+					$ordered[ $id ] = $sections[ $id ];
+				}
+			}
+			foreach ( $sections as $id => $s ) {
+				if ( ! isset( $ordered[ $id ] ) ) {
+					$ordered[ $id ] = $s;
+				}
+			}
+			$sections = $ordered;
+		}
+
+		$home['sections'] = array_values( $sections );
+		DSB_SM_Settings::update( 'homepage', $home );
+		if ( function_exists( 'dsb_sm_storefront_changed' ) ) {
+			dsb_sm_storefront_changed( array( 'homepage' ) );
+		}
+		if ( class_exists( 'DSB_SM_Log' ) ) {
+			DSB_SM_Log::add( 'deploy', 'Homepage-secties bijgewerkt via deploy-kanaal.' );
+		}
+
+		$enabled = array();
+		foreach ( $home['sections'] as $s ) {
+			if ( ! empty( $s['enabled'] ) ) {
+				$enabled[] = $s['id'];
+			}
+		}
+		return self::respond(
+			array(
+				'ok'       => true,
+				'enabled'  => $enabled,
+				'order'    => array_map( static fn( $s ) => $s['id'], $home['sections'] ),
+				'message'  => 'Homepage-secties bijgewerkt.',
+			)
+		);
 	}
 
 	/**
