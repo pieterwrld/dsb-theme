@@ -64,7 +64,7 @@ $dsb_heights = array(
 					<div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10"></div>
 					<div class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 md:gap-4 md:p-6">
 						<div>
-							<h3 class="<?php echo esc_attr( 0 === $dsb_i ? 'display text-white text-[clamp(1.1rem,4.6vw,2.9rem)]' : 'display text-white text-[clamp(0.95rem,3.4vw,1.6rem)]' ); ?>"><?php echo esc_html( $dsb_t['title'] ); ?></h3>
+							<h3 class="<?php echo esc_attr( 0 === $dsb_i ? 'display text-white text-[clamp(0.95rem,3.4vw,1.6rem)] lg:text-[clamp(1.6rem,2.6vw,2.9rem)]' : 'display text-white text-[clamp(0.95rem,3.4vw,1.6rem)]' ); ?>"><?php echo esc_html( $dsb_t['title'] ); ?></h3>
 						</div>
 						<span class="hidden h-10 w-10 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-sm transition-all duration-500 group-hover:border-transparent group-hover:bg-white group-hover:text-[#0a0a0a] sm:grid"><?php echo dsb_home_arrow_html(); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 					</div>

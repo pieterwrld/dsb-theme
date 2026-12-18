@@ -65,6 +65,9 @@
 		"stock_in": "Op voorraad",
 		"stock_preorder": "Beschikbaar als pre-order",
 		"stock_soldout": "Uitverkocht",
+		"stock_card_last": "Laatste maat",
+		"stock_card_low": "Bijna uitverkocht",
+		"stock_card_low_max": 3,
 		"button_add": "In winkelwagen",
 		"button_preorder": "Pre-order plaatsen",
 		"button_unavailable": "Niet beschikbaar",
@@ -125,13 +128,13 @@
 		},
 		"image_mobile": {
 			"id": 0,
-			"url": "/media/hero/hero-tracksuit-mobile.webp",
+			"url": "/media/hero/hero-mobile-model.webp",
 			"width": 941,
-			"height": 1671,
-			"alt": "Luxe sneakers en designer kleding showcase",
+			"height": 1672,
+			"alt": "Model met designer sneaker in warme minimalistische studio",
 			"focal_x": 50,
 			"focal_y": 45,
-			"srcset": "/media/hero/hero-tracksuit-mobile.webp 941w"
+			"srcset": "/media/hero/hero-mobile-model.webp 941w"
 		},
 		"tone": "light",
 		"overlay": 40,
@@ -177,6 +180,8 @@
 				"title": "Nike Travis Scott",
 				"image": {
 					"url": "/media/hero/cards/nike.webp",
+					"focal_x": 50,
+					"focal_y": 46,
 					"width": 400,
 					"height": 400,
 					"alt": "Nike Air Jordan 1 Low Travis Scott Medium Olive"
@@ -192,6 +197,8 @@
 				"title": "Loro Piana Weekend Walk",
 				"image": {
 					"url": "/media/hero/cards/loro-piana.webp",
+					"focal_x": 50,
+					"focal_y": 40,
 					"width": 400,
 					"height": 400,
 					"alt": "Loro Piana Weekend Walk Sneakers Black White"
@@ -222,6 +229,8 @@
 				"title": "Hermès Bouncing",
 				"image": {
 					"url": "/media/hero/cards/hermes.webp",
+					"focal_x": 50,
+					"focal_y": 46,
 					"width": 400,
 					"height": 400,
 					"alt": "Hermès Bouncing Sneakers Black Leather"
@@ -237,6 +246,8 @@
 				"title": "Prada America's Cup",
 				"image": {
 					"url": "/media/hero/cards/prada.webp",
+					"focal_x": 50,
+					"focal_y": 48,
 					"width": 400,
 					"height": 400,
 					"alt": "Prada America's Cup Shiny Midnight Blue"

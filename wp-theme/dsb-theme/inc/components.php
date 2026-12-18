@@ -327,6 +327,31 @@ function dsb_product_card_html( array $product, array $o = array() ): string {
 	$sold_out  = array_key_exists( 'sold_out', $o ) && null !== $o['sold_out'] ? (bool) $o['sold_out'] : dsb_is_sold_out( $product );
 	$sizes_px  = '(max-width: 640px) 48vw, (max-width: 1024px) 32vw, 23vw';
 
+	/* Low-stock urgency (bordeaux): how many sizes are still orderable. The
+	   collection grid passes 'sizes_left' from the catalogue index; elsewhere we
+	   read it from the pre-order extension when the card carries one. No data
+	   means no badge — the page never shows a number the catalogue did not give. */
+	$sizes_left = array_key_exists( 'sizes_left', $o ) && null !== $o['sizes_left'] ? (int) $o['sizes_left'] : null;
+	if ( null === $sizes_left && ! $sold_out ) {
+		$ext = dsb_ext( $product );
+		if ( $ext && ! empty( $ext['variations'] ) ) {
+			$sizes_left = 0;
+			foreach ( $ext['variations'] as $ev ) {
+				if ( 'in_stock' === ( $ev['status'] ?? '' ) ) {
+					++$sizes_left;
+				}
+			}
+		}
+	}
+	$low_label = '';
+	if ( ! $sold_out && null !== $sizes_left && $sizes_left >= 1 ) {
+		if ( 1 === $sizes_left ) {
+			$low_label = (string) dsb_c( 'copy.stock_card_last', 'Laatste maat' );
+		} elseif ( $sizes_left <= (int) dsb_c( 'copy.stock_card_low_max', 3 ) ) {
+			$low_label = (string) dsb_c( 'copy.stock_card_low', 'Bijna uitverkocht' );
+		}
+	}
+
 	$h  = '<article class="' . esc_attr( dsb_cx( 'group', $o['class'] ?? '' ) ) . '">';
 	$h .= '<a href="' . esc_url( $href ) . '" class="block">';
 	$h .= '<div class="' . esc_attr( dsb_cx( 'media-zoom relative aspect-square overflow-hidden rounded-[14px] bg-[var(--color-surface)]', $secondary ? 'swap-img' : '' ) ) . '">';
@@ -359,6 +384,8 @@ function dsb_product_card_html( array $product, array $o = array() ): string {
 	}
 	if ( $sold_out ) {
 		$h .= '<span class="rounded-full bg-[#0a0a0a] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">Uitverkocht</span>';
+	} elseif ( '' !== $low_label ) {
+		$h .= '<span class="rounded-full bg-[var(--color-accent)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">' . esc_html( $low_label ) . '</span>';
 	}
 	$h .= '</div>';
 	$h .= '<span class="pointer-events-none absolute bottom-3 right-3 grid h-9 w-9 translate-y-2 place-items-center rounded-full bg-white text-[#0a0a0a] opacity-0 shadow-lg transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">'

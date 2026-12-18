@@ -714,8 +714,9 @@ function dsb_col_card_html( array $product, array $item, int $position ): string
 	$html = dsb_product_card_html(
 		$product,
 		array(
-			'priority' => $position < 4,
-			'sold_out' => 'sold_out' === $item['status'],
+			'priority'   => $position < 4,
+			'sold_out'   => 'sold_out' === $item['status'],
+			'sizes_left' => count( $item['inStock'] ),
 		)
 	);
 	$attrs = ' data-pid="' . (int) $item['id'] . '"' . ( $position >= DSB_COL_PAGE ? ' hidden' : '' );
