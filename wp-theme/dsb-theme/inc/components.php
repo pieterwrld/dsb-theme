@@ -384,10 +384,13 @@ function dsb_product_card_html( array $product, array $o = array() ): string {
 	}
 	if ( $sold_out ) {
 		$h .= '<span class="rounded-full bg-[#0a0a0a] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">Uitverkocht</span>';
-	} elseif ( '' !== $low_label ) {
-		$h .= '<span class="rounded-full bg-[var(--color-accent)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">' . esc_html( $low_label ) . '</span>';
 	}
 	$h .= '</div>';
+	/* Low-stock urgency sits bottom-right (clear of the top-left sale pill);
+	   on hover it cross-fades with the → affordance. */
+	if ( '' !== $low_label ) {
+		$h .= '<span class="pointer-events-none absolute bottom-3 right-3 rounded-full bg-[var(--color-accent)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white shadow-md transition-opacity duration-300 group-hover:opacity-0">' . esc_html( $low_label ) . '</span>';
+	}
 	$h .= '<span class="pointer-events-none absolute bottom-3 right-3 grid h-9 w-9 translate-y-2 place-items-center rounded-full bg-white text-[#0a0a0a] opacity-0 shadow-lg transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">'
 		. '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 	$h .= '</div>';
